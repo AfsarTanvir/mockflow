@@ -8,7 +8,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { DEFAULT_THEME as DEFAULT, THEME_STORAGE_KEY } from '@/lib/theme';
+import { COLOR_SCHEME, DEFAULT_THEME as DEFAULT, THEME_STORAGE_KEY } from '@/lib/theme';
 
 export type Theme = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -42,7 +42,7 @@ function applyTheme(resolved: ResolvedTheme, animate: boolean): void {
     window.setTimeout(() => root.classList.remove('theme-transition'), 300);
   }
   root.classList.toggle('dark', resolved === 'dark');
-  root.style.colorScheme = resolved;
+  root.style.colorScheme = COLOR_SCHEME[resolved];
 }
 
 // The stored preference, read through useSyncExternalStore. Storage can be
