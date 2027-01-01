@@ -129,16 +129,16 @@ function parse(text: string): unknown {
 
 /** Drop what the model doesn't need: unpicked fields, and credentials such as invite tokens. */
 function slim(data: unknown, pick?: readonly string[]): unknown {
-  const picked =
-    pick && Array.isArray(data)
-      ? data.map((item) => Object.fromEntries(pick.map((key) => [key, item?.[key]])))
-      : data;
-  return picked;
+  if (!pick || data === null || typeof data !== 'object') return data;
+  const only = (item: any) => Object.fromEntries(pick.map((key) => [key, item?.[key]]));
+  return Array.isArray(data) ? data.map(only) : only(data);
 }
 
 function withoutInviteTokens(data: any): unknown {
-  if (!Array.isArray(data?.invites)) return data;
-  return { ...data, invites: data.invites.map(({ token: _token, ...rest }: any) => rest) };
+  const bare = ({ token: _token, ...rest }: any) => rest;
+  if (Array.isArray(data?.invites)) return { ...data, invites: data.invites.map(bare) };
+  if (data?.invite?.token) return { ...data, invite: bare(data.invite) };
+  return data;
 }
 
 function cap(text: string): string {
