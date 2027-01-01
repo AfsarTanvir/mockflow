@@ -11,8 +11,9 @@ import {
   useAdminSuspendProfile,
 } from '@/query/admin';
 import { AdminListView, type Column } from '@/components/admin/admin-list-view';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { RoleBadge, StatusBadge } from '@/components/admin/admin-badges';
+import { Page, PageHeader } from '@/components/layout/page';
+import { StatusBadge } from '@/components/admin/status-badge';
+import { RoleBadge } from '@/components/layout/role-badge';
 import { PersonCell } from '@/components/admin/person-cell';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/providers/ConfirmProvider';
+import { Select } from '@/components/ui/select';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { formatDate } from '@/lib/format';
 import type { ProfileRole, ProfileStatus } from '@/types';
@@ -36,9 +38,6 @@ import type { AdminProfile } from '@/types/admin';
 const STATUSES: ('all' | ProfileStatus)[] = ['all', 'active', 'suspended', 'inactive'];
 const ROLES: ('all' | ProfileRole)[] = ['all', 'owner', 'admin', 'member', 'viewer'];
 const ASSIGNABLE_ROLES: Exclude<ProfileRole, 'owner'>[] = ['admin', 'member', 'viewer'];
-
-const selectClass =
-  'border-border bg-background text-foreground h-8 rounded-lg border px-2 text-sm capitalize outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50';
 
 export function AdminProfilesClient() {
   const [page, setPage] = useState(1);
@@ -83,10 +82,9 @@ export function AdminProfilesClient() {
 
   const columns: Column<AdminProfile>[] = [
     {
-      header: 'Profile',
-      cell: (p) => <span className="text-foreground font-medium">{p.displayName}</span>,
+      header: 'Person',
+      cell: (p) => <PersonCell name={p.displayName} email={p.user?.email} />,
     },
-    { header: 'User', cell: (p) => <PersonCell name={p.user?.name} email={p.user?.email} /> },
     {
       header: 'Company',
       cell: (p) =>
@@ -106,8 +104,8 @@ export function AdminProfilesClient() {
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title="Profiles"
         description="Company memberships across every workspace. Manage roles and access here."
       />
@@ -129,9 +127,9 @@ export function AdminProfilesClient() {
         emptyTitle="No profiles found"
         toolbar={
           <>
-            <select
+            <Select
               aria-label="Filter by status"
-              className={selectClass}
+              className="w-full sm:w-40"
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value as 'all' | ProfileStatus);
@@ -140,13 +138,13 @@ export function AdminProfilesClient() {
             >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {s === 'all' ? 'All statuses' : s}
+                  {s === 'all' ? 'All statuses' : s[0].toUpperCase() + s.slice(1)}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label="Filter by role"
-              className={selectClass}
+              className="w-full sm:w-40"
               value={role}
               onChange={(e) => {
                 setRole(e.target.value as 'all' | ProfileRole);
@@ -155,10 +153,10 @@ export function AdminProfilesClient() {
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
-                  {r === 'all' ? 'All roles' : r}
+                  {r === 'all' ? 'All roles' : r[0].toUpperCase() + r.slice(1)}
                 </option>
               ))}
-            </select>
+            </Select>
           </>
         }
         renderActions={(p) => (
@@ -223,6 +221,6 @@ export function AdminProfilesClient() {
           </DropdownMenu>
         )}
       />
-    </div>
+    </Page>
   );
 }

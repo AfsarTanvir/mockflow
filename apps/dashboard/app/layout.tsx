@@ -8,10 +8,12 @@ import { ImpersonationBanner } from '@/components/admin/impersonation-banner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../styles/globals.css';
 import '../styles/motion/buttons.css';
-import { Geist } from 'next/font/google';
+import '../styles/motion/enter.css';
+import { Geist, Geist_Mono } from 'next/font/google';
 import { cn } from '@/lib/utils';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' });
+const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
 
 export const metadata: Metadata = {
   title: 'MockFlow - Collaborative API Mock Server',
@@ -23,7 +25,11 @@ const themeInitScript = `(function(){try{var t=localStorage.getItem('${THEME_STO
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={cn('font-sans', geist.variable)} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={cn('font-sans', geist.variable, geistMono.variable)}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

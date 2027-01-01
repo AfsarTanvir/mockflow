@@ -27,18 +27,20 @@ export function ImpersonationBanner() {
   }
 
   return (
-    <div className="bg-warning/15 text-warning-foreground flex items-center justify-center gap-3 border-b border-warning/30 px-4 py-2 text-sm">
-      <Eye className="text-warning size-4 shrink-0" />
-      <span className="text-foreground">
-        Viewing as <span className="font-semibold">{name}</span>
-      </span>
-      <button
-        onClick={handleExit}
-        className="text-warning hover:text-warning/80 inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
-      >
-        <X className="size-3.5" />
-        Exit
-      </button>
+    <div data-impersonation-banner className="bg-background sticky top-0 z-[60] h-10 text-sm">
+      <div className="bg-warning/15 border-warning/30 flex h-full items-center justify-center gap-3 border-b px-4">
+        <Eye className="text-warning size-4 shrink-0" />
+        <span className="text-foreground min-w-0 truncate">
+          Viewing as <span className="font-semibold">{name}</span>
+        </span>
+        <button
+          onClick={handleExit}
+          className="text-warning hover:text-warning/80 inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+        >
+          <X className="size-3.5" />
+          Exit
+        </button>
+      </div>
     </div>
   );
 }

@@ -4,17 +4,15 @@ import { useState } from 'react';
 
 import { useAdminRequestLogs } from '@/query/admin';
 import { AdminListView, type Column } from '@/components/admin/admin-list-view';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { StatusCodeBadge } from '@/components/admin/admin-badges';
+import { Page, PageHeader } from '@/components/layout/page';
+import { StatusCode } from '@/components/dashboard/status-code';
 import { MethodBadge } from '@/components/dashboard/method-badge';
-import { formatDate } from '@/lib/format';
+import { Select } from '@/components/ui/select';
+import { formatDateTime } from '@/lib/format';
 import type { HttpMethod } from '@/types';
 import type { AdminRequestLog } from '@/types/admin';
 
 const METHODS: ('all' | HttpMethod)[] = ['all', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-
-const selectClass =
-  'border-border bg-background text-foreground h-8 rounded-lg border px-2 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50';
 
 const PAGE_SIZE = 20;
 
@@ -51,11 +49,11 @@ export function AdminRequestLogsClient() {
       header: 'Path',
       cell: (l) => <span className="text-foreground font-mono text-xs">{l.path}</span>,
     },
-    { header: 'Status', className: 'w-0', cell: (l) => <StatusCodeBadge code={l.statusCode} /> },
+    { header: 'Status', className: 'w-0', cell: (l) => <StatusCode code={l.statusCode} /> },
     {
       header: 'Duration',
       className: 'w-0 text-right tabular-nums',
-      cell: (l) => <span className="text-muted-foreground">{l.duration}ms</span>,
+      cell: (l) => <span className="text-muted-foreground">{l.duration} ms</span>,
     },
     {
       header: 'Project',
@@ -64,16 +62,13 @@ export function AdminRequestLogsClient() {
     {
       header: 'When',
       className: 'w-0 text-right whitespace-nowrap',
-      cell: (l) => <span className="text-muted-foreground">{formatDate(l.createdAt)}</span>,
+      cell: (l) => <span className="text-muted-foreground">{formatDateTime(l.createdAt)}</span>,
     },
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <AdminPageHeader
-        title="Request logs"
-        description="Mock-server traffic across every project (most recent first)."
-      />
+    <Page>
+      <PageHeader title="Request logs" description="Every call to a mock, newest first." />
       <AdminListView
         columns={columns}
         rows={current?.data}
@@ -92,9 +87,9 @@ export function AdminRequestLogsClient() {
         emptyTitle="No request logs yet"
         emptyDescription="Traffic to mock endpoints will appear here."
         toolbar={
-          <select
+          <Select
             aria-label="Filter by method"
-            className={selectClass}
+            className="w-full sm:w-40"
             value={method}
             onChange={(e) => {
               setMethod(e.target.value as 'all' | HttpMethod);
@@ -106,9 +101,9 @@ export function AdminRequestLogsClient() {
                 {m === 'all' ? 'All methods' : m}
               </option>
             ))}
-          </select>
+          </Select>
         }
       />
-    </div>
+    </Page>
   );
 }

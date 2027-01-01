@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, ChevronDown, Copy } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
+import { CopyButton } from '@/components/ui/copy-button';
 import type { HttpMethod } from '@/types';
 import { MethodBadge } from './method-badge';
 import { cn } from '@/lib/utils';
@@ -168,28 +169,6 @@ const VARIABLES: { group: string; items: [string, string][] }[] = [
   },
 ];
 
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      aria-label={`Copy ${text}`}
-      onClick={() => {
-        navigator.clipboard?.writeText(text).then(
-          () => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1200);
-          },
-          () => {}
-        );
-      }}
-      className="text-muted-foreground hover:text-foreground shrink-0 p-1 transition-colors"
-    >
-      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-    </button>
-  );
-}
-
 /**
  * Help shown inside the endpoint create/edit form: ready-made endpoints to
  * start from, and the template variables a response body can use.
@@ -281,7 +260,7 @@ export function EndpointExamples({ onUse }: { onUse: (example: EndpointExample) 
                     <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">
                       {desc}
                     </span>
-                    <CopyButton text={v} />
+                    <CopyButton text={v} label={`Copy ${v}`} />
                   </li>
                 ))}
               </ul>

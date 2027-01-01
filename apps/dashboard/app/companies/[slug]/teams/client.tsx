@@ -1,52 +1,35 @@
 'use client';
 
-import Link from 'next/link';
 import { UsersRound } from 'lucide-react';
-
 import { useMyCompanies } from '@/query/companies';
 import { useWorkspaceTeams } from '@/query/teams';
-import { Skeleton } from '@/components/ui/skeleton';
+import { CompanyPage } from '@/components/dashboard/company-page';
+import { TeamCard } from '@/components/dashboard/team-card';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 
 export default function CompanyTeamsClient({ slug }: { slug: string }) {
   const { data: memberships = [] } = useMyCompanies();
   const companyId = memberships.find((m) => m.company.slug === slug)?.company.id ?? '';
-  const { data: teams = [], isLoading } = useWorkspaceTeams(companyId);
+  const { data: teams } = useWorkspaceTeams(companyId);
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
-      <h1 className="text-foreground text-base font-semibold">Teams</h1>
-      {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
-          ))}
-        </div>
+    <CompanyPage slug={slug}>
+      {!teams ? (
+        <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
       ) : teams.length === 0 ? (
         <EmptyState
           icon={UsersRound}
           title="No teams yet"
-          description="This company has no teams."
+          description="Teams you can see in this company are listed here."
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="stagger grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {teams.map((t) => (
-            <Link
-              key={t.id}
-              href={`/companies/${slug}/teams/${t.slug}/members`}
-              className="bg-card hover:border-primary/40 rounded-xl border p-4 transition-colors"
-            >
-              <p className="text-foreground text-sm font-medium">{t.name}</p>
-              {t.description && (
-                <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs">{t.description}</p>
-              )}
-              <p className="text-muted-foreground mt-2 text-xs">
-                {t.totalMember} members · {t.totalProject} projects
-              </p>
-            </Link>
+            <TeamCard key={t.id} team={t} href={`/companies/${slug}/teams/${t.slug}/members`} />
           ))}
         </div>
       )}
-    </main>
+    </CompanyPage>
   );
 }

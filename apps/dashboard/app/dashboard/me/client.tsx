@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useUser, useUpdateProfile, useUploadAvatar, useResendVerification } from '@/query/auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Page, PageHeader, SettingsSection } from '@/components/layout/page';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AvatarUploader } from '@/components/dashboard/avatar-uploader';
@@ -73,15 +73,13 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <h1 className="text-foreground text-base font-semibold">Account</h1>
-
-      {/* Avatar */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Account avatar</CardTitle>
-        </CardHeader>
-        <CardContent>
+    <Page>
+      <PageHeader title="Account" description="You, across all your companies." />
+      <div className="space-y-6">
+        <SettingsSection
+          title="Picture"
+          description="Shown in the top right. Each company profile can have its own."
+        >
           <AvatarUploader
             currentUrl={user?.avatarUrl ?? null}
             name={user?.name ?? ''}
@@ -90,21 +88,11 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
             onSetUrl={(url) => updateProfile({ avatarUrl: url })}
             onRemove={() => updateProfile({ avatarUrl: null })}
           />
-          <p className="text-muted-foreground mt-3 text-xs">
-            Your personal avatar across MockFlow (top-right menu). Each company profile can have its
-            own picture.
-          </p>
-        </CardContent>
-      </Card>
+        </SettingsSection>
 
-      {/* Name */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Display name</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SettingsSection title="Name" description="How MockFlow greets you.">
           <form onSubmit={handleNameSubmit} className="space-y-4">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
@@ -123,27 +111,32 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-xs">{user?.email}</span>
               <div className="flex items-center gap-3">
-                {nameSuccess && <span className="text-success text-xs">Saved.</span>}
+                {nameSuccess && (
+                  <span role="status" className="text-success text-sm">
+                    Saved
+                  </span>
+                )}
                 <Button type="submit" disabled={isPending || !nameDirty || !!nameError}>
                   {isPending ? 'Saving…' : 'Save name'}
                 </Button>
               </div>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </SettingsSection>
 
-      {/* Email verification */}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <CardTitle>Email verification</CardTitle>
-          {user?.emailVerified ? (
-            <Badge variant="success">Verified</Badge>
-          ) : (
-            <Badge variant="warning">Not verified</Badge>
-          )}
-        </CardHeader>
-        <CardContent>
+        <SettingsSection
+          title={
+            <span className="flex items-center gap-2">
+              Email
+              {user?.emailVerified ? (
+                <Badge variant="success">Verified</Badge>
+              ) : (
+                <Badge variant="warning">Not verified</Badge>
+              )}
+            </span>
+          }
+          description="Verifying is optional. You can use MockFlow either way."
+        >
           {user?.emailVerified ? (
             <p className="text-muted-foreground text-xs">
               Your email <span className="text-foreground font-medium">{user.email}</span> is
@@ -173,17 +166,11 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </SettingsSection>
 
-      {/* Password */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Change password</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SettingsSection title="Password" description="At least 8 characters.">
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="currentPassword">Current password</Label>
               <Input
                 id="currentPassword"
@@ -196,7 +183,7 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="newPassword">New password</Label>
               <Input
                 id="newPassword"
@@ -211,7 +198,7 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
               {newPwError && <p className="text-destructive text-xs">{newPwError}</p>}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm new password</Label>
               <Input
                 id="confirmPassword"
@@ -227,7 +214,11 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
             </div>
 
             <div className="flex items-center justify-end gap-3">
-              {pwSuccess && <span className="text-success text-xs">Password updated.</span>}
+              {pwSuccess && (
+                <span role="status" className="text-success text-sm">
+                  Password updated
+                </span>
+              )}
               <Button
                 type="submit"
                 disabled={
@@ -238,8 +229,8 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
-    </main>
+        </SettingsSection>
+      </div>
+    </Page>
   );
 }

@@ -1,3 +1,4 @@
+import db from '@adonisjs/lucid/services/db';
 import Endpoint from '#models/endpoint';
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database';
 
@@ -14,6 +15,24 @@ export function listForProject(projectId: string, client?: TransactionClientCont
 /** Endpoints of several projects, newest first (the dashboard's Endpoints page). */
 export function listForProjects(projectIds: string[]) {
   return Endpoint.query().whereIn('project_id', projectIds).orderBy('created_at', 'desc');
+}
+
+/** How many endpoints each project has, and how many of them are switched on. */
+export async function countByProject(projectIds: string[]) {
+  const rows = await db
+    .from('endpoints')
+    .whereIn('project_id', projectIds)
+    .groupBy('project_id')
+    .select(
+      'project_id',
+      db.raw('count(*) as total'),
+      db.raw('count(*) filter (where is_active) as active')
+    );
+  return rows.map((r) => ({
+    projectId: r.project_id as string,
+    total: Number(r.total),
+    active: Number(r.active),
+  }));
 }
 
 /** Active endpoints for a project filtered by HTTP method (mock matching). */

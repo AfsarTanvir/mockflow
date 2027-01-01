@@ -1,5 +1,7 @@
+import { Plus, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
 import type { Endpoint } from '@/types';
 import { EndpointRow, type SchedulerAvailability } from './endpoint-row';
 import type { EndpointFormPayload } from './endpoint-form';
@@ -45,31 +47,31 @@ export function EndpointList({
   onUpdate,
   onCreateFirst,
 }: EndpointListProps) {
-  if (isLoading) {
-    return (
-      <div className="space-y-2">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-[68px] w-full rounded-xl" />
-        ))}
-      </div>
-    );
-  }
+  if (isLoading) return <ListSkeleton rows={4} rowClassName="h-[76px]" />;
 
   if (endpoints.length === 0) {
     return (
-      <div className="bg-card rounded-xl border p-12 text-center">
-        <p className="text-muted-foreground text-sm">No endpoints yet</p>
-        {canWrite && (
-          <Button variant="link" className="mt-2" onClick={onCreateFirst}>
-            Add your first endpoint
-          </Button>
-        )}
-      </div>
+      <EmptyState
+        icon={Zap}
+        title="No endpoints yet"
+        description={
+          canWrite
+            ? 'Add one by hand, or bring in an OpenAPI or Postman file from Settings.'
+            : 'Nobody has added an endpoint to this project.'
+        }
+        action={
+          canWrite && (
+            <Button onClick={onCreateFirst}>
+              <Plus /> Add your first endpoint
+            </Button>
+          )
+        }
+      />
     );
   }
 
   return (
-    <div className="space-y-2">
+    <div className="stagger space-y-2">
       {endpoints.map((ep) => (
         <EndpointRow
           key={ep.id}

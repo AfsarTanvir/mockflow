@@ -1,0 +1,112 @@
+/* How content arrives. `.stagger` lets the direct children of a list or grid
+   ease in one after another; bars of a chart grow from their baseline. The
+   keyframes only have a `from`, so each element ends at its own style. All of
+   it is switched off by the reduced-motion block in globals.css, and the
+   delays here. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.stagger > * {
+  animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 0.32s;
+}
+.stagger > :nth-child(1) {
+  animation-delay: 0s;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 0.08s;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 0.12s;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 0.16s;
+}
+.stagger > :nth-child(6) {
+  animation-delay: 0.2s;
+}
+.stagger > :nth-child(7) {
+  animation-delay: 0.24s;
+}
+.stagger > :nth-child(8) {
+  animation-delay: 0.28s;
+}
+
+.grow-up {
+  transform-origin: bottom;
+  animation: grow-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Loading placeholders: a soft light passes over them instead of a blink. */
+[data-slot='skeleton'] {
+  position: relative;
+  overflow: hidden;
+}
+[data-slot='skeleton']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: sweep 1.6s ease-in-out infinite;
+}
+
+/* Three dots that take turns while the assistant works. */
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.typing-dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--primary);
+  animation: typing 1.2s ease-in-out infinite;
+}
+.typing-dots > :nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing-dots > :nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *,
+  .grow-up {
+    animation: none;
+  }
+  [data-slot='skeleton']::after {
+    display: none;
+  }
+}

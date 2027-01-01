@@ -13,6 +13,10 @@ import { ScenarioForm } from './scenario-form';
 import { RulesEditor } from './rules-editor';
 import { useConfirm } from '@/providers/ConfirmProvider';
 import type { Scenario, ScenarioInput } from '@/types';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Badge } from '@/components/ui/badge';
 
 type Props = {
   endpointId: string;
@@ -68,54 +72,46 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
   }
 
   if (isLoading) {
-    return <div className="text-xs text-muted-foreground text-center py-4">Loading scenarios…</div>;
+    return <ListSkeleton rows={2} rowClassName="h-12" />;
   }
 
   return (
     <div className="space-y-3">
       {/* Active state header */}
-      <div className="flex items-center justify-between bg-muted rounded-lg px-3 py-2 border">
-        <div className="text-xs">
-          <span className="text-muted-foreground">Currently active: </span>
+      <div className="bg-muted/50 flex min-h-11 items-center justify-between rounded-lg border px-3 py-1.5">
+        <div className="text-sm">
+          <span className="text-muted-foreground">Answering with: </span>
           {activeScenario ? (
             <span className="font-semibold text-primary">{activeScenario.name}</span>
           ) : (
-            <span className="font-semibold text-foreground">Default (endpoint response)</span>
+            <span className="font-semibold text-foreground">the endpoint&apos;s own response</span>
           )}
         </div>
         {canWrite && activeScenario && (
-          <button
-            onClick={() => deactivateAll()}
-            disabled={deactivating}
-            className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
-          >
+          <Button variant="ghost" size="sm" onClick={() => deactivateAll()} disabled={deactivating}>
             {deactivating ? 'Clearing…' : 'Use default'}
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Scenarios list */}
       {scenarios.length === 0 ? (
-        <div className="text-xs text-muted-foreground text-center py-4">
-          No scenarios yet — endpoint always returns the default response.
+        <div className="text-muted-foreground py-4 text-center text-sm">
+          No scenarios yet. Add one to answer differently, for example with an error.
         </div>
       ) : (
         <div className="space-y-2">
           {scenarios.map((s) => (
             <div key={s.id}>
               <div
-                className={`bg-card border rounded-lg px-3 py-2.5 flex items-center gap-3 ${
+                className={`bg-card border rounded-lg px-3 py-2.5 flex flex-wrap items-center gap-x-1 gap-y-2 ${
                   editingId === s.id || rulesOpenId === s.id ? 'rounded-b-none border-b-0' : ''
                 } ${s.isActive ? 'border-ring' : ''}`}
               >
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1 basis-48">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm font-mono font-medium text-foreground">{s.name}</span>
-                    {s.isActive && (
-                      <span className="text-[10px] font-semibold bg-primary/10 text-primary px-1.5 py-0.5 rounded">
-                        ACTIVE
-                      </span>
-                    )}
+                    {s.isActive && <Badge variant="primary">Active</Badge>}
                     {s.priority !== 0 && (
                       <span className="text-[10px] text-muted-foreground">
                         priority {s.priority}
@@ -128,47 +124,46 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
                   <OverrideChips s={s} />
                 </div>
 
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={rulesOpenId === s.id}
                   onClick={() => {
                     setShowCreate(false);
                     setEditingId(null);
                     setRulesOpenId((prev) => (prev === s.id ? null : s.id));
                   }}
-                  className={`text-xs font-medium shrink-0 transition-colors ${
-                    rulesOpenId === s.id
-                      ? 'text-primary'
-                      : 'text-muted-foreground hover:text-primary'
-                  }`}
                 >
                   {rulesOpenId === s.id ? 'Close rules' : 'Rules'}
-                </button>
+                </Button>
 
                 {canWrite && (
                   <>
                     {!s.isActive && (
-                      <button
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => activateScenario(s.id)}
                         disabled={activating}
-                        className="text-xs font-medium text-primary hover:text-primary disabled:opacity-50 shrink-0"
                       >
                         Activate
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-expanded={editingId === s.id}
                       onClick={() => {
                         setShowCreate(false);
                         setRulesOpenId(null);
                         setEditingId((prev) => (prev === s.id ? null : s.id));
                       }}
-                      className={`text-xs font-medium shrink-0 transition-colors ${
-                        editingId === s.id
-                          ? 'text-primary'
-                          : 'text-muted-foreground hover:text-primary'
-                      }`}
                     >
                       {editingId === s.id ? 'Close' : 'Edit'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={async () => {
                         const ok = await confirm({
                           title: 'Delete scenario?',
@@ -178,10 +173,10 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
                         });
                         if (ok) deleteScenario(s.id);
                       }}
-                      className="text-xs text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                      className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     >
                       Delete
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -209,7 +204,7 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
         <>
           {showCreate ? (
             <div className="bg-card border rounded-lg p-4">
-              <h4 className="text-xs font-semibold text-foreground mb-3">New scenario</h4>
+              <h4 className="text-foreground mb-4 text-sm font-semibold">New scenario</h4>
               <ScenarioForm
                 mode="create"
                 onSubmit={handleCreate}
@@ -219,15 +214,16 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
               />
             </div>
           ) : (
-            <button
+            <Button
+              variant="outline"
+              className="w-full border-dashed"
               onClick={() => {
                 setEditingId(null);
                 setShowCreate(true);
               }}
-              className="w-full px-3 py-2 border border-dashed border-input rounded-lg text-xs text-muted-foreground hover:text-foreground hover:border-input transition-colors"
             >
-              + New scenario
-            </button>
+              <Plus /> New scenario
+            </Button>
           )}
         </>
       )}

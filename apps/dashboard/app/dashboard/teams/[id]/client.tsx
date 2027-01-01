@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Users, UserPlus, Trash2, Crown } from 'lucide-react';
+import { Trash2, UserPlus, UsersRound } from 'lucide-react';
 import { useWorkspaceTeam, useDeleteWorkspaceTeam } from '@/query/teams';
 import { useMyProfile } from '@/query/profiles';
 import { useProfilesInCompany } from '@/query/profiles';
@@ -14,23 +13,21 @@ import {
   useRemoveTeamMember,
 } from '@/query/team-memberships';
 import { useConfirm } from '@/providers/ConfirmProvider';
-import type { User, WorkspaceTeamRole } from '@/types';
+import type { WorkspaceTeamRole } from '@/types';
+import { VisibilityBadge } from '@/components/dashboard/team-card';
+import { EntityIcon } from '@/components/layout/entity-icon';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Page, PageHeader, Section } from '@/components/layout/page';
+import { PersonAvatar } from '@/components/layout/person-avatar';
+import { RoleBadge } from '@/components/layout/role-badge';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 
-interface Props {
-  initialUser: User;
-  teamId: string;
-}
-
-function initials(name: string) {
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
-
-export default function TeamDetailClient({ initialUser, teamId }: Props) {
+export default function TeamDetailClient({ teamId }: { teamId: string }) {
   const router = useRouter();
   const { data: team, isLoading: teamLoading, isError: teamError } = useWorkspaceTeam(teamId);
   const companyId = team?.companyId ?? '';
@@ -50,7 +47,7 @@ export default function TeamDetailClient({ initialUser, teamId }: Props) {
   async function handleDelete() {
     const ok = await confirm({
       title: 'Delete team?',
-      description: `"${team?.name}" will be permanently deleted. This cannot be undone.`,
+      description: `"${team?.name}" and every project in it will be permanently deleted. This cannot be undone.`,
       confirmText: 'Delete',
       destructive: true,
     });
@@ -60,115 +57,90 @@ export default function TeamDetailClient({ initialUser, teamId }: Props) {
     });
   }
 
+  const back = { href: '/dashboard/teams', label: 'Teams' };
+
   if (teamError) {
     return (
-      <main className="max-w-4xl mx-auto mt-8 px-6 pb-12">
-        <p className="text-sm text-muted-foreground">
-          This team doesn&apos;t exist, or you&apos;re not a member of it.
-        </p>
-        <Link
-          href="/dashboard/teams"
-          className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-3"
-        >
-          Back to teams
-        </Link>
-      </main>
+      <Page>
+        <PageHeader back={back} title="Team" />
+        <EmptyState
+          icon={UsersRound}
+          title="You can't open this team"
+          description="It doesn't exist, or you're not a member of it."
+        />
+      </Page>
     );
   }
 
   if (teamLoading || !team) {
     return (
-      <main className="max-w-4xl mx-auto mt-8 px-6 pb-12">
-        <p className="text-sm text-muted-foreground">Loading team…</p>
-      </main>
+      <Page>
+        <PageHeader back={back} title={<Skeleton className="h-7 w-48" />} />
+        <ListSkeleton rows={4} />
+      </Page>
     );
   }
 
   return (
-    <main className="max-w-4xl mx-auto mt-8 px-6 pb-12">
-      <Link
-        href="/dashboard/teams"
-        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-4"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to teams
-      </Link>
+    <Page>
+      <PageHeader
+        back={back}
+        media={
+          <EntityIcon name={team.name} color={team.color} className="size-12 rounded-2xl text-sm" />
+        }
+        title={team.name}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <VisibilityBadge visibility={team.visibility} />
+            {team.description}
+          </span>
+        }
+        actions={
+          canManage && (
+            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+              <Trash2 /> {deleting ? 'Deleting…' : 'Delete team'}
+            </Button>
+          )
+        }
+      />
 
-      <div className="bg-card border rounded-xl p-6 mb-6">
-        <div className="flex items-start gap-4">
-          <div
-            className="h-12 w-12 rounded-lg flex items-center justify-center text-sm font-semibold shrink-0"
-            style={{ backgroundColor: team.color ?? '#dbeafe', color: '#1d4ed8' }}
-          >
-            {initials(team.name)}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-bold text-foreground">{team.name}</h1>
-            <p className="text-xs text-muted-foreground mt-0.5 capitalize">
-              {team.visibility.replace(/_/g, ' ')}
-            </p>
-            {team.description && (
-              <p className="text-sm text-muted-foreground mt-2">{team.description}</p>
-            )}
-            <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <Users className="h-3.5 w-3.5" />
-                {team.totalMember} member{team.totalMember === 1 ? '' : 's'}
-              </span>
-            </div>
-          </div>
-          {canManage && (
-            <button
-              onClick={handleDelete}
-              disabled={deleting}
-              className="text-xs font-medium text-muted-foreground hover:text-destructive transition-colors"
-            >
-              {deleting ? 'Deleting…' : 'Delete team'}
-            </button>
-          )}
-        </div>
-      </div>
-
-      <section className="bg-card border rounded-xl p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-foreground">Members</h2>
-        </div>
-
-        {canManage && (
+      {canManage && (
+        <Card className="p-5">
+          <h2 className="text-foreground mb-4 text-sm font-semibold">Add someone</h2>
           <AddMemberForm
             teamId={teamId}
             companyId={companyId}
             existingMemberProfileIds={members.map((m) => m.profileId)}
             companyProfiles={companyProfiles}
           />
-        )}
+        </Card>
+      )}
 
+      <Section title={`Members (${members.length})`}>
         {membersLoading ? (
-          <p className="text-sm text-muted-foreground text-center py-6">Loading members…</p>
+          <ListSkeleton rows={3} />
         ) : members.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-6">No members yet.</p>
+          <EmptyState icon={UsersRound} title="No members yet" />
         ) : (
-          <ul className="divide-y">
-            {members.map((m) => (
-              <MemberRow
-                key={m.id}
-                membership={m}
-                teamId={teamId}
-                companyId={companyId}
-                canManage={canManage}
-                isSelf={m.profileId === myProfile?.id}
-              />
-            ))}
-          </ul>
+          <Card>
+            <ul className="stagger divide-y">
+              {members.map((m) => (
+                <MemberRow
+                  key={m.id}
+                  membership={m}
+                  teamId={teamId}
+                  companyId={companyId}
+                  canManage={canManage}
+                  isSelf={m.profileId === myProfile?.id}
+                />
+              ))}
+            </ul>
+          </Card>
         )}
-      </section>
-
-      <div className="hidden">{initialUser.id}</div>
-    </main>
+      </Section>
+    </Page>
   );
 }
-
-/* ------------------------------------------------------------------ */
 
 function AddMemberForm({
   teamId,
@@ -205,43 +177,42 @@ function AddMemberForm({
 
   if (eligible.length === 0) {
     return (
-      <div className="bg-muted border border-dashed rounded-lg px-3 py-2 mb-4 text-xs text-muted-foreground text-center">
-        Every active company profile is already on this team.
-      </div>
+      <p className="text-muted-foreground text-sm">
+        Everyone active in the company is already on this team.
+      </p>
     );
   }
 
   return (
-    <form onSubmit={handle} className="flex items-center gap-2 mb-4 pb-4 border-b">
-      <select
-        value={profileId}
-        onChange={(e) => setProfileId(e.target.value)}
-        className="flex-1 px-2 py-1.5 border rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
-      >
-        <option value="">Pick a profile to add…</option>
-        {eligible.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.displayName}
-          </option>
-        ))}
-      </select>
-      <select
-        value={role}
-        onChange={(e) => setRole(e.target.value as WorkspaceTeamRole)}
-        className="px-2 py-1.5 border rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
-      >
-        <option value="member">Member</option>
-        <option value="admin">Admin</option>
-      </select>
-      <button
-        type="submit"
-        disabled={!profileId || isPending}
-        className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors"
-      >
-        <UserPlus className="h-3.5 w-3.5" />
-        Add
-      </button>
-      {error && <span className="text-xs text-destructive ml-2">{(error as Error).message}</span>}
+    <form onSubmit={handle} className="space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Select
+          aria-label="Person"
+          value={profileId}
+          onChange={(e) => setProfileId(e.target.value)}
+          className="sm:flex-1"
+        >
+          <option value="">Choose a person…</option>
+          {eligible.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.displayName}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Role"
+          value={role}
+          onChange={(e) => setRole(e.target.value as WorkspaceTeamRole)}
+          className="sm:w-32"
+        >
+          <option value="member">Member</option>
+          <option value="admin">Admin</option>
+        </Select>
+        <Button type="submit" disabled={!profileId || isPending}>
+          <UserPlus /> Add
+        </Button>
+      </div>
+      {error && <Alert variant="destructive">{error.message}</Alert>}
     </form>
   );
 }
@@ -259,54 +230,50 @@ function MemberRow({
   canManage: boolean;
   isSelf: boolean;
 }) {
+  const name = membership.profile?.displayName ?? 'Unknown profile';
   const { mutate: changeRole, isPending: changing } = useChangeTeamMemberRole(teamId, companyId);
   const { mutate: removeMember, isPending: removing } = useRemoveTeamMember(teamId, companyId);
   const confirm = useConfirm();
 
   return (
-    <li className="flex items-center gap-3 py-2.5">
-      <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-semibold text-primary shrink-0">
-        {membership.profile ? initials(membership.profile.displayName) : '??'}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate">
-          {membership.profile?.displayName ?? 'Unknown profile'}
+    <li className="flex flex-wrap items-center gap-3 px-4 py-3">
+      <PersonAvatar name={name} src={membership.profile?.avatarUrl} />
+      <div className="min-w-0 flex-1 basis-40">
+        <p className="text-foreground truncate text-sm font-medium">
+          {name}
+          {isSelf && <span className="text-muted-foreground ml-1.5 text-xs">(you)</span>}
         </p>
-        <p className="text-[11px] text-muted-foreground capitalize">
-          {membership.profile?.companyRole}
-          {membership.profile?.status !== 'active' && (
-            <span className="ml-1 text-destructive">· {membership.profile?.status}</span>
+        <p className="text-muted-foreground text-xs">
+          <span className="capitalize">{membership.profile?.companyRole}</span> of the company
+          {membership.profile && membership.profile.status !== 'active' && (
+            <span className="text-destructive ml-1">· {membership.profile.status}</span>
           )}
         </p>
       </div>
-
-      {membership.role === 'admin' && (
-        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
-          <Crown className="h-2.5 w-2.5" />
-          Team admin
-        </span>
-      )}
+      <RoleBadge role={membership.role} />
 
       {canManage && !isSelf && (
-        <>
-          {membership.role === 'member' ? (
-            <button
-              onClick={() => changeRole({ profileId: membership.profileId, role: 'admin' })}
-              disabled={changing}
-              className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors"
-            >
-              Promote
-            </button>
-          ) : (
-            <button
-              onClick={() => changeRole({ profileId: membership.profileId, role: 'member' })}
-              disabled={changing}
-              className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors"
-            >
-              Demote
-            </button>
-          )}
-          <button
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={changing}
+            onClick={() =>
+              changeRole({
+                profileId: membership.profileId,
+                role: membership.role === 'member' ? 'admin' : 'member',
+              })
+            }
+          >
+            {membership.role === 'member' ? 'Make admin' : 'Make member'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Remove ${name}`}
+            title="Remove from team"
+            disabled={removing}
+            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             onClick={async () => {
               const ok = await confirm({
                 title: 'Remove member?',
@@ -316,16 +283,11 @@ function MemberRow({
               });
               if (ok) removeMember(membership.profileId);
             }}
-            disabled={removing}
-            className="text-muted-foreground hover:text-destructive transition-colors"
-            title="Remove from team"
           >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </>
+            <Trash2 />
+          </Button>
+        </div>
       )}
-
-      {isSelf && canManage && <span className="text-[10px] text-muted-foreground">(you)</span>}
     </li>
   );
 }

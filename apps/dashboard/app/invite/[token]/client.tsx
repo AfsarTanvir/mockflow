@@ -2,6 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useAcceptInvite } from '@/query/teams';
+import { AuthFrame } from '@/components/auth/auth-frame';
+import { AuthHeading } from '@/components/auth/auth-heading';
+import { EntityIcon } from '@/components/layout/entity-icon';
+import { RoleBadge } from '@/components/layout/role-badge';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 
 type InviteInfo = {
   email: string;
@@ -32,49 +38,32 @@ export default function AcceptInviteClient({
   }
 
   return (
-    <div className="min-h-screen bg-muted flex items-center justify-center px-4">
-      <div className="bg-card rounded-2xl border shadow-xs p-8 w-full max-w-md">
-        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5">
-          <span className="text-primary font-bold text-lg">
-            {invite.project.name[0].toUpperCase()}
-          </span>
-        </div>
+    <AuthFrame>
+      <EntityIcon name={invite.project.name} className="mb-5 size-12 rounded-2xl text-sm" />
+      <AuthHeading title={`Join ${invite.project.name}`}>
+        You&apos;ve been invited to this project. <RoleBadge role={invite.role} className="ml-1" />
+      </AuthHeading>
 
-        <h1 className="text-lg font-semibold text-foreground mb-1">You&apos;ve been invited</h1>
-        <p className="text-sm text-muted-foreground mb-6">
-          Join <span className="font-medium text-foreground">{invite.project.name}</span> as{' '}
-          <span className="font-medium text-foreground capitalize">{invite.role}</span>
-        </p>
+      {emailMismatch && (
+        <Alert variant="warning" className="mb-5 block">
+          This invite was sent to <strong>{invite.email}</strong>, but you&apos;re signed in as{' '}
+          <strong>{sessionUser.email}</strong>. Sign in with the invited account to accept it.
+        </Alert>
+      )}
+      {error && (
+        <Alert variant="destructive" className="mb-5">
+          {error.message}
+        </Alert>
+      )}
 
-        {emailMismatch && (
-          <div className="mb-5 p-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-sm">
-            This invite was sent to <strong>{invite.email}</strong> but you&apos;re signed in as{' '}
-            <strong>{sessionUser.email}</strong>. Please sign in with the correct account.
-          </div>
-        )}
-
-        {error && (
-          <div className="mb-5 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-            {error.message}
-          </div>
-        )}
-
-        <div className="flex gap-3">
-          <button
-            onClick={() => router.push('/dashboard')}
-            className="flex-1 px-4 py-2 border border-input text-foreground rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            Decline
-          </button>
-          <button
-            onClick={handleAccept}
-            disabled={isPending || emailMismatch}
-            className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {isPending ? 'Accepting…' : 'Accept Invite'}
-          </button>
-        </div>
+      <div className="flex gap-2">
+        <Button size="lg" onClick={handleAccept} disabled={isPending || emailMismatch}>
+          {isPending ? 'Joining…' : 'Accept and open project'}
+        </Button>
+        <Button size="lg" variant="ghost" onClick={() => router.push('/dashboard')}>
+          Not now
+        </Button>
       </div>
-    </div>
+    </AuthFrame>
   );
 }

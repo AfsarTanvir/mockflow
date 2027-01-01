@@ -4,7 +4,6 @@ import { Building2, LogOut, User } from 'lucide-react';
 import { NotificationBell } from './notification-bell';
 import { CompanySwitcher } from './company-switcher';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useSignOut } from '@/query/auth';
 import { getActiveCompanyClient } from '@/lib/active-company';
 import type { User as UserType } from '@/types';
@@ -34,39 +33,31 @@ export function DashboardHeader({ user }: { user: UserType }) {
   const { mutate: signOut, isPending } = useSignOut();
 
   return (
-    <header className="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-50 flex h-14 w-full items-center border-b px-4 backdrop-blur-sm">
+    <header className="bg-background/80 sticky top-[var(--banner-h,0px)] z-50 flex h-14 w-full items-center gap-2 border-b px-3 backdrop-blur-md sm:px-4">
       <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
         <Separator orientation="vertical" className="h-5" />
-        <Link href="/dashboard" className="ml-1 flex items-center gap-2">
-          <div className="bg-primary text-primary-foreground flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold">
-            M
-          </div>
-          <span className="text-foreground hidden text-sm font-bold sm:inline">MockFlow</span>
-        </Link>
-        <Separator orientation="vertical" className="ml-2 h-5" />
         <CompanySwitcher />
       </div>
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <ThemeToggle />
         <NotificationBell />
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <button className="hover:bg-muted flex items-center gap-2 rounded-lg px-2 py-1.5 outline-hidden transition-colors" />
+              <button
+                aria-label="Account menu"
+                className="hover:ring-primary/30 focus-visible:ring-ring/50 ml-1 rounded-full ring-3 ring-transparent outline-hidden transition-shadow"
+              />
             }
           >
-            <Avatar className="h-7 w-7">
+            <Avatar className="size-8">
               <AvatarImage src={user.avatarUrl ?? undefined} />
               <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
                 {getInitials(user.name)}
               </AvatarFallback>
             </Avatar>
-            <div className="hidden text-left sm:block">
-              <p className="text-foreground text-xs leading-none font-medium">{user.name}</p>
-              <p className="text-muted-foreground mt-0.5 text-[11px] leading-none">{user.email}</p>
-            </div>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-52" sideOffset={4}>

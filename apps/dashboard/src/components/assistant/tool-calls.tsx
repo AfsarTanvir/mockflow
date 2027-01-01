@@ -96,7 +96,7 @@ export function ApprovalCard({
   return (
     <section
       aria-label="Waiting for your approval"
-      className="border-warning/50 bg-card space-y-3 rounded-xl border p-3"
+      className="border-warning/50 bg-card animate-in fade-in slide-in-from-bottom-2 space-y-3 rounded-xl border p-4 shadow-sm duration-300"
     >
       {calls.map((call) => {
         const destructive = call.access === 'destructive';

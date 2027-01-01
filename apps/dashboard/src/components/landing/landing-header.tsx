@@ -4,14 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { LogoMark } from '@/components/layout/logo';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { GithubIcon } from './github-icon';
-import { REPO_URL } from './about';
 
 const NAV = [
   ['#features', 'Features'],
-  ['#how', 'How it works'],
   ['#templates', 'Templates'],
+  ['#how', 'How it works'],
   ['#about', 'About'],
 ] as const;
 
@@ -28,24 +28,15 @@ export function LandingHeader({ signedIn }: { signedIn: boolean }) {
   }, []);
 
   const cta = signedIn ? (
-    <Link
-      href="/dashboard"
-      className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-    >
+    <Link href="/dashboard" className={cn(buttonVariants())}>
       Open dashboard
     </Link>
   ) : (
     <>
-      <Link
-        href="/auth/login"
-        className="text-muted-foreground hover:text-foreground px-3 py-2 text-sm font-medium transition-colors"
-      >
+      <Link href="/auth/login" className={cn(buttonVariants({ variant: 'ghost' }))}>
         Sign in
       </Link>
-      <Link
-        href="/auth/register"
-        className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-      >
+      <Link href="/auth/register" className={cn(buttonVariants())}>
         Get started
       </Link>
     </>
@@ -61,11 +52,9 @@ export function LandingHeader({ signedIn }: { signedIn: boolean }) {
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2" onClick={() => setOpen(false)}>
-          <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold">
-            M
-          </span>
-          <span className="text-foreground font-bold">MockFlow</span>
+        <Link href="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
+          <LogoMark />
+          <span className="text-foreground font-semibold tracking-tight">MockFlow</span>
         </Link>
 
         <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Main">
@@ -81,15 +70,6 @@ export function LandingHeader({ signedIn }: { signedIn: boolean }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="MockFlow on GitHub"
-            className="text-muted-foreground hover:text-foreground hidden p-2 transition-colors sm:inline-flex"
-          >
-            <GithubIcon className="h-5 w-5" />
-          </a>
           <ThemeToggle />
           <div className="hidden items-center gap-1 md:flex">{cta}</div>
           <button

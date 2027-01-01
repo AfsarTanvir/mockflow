@@ -2,21 +2,25 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, Sparkles, Square } from 'lucide-react';
+import { ArrowUp, CircleHelp, FolderOpen, GitBranch, Plus, Square } from 'lucide-react';
 import { useAiConversation, useAssistantRun, useUpdateAiConversation } from '@/query/ai';
 import { clearRun, startRun, stopRun, NEW_CHAT } from '@/lib/assistant-runs';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AssistantMark } from './assistant-mark';
 import { Markdown } from './markdown';
 import { ApprovalCard, ToolCallRow } from './tool-calls';
 import type { AiMessage, AiStopReason } from '@/types/ai';
 
 const SUGGESTIONS = [
-  'What can you do?',
-  'List my projects and their endpoints',
-  'Create a project for a book store with endpoints for books and authors',
-  'How do I return an error for some requests only?',
+  { icon: CircleHelp, text: 'What can you do?' },
+  { icon: FolderOpen, text: 'List my projects and their endpoints' },
+  {
+    icon: Plus,
+    text: 'Create a project for a book store with endpoints for books and authors',
+  },
+  { icon: GitBranch, text: 'How do I return an error for some requests only?' },
 ];
 
 const END_NOTES: Partial<Record<AiStopReason, string>> = {
@@ -67,24 +71,24 @@ export function Chat({
         <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6" aria-live="polite">
           {empty && (
             <div className="flex flex-col items-center py-8 text-center sm:py-16">
-              <div className="bg-primary/10 text-primary mb-3 flex size-10 items-center justify-center rounded-full">
-                <Sparkles className="size-5" />
-              </div>
-              <h2 className="text-foreground text-base font-semibold">
+              <AssistantMark className="mb-5" />
+              <h2 className="text-foreground text-2xl font-semibold tracking-tight">
                 What should we do in MockFlow?
               </h2>
-              <p className="text-muted-foreground mt-1 max-w-sm text-sm">
+              <p className="text-muted-foreground mt-2 max-w-sm text-sm">
                 Ask about a feature, or tell me what to create, change or test. I ask before I
                 change anything.
               </p>
-              <div className="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2">
-                {SUGGESTIONS.map((text) => (
+              <div className="stagger mt-8 grid w-full max-w-xl gap-3 text-left sm:grid-cols-2">
+                {SUGGESTIONS.map(({ icon: Icon, text }) => (
                   <button
                     key={text}
                     type="button"
                     onClick={() => send(text)}
-                    className="bg-card hover:bg-muted focus-visible:ring-ring/50 rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-3"
+                    data-lift
+                    className="bg-card focus-visible:ring-ring/50 flex items-start gap-3 rounded-xl border p-3.5 text-left text-sm outline-none focus-visible:ring-3"
                   >
+                    <Icon aria-hidden className="text-primary mt-0.5 size-4 shrink-0" />
                     {text}
                   </button>
                 ))}
@@ -106,8 +110,13 @@ export function Chat({
           {run.sending && <UserBubble text={run.sending} />}
           {run.text && <Markdown>{run.text}</Markdown>}
           {run.running && !run.text && (
-            <p className="text-muted-foreground animate-pulse text-sm motion-reduce:animate-none">
-              Working…
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <span aria-hidden className="typing-dots">
+                <span />
+                <span />
+                <span />
+              </span>
+              Working
             </p>
           )}
 
@@ -125,14 +134,14 @@ export function Chat({
       </div>
 
       <form
-        className="bg-background border-t px-4 py-3"
+        className="px-4 pb-4"
         onSubmit={(e) => {
           e.preventDefault();
           void send(draft);
         }}
       >
         <div className="mx-auto max-w-3xl">
-          <div className="border-input bg-background focus-within:border-ring focus-within:ring-ring/50 flex items-end gap-2 rounded-xl border p-2 focus-within:ring-3">
+          <div className="border-input bg-card focus-within:border-ring focus-within:ring-ring/50 flex items-end gap-2 rounded-2xl border p-2 shadow-sm transition-shadow focus-within:ring-3">
             <textarea
               ref={input}
               value={draft}
@@ -200,8 +209,8 @@ export function Chat({
 
 function UserBubble({ text }: { text: string }) {
   return (
-    <div className="flex justify-end">
-      <p className="bg-primary/10 text-foreground max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2 text-sm break-words whitespace-pre-wrap">
+    <div className="animate-in fade-in slide-in-from-bottom-2 flex justify-end duration-300">
+      <p className="bg-primary text-primary-foreground max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2 text-sm break-words whitespace-pre-wrap">
         {text}
       </p>
     </div>
@@ -212,7 +221,7 @@ function Message({ message, live }: { message: AiMessage; live: boolean }) {
   if (message.role === 'user') return <UserBubble text={message.content} />;
   const calls = message.toolCalls?.filter((c) => c.status !== 'pending') ?? [];
   return (
-    <div className="space-y-2">
+    <div className="animate-in fade-in space-y-2 duration-300">
       {message.content && <Markdown>{message.content}</Markdown>}
       {calls.length > 0 && (
         <div>

@@ -5,7 +5,8 @@ import { MoreHorizontal, Trash2 } from 'lucide-react';
 
 import { useAdminCompanies, useAdminDeleteCompany } from '@/query/admin';
 import { AdminListView, type Column } from '@/components/admin/admin-list-view';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { EntityCell } from '@/components/admin/entity-cell';
+import { Page, PageHeader } from '@/components/layout/page';
 import { PersonCell } from '@/components/admin/person-cell';
 import { ClearCacheButton } from '@/components/admin/clear-cache-button';
 import { Badge } from '@/components/ui/badge';
@@ -48,12 +49,7 @@ export function AdminCompaniesClient() {
   const columns: Column<AdminCompany>[] = [
     {
       header: 'Company',
-      cell: (c) => (
-        <div className="min-w-0">
-          <p className="text-foreground truncate font-medium">{c.name}</p>
-          <p className="text-muted-foreground truncate text-xs">/{c.slug}</p>
-        </div>
-      ),
+      cell: (c) => <EntityCell name={c.name} slug={c.slug} />,
     },
     { header: 'Owner', cell: (c) => <PersonCell name={c.owner?.name} email={c.owner?.email} /> },
     {
@@ -83,8 +79,8 @@ export function AdminCompaniesClient() {
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title="Companies"
         description="Every workspace on the platform, with its owner and member counts."
       />
@@ -128,6 +124,6 @@ export function AdminCompaniesClient() {
           </div>
         )}
       />
-    </div>
+    </Page>
   );
 }

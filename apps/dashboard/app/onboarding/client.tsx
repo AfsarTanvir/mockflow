@@ -1,19 +1,22 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCreateCompany } from '@/query/companies';
 import { setActiveCompanyClient } from '@/lib/active-company';
 import { createCompanySchema, type CreateCompanyInput } from '@/schema/companies';
-import { Building2, Mail } from 'lucide-react';
+import { Building2 } from 'lucide-react';
+import { AuthFrame } from '@/components/auth/auth-frame';
+import { AuthHeading } from '@/components/auth/auth-heading';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 
-type Step = 'choose' | 'create';
-
-export default function OnboardingClient() {
+export default function OnboardingClient({ email }: { email: string }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>('choose');
 
   const { mutate: createCompany, isPending, error } = useCreateCompany();
 
@@ -36,118 +39,44 @@ export default function OnboardingClient() {
     });
   }
 
-  if (step === 'choose') {
-    return (
-      <div className="min-h-screen bg-muted flex items-center justify-center px-4">
-        <div className="w-full max-w-2xl">
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold text-foreground">Welcome to MockFlow</h1>
-            <p className="text-sm text-muted-foreground mt-2">
-              Let&apos;s get you set up. Are you starting a new company or joining one?
-            </p>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <button
-              onClick={() => setStep('create')}
-              className="flex flex-col items-start gap-3 rounded-xl border bg-card p-5 text-left hover:border-ring hover:shadow-xs transition-all"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Building2 className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-foreground">Create a company</h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Start a new workspace. You&apos;ll be the owner.
-                </p>
-              </div>
-            </button>
-
-            <div
-              className="flex flex-col items-start gap-3 rounded-xl border bg-muted p-5 text-left opacity-60 cursor-not-allowed"
-              title="Coming soon"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <Mail className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-foreground">Accept an invite</h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Use a token from your team. <span className="font-medium">(Coming soon)</span>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-muted flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-foreground">Create your company</h1>
-          <p className="text-sm text-muted-foreground mt-2">You can change these settings later.</p>
-        </div>
+    <AuthFrame>
+      <AuthHeading icon={Building2} title="Set up your company">
+        Your projects and teams live in it. You&apos;ll be its owner, and you can change all of this
+        later.
+      </AuthHeading>
 
-        <form
-          onSubmit={handleSubmit(handleCreate)}
-          className="space-y-5 rounded-xl border bg-card p-6 shadow-xs"
-          noValidate
-        >
-          {error && (
-            <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {(error as Error).message}
-            </div>
-          )}
+      <form onSubmit={handleSubmit(handleCreate)} className="space-y-4" noValidate>
+        {error && <Alert variant="destructive">{error.message}</Alert>}
 
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1">Company name</label>
-            <input
-              type="text"
-              {...register('name')}
-              placeholder="Acme Inc."
-              className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring ${
-                errors.name ? 'border-destructive' : 'border-input'
-              }`}
-            />
-            {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name.message}</p>}
-          </div>
+        <Field label="Company name" htmlFor="name" error={errors.name?.message}>
+          <Input
+            id="name"
+            autoComplete="organization"
+            placeholder="Acme Inc."
+            aria-invalid={!!errors.name}
+            {...register('name')}
+          />
+        </Field>
 
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1">Visibility</label>
-            <select
-              {...register('visibility')}
-              className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
-            >
-              <option value="private">Private — invite only</option>
-              <option value="protected">Protected — listed, join by approval</option>
-              <option value="public">Public — anyone can join</option>
-            </select>
-            <p className="mt-1 text-xs text-muted-foreground">
-              You can change this later in settings.
-            </p>
-          </div>
+        <Field label="Who can find it" htmlFor="visibility">
+          <Select id="visibility" className="w-full" {...register('visibility')}>
+            <option value="private">Private: only its members</option>
+            <option value="protected">Protected: listed, join by approval</option>
+            <option value="public">Public: anyone can join</option>
+          </Select>
+        </Field>
 
-          <div className="flex items-center justify-between pt-2 border-t">
-            <button
-              type="button"
-              onClick={() => setStep('choose')}
-              className="text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              ← Back
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isPending ? 'Creating…' : 'Create company'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+          {isPending ? 'Creating…' : 'Create company'}
+        </Button>
+      </form>
+
+      <p className="text-muted-foreground mt-8 border-t pt-5 text-sm">
+        Joining a company that is already here? Ask its owner or an admin to add{' '}
+        <span className="text-foreground font-medium break-all">{email}</span>, then refresh this
+        page.
+      </p>
+    </AuthFrame>
   );
 }

@@ -1,14 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { FolderGit2 } from 'lucide-react';
-
+import { FolderOpen } from 'lucide-react';
 import { useMyCompanies } from '@/query/companies';
 import { useCompanyProjects } from '@/query/projects';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { CompanyPage } from '@/components/dashboard/company-page';
+import { ProjectCard } from '@/components/dashboard/project-card';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 
@@ -31,92 +29,63 @@ export default function CompanyProjectsClient({ slug }: { slug: string }) {
   const filtered =
     teamFilter === 'all' ? projects : projects.filter((p) => p.team?.id === teamFilter);
 
-  if (!isAdmin) {
-    return (
-      <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
-        <h1 className="text-foreground text-base font-semibold">Projects</h1>
-        <EmptyState
-          icon={FolderGit2}
-          title="Owners & admins only"
-          description="The company-wide project list is visible to owners and admins. Open a team to see its projects."
-        />
-      </main>
-    );
-  }
-
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
-      <h1 className="text-foreground text-base font-semibold">
-        Projects <span className="text-muted-foreground font-normal">· all teams</span>
-      </h1>
-
-      {teams.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {[{ id: 'all', name: 'All' }, ...teams].map((t) => {
-            const active = teamFilter === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTeamFilter(t.id)}
-                className={cn(
-                  'rounded-full border px-3 py-1 text-xs transition-colors',
-                  active
-                    ? 'border-primary bg-primary/10 text-foreground'
-                    : 'text-muted-foreground hover:text-foreground border-transparent'
-                )}
-              >
-                {t.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {isLoading ? (
-        <div className="grid gap-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-[76px] w-full rounded-xl" />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
+    <CompanyPage slug={slug}>
+      {me && !isAdmin ? (
         <EmptyState
-          icon={FolderGit2}
+          icon={FolderOpen}
+          title="Owners and admins only"
+          description="Open a team to see its projects."
+        />
+      ) : !me || isLoading ? (
+        <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
+      ) : projects.length === 0 ? (
+        <EmptyState
+          icon={FolderOpen}
           title="No projects yet"
-          description="Projects created by this company's teams will appear here."
+          description="Projects created by this company's teams appear here."
         />
       ) : (
-        <div className="grid gap-3">
-          {filtered.map((project) => (
-            <Card key={project.id} className="flex-row items-center justify-between p-5">
-              <Link
+        <>
+          {teams.length > 1 && (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by team">
+              {[{ id: 'all', name: 'All teams' }, ...teams].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={teamFilter === t.id}
+                  onClick={() => setTeamFilter(t.id)}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                    teamFilter === t.id
+                      ? 'border-primary/40 bg-primary/10 text-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )}
+                >
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div
+            key={teamFilter}
+            className="stagger grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+          >
+            {filtered.map((project) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                team={project.team?.name}
                 href={
                   project.team
                     ? `/companies/${slug}/teams/${project.team.slug}/projects/${project.id}`
-                    : `/dashboard/projects/${project.id}`
+                    : undefined
                 }
-                className="group min-w-0 flex-1"
-              >
-                <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <h3 className="text-foreground group-hover:text-primary text-sm font-semibold transition-colors">
-                    {project.name}
-                  </h3>
-                  {project.isPublic && <Badge variant="success">Public</Badge>}
-                </div>
-                <p className="text-muted-foreground font-mono text-xs">/{project.slug}</p>
-              </Link>
-              {project.team && (
-                <Link
-                  href={`/companies/${slug}/teams/${project.team.slug}/projects`}
-                  className="ml-4 shrink-0"
-                >
-                  <Badge variant="muted">{project.team.name}</Badge>
-                </Link>
-              )}
-            </Card>
-          ))}
-        </div>
+              />
+            ))}
+          </div>
+        </>
       )}
-    </main>
+    </CompanyPage>
   );
 }

@@ -3,6 +3,10 @@
 import { useState } from 'react';
 import { useRules, useCreateRule, useDeleteRule } from '@/query/rules';
 import type { RuleOperator, RuleSource, ScenarioRuleInput } from '@/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { X } from 'lucide-react';
 
 type Props = {
   scenarioId: string;
@@ -62,7 +66,7 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
 
   return (
     <div className="space-y-3">
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-muted-foreground text-xs">
         A scenario activates when <span className="font-semibold">all</span> its rules match.
         Scenarios without rules never auto-activate — use the manual switcher.
       </p>
@@ -75,7 +79,7 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
         </div>
       ) : (
         <div className="border rounded-lg overflow-hidden">
-          <div className="grid grid-cols-[80px_1fr_80px_1fr_40px] gap-2 px-3 py-2 bg-muted border-b text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
+          <div className="grid grid-cols-[4rem_1fr_4rem_1fr_2rem] gap-2 sm:grid-cols-[7.5rem_1fr_7.5rem_1fr_2rem] px-3 py-2 bg-muted border-b text-muted-foreground text-xs font-medium">
             <span>Source</span>
             <span>Field</span>
             <span>Operator</span>
@@ -85,20 +89,23 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
           {rules.map((r) => (
             <div
               key={r.id}
-              className="grid grid-cols-[80px_1fr_80px_1fr_40px] gap-2 px-3 py-2 border-b last:border-b-0 items-center text-xs"
+              className="grid grid-cols-[4rem_1fr_4rem_1fr_2rem] gap-2 sm:grid-cols-[7.5rem_1fr_7.5rem_1fr_2rem] px-3 py-2 border-b last:border-b-0 items-center text-xs"
             >
               <span className="font-mono text-muted-foreground">{r.source}</span>
               <span className="font-mono text-foreground truncate">{r.field}</span>
               <span className="font-mono text-muted-foreground">{r.operator}</span>
               <span className="font-mono text-foreground truncate">{r.value ?? '—'}</span>
               {canWrite ? (
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Delete rule"
                   onClick={() => deleteRule(r.id)}
-                  className="text-muted-foreground hover:text-destructive transition-colors"
+                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   title="Delete rule"
                 >
-                  ×
-                </button>
+                  <X />
+                </Button>
               ) : (
                 <span />
               )}
@@ -110,51 +117,39 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
       {canWrite && (
         <div className="space-y-2">
           {localError && <p className="text-xs text-destructive">{localError}</p>}
-          <div className="grid grid-cols-[80px_1fr_80px_1fr_auto] gap-2 items-center">
-            <select
-              value={source}
-              onChange={(e) => setSource(e.target.value as RuleSource)}
-              className="px-2 py-1.5 border border-input rounded text-xs"
-            >
+          <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[7.5rem_1fr_7.5rem_1fr_auto]">
+            <Select value={source} onChange={(e) => setSource(e.target.value as RuleSource)}>
               {SOURCE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
               ))}
-            </select>
-            <input
+            </Select>
+            <Input
               type="text"
               value={field}
               onChange={(e) => setField(e.target.value)}
               placeholder={SOURCE_OPTIONS.find((o) => o.value === source)?.hint ?? ''}
-              className="px-2 py-1.5 border border-input rounded text-xs font-mono"
+              className="font-mono"
             />
-            <select
-              value={operator}
-              onChange={(e) => setOperator(e.target.value as RuleOperator)}
-              className="px-2 py-1.5 border border-input rounded text-xs"
-            >
+            <Select value={operator} onChange={(e) => setOperator(e.target.value as RuleOperator)}>
               {OPERATOR_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
               ))}
-            </select>
-            <input
+            </Select>
+            <Input
               type="text"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               disabled={operator === 'exists'}
               placeholder={operator === 'exists' ? '(not used)' : 'value'}
-              className="px-2 py-1.5 border border-input rounded text-xs font-mono disabled:bg-muted"
+              className="font-mono"
             />
-            <button
-              onClick={handleAdd}
-              disabled={creating}
-              className="px-3 py-1.5 bg-primary text-primary-foreground rounded text-xs font-medium hover:bg-primary/90 disabled:opacity-50"
-            >
+            <Button onClick={handleAdd} disabled={creating}>
               Add
-            </button>
+            </Button>
           </div>
         </div>
       )}

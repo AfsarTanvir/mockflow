@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Building2,
   Database,
   FolderOpen,
@@ -14,30 +15,42 @@ import {
 
 import type { NavGroup } from '@/constants/nav-items';
 
-/** Root of the admin section — used for exact-match active state. */
-export const ADMIN_ROOT = '/admin';
-
 export const adminNavGroups: NavGroup[] = [
   {
-    items: [{ label: 'Overview', icon: LayoutDashboard, href: '/admin' }],
+    items: [{ label: 'Overview', icon: LayoutDashboard, href: '/admin', exact: true }],
   },
   {
+    label: 'People',
     items: [
       { label: 'Companies', icon: Building2, href: '/admin/companies' },
       { label: 'Users', icon: Users, href: '/admin/users' },
       { label: 'Profiles', icon: IdCard, href: '/admin/profiles' },
       { label: 'Teams', icon: UsersRound, href: '/admin/teams' },
-      { label: 'Projects', icon: FolderOpen, href: '/admin/projects' },
     ],
   },
   {
+    label: 'Mocks',
     items: [
+      { label: 'Projects', icon: FolderOpen, href: '/admin/projects' },
       { label: 'Endpoints', icon: Zap, href: '/admin/endpoints' },
-      { label: 'Request Logs', icon: ScrollText, href: '/admin/request-logs' },
-      { label: 'Cache', icon: Database, href: '/admin/cache' },
+      { label: 'Request logs', icon: ScrollText, href: '/admin/request-logs' },
     ],
   },
   {
+    label: 'System',
+    items: [
+      { label: 'Cache', icon: Database, href: '/admin/cache' },
+      {
+        // Generated from the API's routes (GET /api/docs on the API server).
+        // Describes MockFlow's own API, so it is offered to super-admins only.
+        label: 'API reference',
+        icon: BookOpen,
+        href: `${process.env.NEXT_PUBLIC_API_URL}/api/docs`,
+      },
+    ],
+  },
+  {
+    label: 'Commerce',
     items: [
       { label: 'Orders', icon: ShoppingCart, href: '/admin/orders' },
       { label: 'Sells', icon: Receipt, href: '/admin/sells' },

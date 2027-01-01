@@ -1,6 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Download } from 'lucide-react';
+import { SettingsSection } from '@/components/layout/page';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import {
   exportOpenApiRaw,
   exportOpenApiEvaluated,
@@ -54,42 +58,45 @@ export function ExportPanel({ projectId }: Props) {
   ];
 
   return (
-    <div className="bg-card rounded-xl border p-6 space-y-4">
-      <h2 className="text-sm font-semibold text-foreground">Export</h2>
-      <p className="text-xs text-muted-foreground">
-        Download your project as a standard API spec file.{' '}
-        <span className="text-muted-foreground font-medium">Raw</span> keeps faker templates as-is;{' '}
-        <span className="text-muted-foreground font-medium">Evaluated</span> replaces them with
-        sample values.
-      </p>
-
-      <div className="space-y-3">
+    <SettingsSection
+      title="Export"
+      description="Download the project as a standard file. Raw keeps the faker templates, Evaluated replaces them with sample values."
+    >
+      <div className="divide-y">
         {rows.map((row) => (
-          <div key={row.label} className="flex items-center justify-between">
-            <span className="text-xs font-medium text-foreground">{row.label}</span>
+          <div
+            key={row.label}
+            className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+          >
+            <span className="text-foreground text-sm font-medium">{row.label}</span>
             <div className="flex gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={loading !== null}
                 onClick={() => trigger(row.rawKey, row.rawFn)}
-                className="px-3 py-1.5 text-xs font-medium border rounded-lg hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {loading === row.rawKey ? 'Downloading…' : 'Raw'}
-              </button>
-              <button
+                <Download /> {loading === row.rawKey ? 'Downloading…' : 'Raw'}
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={loading !== null}
                 onClick={() => trigger(row.evalKey, row.evalFn)}
-                className="px-3 py-1.5 text-xs font-medium border rounded-lg hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {loading === row.evalKey ? 'Downloading…' : 'Evaluated'}
-              </button>
+                <Download /> {loading === row.evalKey ? 'Downloading…' : 'Evaluated'}
+              </Button>
             </div>
           </div>
         ))}
       </div>
-
-      {error && <p className="text-xs text-destructive">{error}</p>}
-    </div>
+      {error && (
+        <Alert variant="destructive" className="mt-4">
+          {error}
+        </Alert>
+      )}
+    </SettingsSection>
   );
 }

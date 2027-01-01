@@ -5,6 +5,7 @@ import { middleware } from './kernel.js';
 
 const AuthController = () => import('../app/controllers/auth_controller.js');
 const ProjectsController = () => import('../app/controllers/projects_controller.js');
+const OverviewController = () => import('../app/controllers/overview_controller.js');
 const EndpointsController = () => import('../app/controllers/endpoints_controller.js');
 const MockController = () => import('../app/controllers/mock_controller.js');
 const TeamController = () => import('../app/controllers/team_controller.js');
@@ -71,6 +72,13 @@ router
   })
   .prefix('/api/auth')
   .use(middleware.auth());
+
+/*
+|--------------------------------------------------------------------------
+| Overview Route (Protected)
+|--------------------------------------------------------------------------
+*/
+router.get('/api/overview', [OverviewController, 'show']).use(middleware.auth());
 
 /*
 |--------------------------------------------------------------------------

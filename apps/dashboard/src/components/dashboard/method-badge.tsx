@@ -17,7 +17,7 @@ export function MethodBadge({ method, className }: { method: HttpMethod; classNa
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded px-2 py-1 font-mono text-xs font-bold',
+        'inline-flex shrink-0 items-center justify-center min-w-14 rounded-md px-1.5 py-1 font-mono text-[0.68rem] leading-none font-semibold tracking-wide',
         METHOD_STYLES[method],
         className
       )}

@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Search } from 'lucide-react';
 
 import {
   Table,
@@ -12,7 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { CursorPagination, Pagination, type PageMeta } from '@/components/ui/pagination';
-import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/ui/search-input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
@@ -88,21 +87,17 @@ export function AdminListView<T>({
       {showToolbar && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {onSearchChange && (
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-              <Input
-                value={search ?? ''}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder={searchPlaceholder}
-                className="pl-8"
-              />
-            </div>
+            <SearchInput
+              value={search ?? ''}
+              onChange={onSearchChange}
+              placeholder={searchPlaceholder}
+            />
           )}
           {toolbar && <div className="flex items-center gap-2 sm:ml-auto">{toolbar}</div>}
         </div>
       )}
 
-      <div className="bg-card overflow-hidden rounded-xl border">
+      <div className="bg-card animate-in fade-in overflow-hidden rounded-xl border shadow-xs duration-300">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -111,7 +106,11 @@ export function AdminListView<T>({
                   {c.header}
                 </TableHead>
               ))}
-              {renderActions && <TableHead className="w-0 text-right">Actions</TableHead>}
+              {renderActions && (
+                <TableHead className="w-0 text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>

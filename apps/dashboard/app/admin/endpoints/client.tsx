@@ -4,19 +4,17 @@ import { useState } from 'react';
 
 import { useAdminEndpoints } from '@/query/admin';
 import { AdminListView, type Column } from '@/components/admin/admin-list-view';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { StatusCodeBadge } from '@/components/admin/admin-badges';
+import { Page, PageHeader } from '@/components/layout/page';
+import { StatusCode } from '@/components/dashboard/status-code';
 import { MethodBadge } from '@/components/dashboard/method-badge';
 import { Badge } from '@/components/ui/badge';
+import { Select } from '@/components/ui/select';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { formatDate } from '@/lib/format';
 import type { HttpMethod } from '@/types';
 import type { AdminEndpoint } from '@/types/admin';
 
 const METHODS: ('all' | HttpMethod)[] = ['all', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-
-const selectClass =
-  'border-border bg-background text-foreground h-8 rounded-lg border px-2 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50';
 
 export function AdminEndpointsClient() {
   const [page, setPage] = useState(1);
@@ -39,9 +37,11 @@ export function AdminEndpointsClient() {
     },
     {
       header: 'Project',
-      cell: (e) => <span className="text-muted-foreground">{e.project?.name ?? '—'}</span>,
+      cell: (e) => (
+        <span className="text-muted-foreground whitespace-nowrap">{e.project?.name ?? '—'}</span>
+      ),
     },
-    { header: 'Status', className: 'w-0', cell: (e) => <StatusCodeBadge code={e.statusCode} /> },
+    { header: 'Status', className: 'w-0', cell: (e) => <StatusCode code={e.statusCode} /> },
     {
       header: 'Active',
       className: 'w-0',
@@ -56,11 +56,8 @@ export function AdminEndpointsClient() {
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <AdminPageHeader
-        title="Endpoints"
-        description="Every mock endpoint defined across projects."
-      />
+    <Page>
+      <PageHeader title="Endpoints" description="Every mock endpoint defined across projects." />
       <AdminListView
         columns={columns}
         rows={data?.data}
@@ -78,9 +75,9 @@ export function AdminEndpointsClient() {
         searchPlaceholder="Search by path…"
         emptyTitle="No endpoints found"
         toolbar={
-          <select
+          <Select
             aria-label="Filter by method"
-            className={selectClass}
+            className="w-full sm:w-40"
             value={method}
             onChange={(e) => {
               setMethod(e.target.value as 'all' | HttpMethod);
@@ -92,9 +89,9 @@ export function AdminEndpointsClient() {
                 {m === 'all' ? 'All methods' : m}
               </option>
             ))}
-          </select>
+          </Select>
         }
       />
-    </div>
+    </Page>
   );
 }

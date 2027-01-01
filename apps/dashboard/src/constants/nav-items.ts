@@ -1,12 +1,12 @@
 import {
-  LayoutDashboard,
+  Building2,
   FolderOpen,
-  Zap,
-  Users,
-  UsersRound,
+  LayoutDashboard,
   Settings,
-  BookOpen,
+  Share2,
   Sparkles,
+  UsersRound,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -14,61 +14,44 @@ export type NavItem = {
   label: string;
   icon: LucideIcon;
   href: string;
-  disabled?: boolean;
+  /** Highlight only on this exact page, not on the pages below it. */
+  exact?: boolean;
 };
 
 export type NavGroup = {
+  label?: string;
   items: NavItem[];
 };
 
-export const dashboardNavGroups: NavGroup[] = [
-  {
-    items: [
-      {
-        label: 'Overview',
-        icon: LayoutDashboard,
-        href: '/dashboard',
-      },
-      {
-        label: 'Projects',
-        icon: FolderOpen,
-        href: '/dashboard/projects',
-      },
-      {
-        label: 'AI assistant',
-        icon: Sparkles,
-        href: '/dashboard/assistant',
-      },
-    ],
-  },
-  {
-    items: [
-      {
-        label: 'Endpoints',
-        icon: Zap,
-        href: '/dashboard/endpoints',
-      },
-      {
-        label: 'Team',
-        icon: Users,
-        href: '/dashboard/team',
-      },
-      {
-        label: 'Teams',
-        icon: UsersRound,
-        href: '/dashboard/teams',
-      },
-      {
-        label: 'Settings',
-        icon: Settings,
-        href: '/dashboard/me',
-      },
-      {
-        // Generated from the API's routes (GET /api/docs on the API server).
-        label: 'API docs',
-        icon: BookOpen,
-        href: `${process.env.NEXT_PUBLIC_API_URL}/api/docs`,
-      },
-    ],
-  },
-];
+/** The dashboard's sidebar. `companySlug` is null until the active company is known. */
+export function dashboardNavGroups(companySlug: string | null): NavGroup[] {
+  return [
+    {
+      items: [
+        { label: 'Overview', icon: LayoutDashboard, href: '/dashboard', exact: true },
+        { label: 'AI assistant', icon: Sparkles, href: '/dashboard/assistant' },
+      ],
+    },
+    {
+      label: 'Build',
+      items: [
+        { label: 'Projects', icon: FolderOpen, href: '/dashboard/projects' },
+        { label: 'Endpoints', icon: Zap, href: '/dashboard/endpoints' },
+      ],
+    },
+    {
+      label: 'People',
+      items: [
+        ...(companySlug
+          ? [{ label: 'Company', icon: Building2, href: `/companies/${companySlug}` }]
+          : []),
+        { label: 'Teams', icon: UsersRound, href: '/dashboard/teams' },
+        { label: 'Memberships', icon: Share2, href: '/dashboard/team' },
+      ],
+    },
+    {
+      label: 'You',
+      items: [{ label: 'Account', icon: Settings, href: '/dashboard/me' }],
+    },
+  ];
+}

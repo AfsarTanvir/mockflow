@@ -2,12 +2,13 @@
 
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
+import { useTheme } from '@/providers/ThemeProvider';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
   loading: () => (
     <div
-      className="flex items-center justify-center bg-[#1e1e1e] rounded-lg"
+      className="flex items-center justify-center bg-muted/50 rounded-lg"
       style={{ height: 240 }}
     >
       <span className="text-xs text-muted-foreground">Loading editor…</span>
@@ -33,6 +34,7 @@ function isValidJson(str: string): boolean {
 }
 
 export function JsonEditor({ value, onChange, height = 240, readOnly = false }: JsonEditorProps) {
+  const { resolvedTheme } = useTheme();
   const valid = useMemo(() => isValidJson(value), [value]);
 
   return (
@@ -43,7 +45,7 @@ export function JsonEditor({ value, onChange, height = 240, readOnly = false }: 
           language="json"
           value={value}
           onChange={(v) => onChange(v ?? '')}
-          theme="vs-dark"
+          theme={resolvedTheme === 'dark' ? 'vs-dark' : 'light'}
           options={{
             minimap: { enabled: false },
             fontSize: 13,
@@ -61,7 +63,7 @@ export function JsonEditor({ value, onChange, height = 240, readOnly = false }: 
         />
       </div>
       <p className={`mt-1 text-xs font-medium ${valid ? 'text-success' : 'text-destructive'}`}>
-        {valid ? '✓ Valid JSON' : '✗ Invalid JSON'}
+        {valid ? 'Valid JSON' : 'Not valid JSON yet'}
       </p>
     </div>
   );

@@ -6,6 +6,10 @@ import { HeadersEditor } from './headers-editor';
 import { DelaySlider } from './delay-slider';
 import type { Scenario, ScenarioInput } from '@/types';
 import { cn } from '@/lib/utils';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 
 const STATUS_OPTIONS = [200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503];
 
@@ -95,55 +99,52 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      {(error || localError) && (
-        <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-          {localError ?? error?.message}
-        </div>
-      )}
+      {(error || localError) && <Alert variant="destructive">{localError ?? error?.message}</Alert>}
 
       {/* Name + Priority */}
       <div className="flex gap-3">
         <div className="flex-1">
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Name</label>
-          <input
+          <label className="text-foreground mb-2 block text-sm leading-none font-medium">
+            Name
+          </label>
+          <Input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
             placeholder="e.g. not-found, rate-limited"
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
           />
         </div>
         <div className="w-28">
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Priority</label>
-          <input
+          <label className="text-foreground mb-2 block text-sm leading-none font-medium">
+            Priority
+          </label>
+          <Input
             type="number"
             value={priority}
             onChange={(e) => setPriority(Number(e.target.value))}
             min={0}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
           />
         </div>
       </div>
 
       {/* Description */}
       <div>
-        <label className="block text-xs font-medium text-muted-foreground mb-1">
+        <label className="text-foreground mb-2 block text-sm leading-none font-medium">
           Description (optional)
         </label>
-        <input
+        <Input
           type="text"
           value={description ?? ''}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={500}
           placeholder="When does this scenario apply?"
-          className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
         />
       </div>
 
       <div className="border-t pt-4 space-y-4">
         <p className="text-xs text-muted-foreground">
-          Tick to override the endpoint default — unticked fields inherit from the endpoint.
+          Tick what should differ; fields you leave unticked come from the endpoint.
         </p>
 
         {/* Status code */}
@@ -153,22 +154,22 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
               type="checkbox"
               checked={overrideStatus}
               onChange={(e) => setOverrideStatus(e.target.checked)}
-              className="w-4 h-4 text-primary rounded"
+              className="accent-primary size-4"
             />
-            <span className="text-xs font-medium text-foreground">Override status code</span>
+            <span className="text-foreground text-sm font-medium">Override status code</span>
           </label>
           {overrideStatus && (
-            <select
+            <Select
               value={statusCode}
               onChange={(e) => setStatusCode(Number(e.target.value))}
-              className="ml-6 w-32 px-3 py-2 border border-input rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
+              className="ml-6 w-32"
             >
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </div>
 
@@ -179,9 +180,9 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
               type="checkbox"
               checked={overrideBody}
               onChange={(e) => setOverrideBody(e.target.checked)}
-              className="w-4 h-4 text-primary rounded"
+              className="accent-primary size-4"
             />
-            <span className="text-xs font-medium text-foreground">Override response body</span>
+            <span className="text-foreground text-sm font-medium">Override response body</span>
           </label>
           {overrideBody && (
             <div className="ml-6">
@@ -197,9 +198,9 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
               type="checkbox"
               checked={overrideHeaders}
               onChange={(e) => setOverrideHeaders(e.target.checked)}
-              className="w-4 h-4 text-primary rounded"
+              className="accent-primary size-4"
             />
-            <span className="text-xs font-medium text-foreground">Override response headers</span>
+            <span className="text-foreground text-sm font-medium">Override response headers</span>
           </label>
           {overrideHeaders && (
             <div className="ml-6">
@@ -215,9 +216,9 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
               type="checkbox"
               checked={overrideDelay}
               onChange={(e) => setOverrideDelay(e.target.checked)}
-              className="w-4 h-4 text-primary rounded"
+              className="accent-primary size-4"
             />
-            <span className="text-xs font-medium text-foreground">Override delay</span>
+            <span className="text-foreground text-sm font-medium">Override delay</span>
           </label>
           {overrideDelay && (
             <div className="ml-6 space-y-3">
@@ -228,14 +229,14 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
                   type="checkbox"
                   checked={randomize}
                   onChange={(e) => setRandomize(e.target.checked)}
-                  className="w-4 h-4 text-primary rounded"
+                  className="accent-primary size-4"
                 />
-                <span className="text-xs text-foreground">Randomize between min and max</span>
+                <span className="text-muted-foreground text-sm">Randomize between min and max</span>
               </label>
 
               {randomize && (
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <label className="text-foreground mb-2 block text-sm leading-none font-medium">
                     Max delay (ms)
                   </label>
                   <DelaySlider value={delayMaxMs} onChange={setDelayMaxMs} />
@@ -248,20 +249,10 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
 
       {/* Actions */}
       <div className="flex items-center justify-end gap-2 pt-2 border-t">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2 border border-input text-foreground rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-        >
+        <Button variant="outline" type="button" onClick={onCancel}>
           Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={isPending}
-          className={cn(
-            'px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
-          )}
-        >
+        </Button>
+        <Button type="submit" disabled={isPending}>
           {isPending
             ? mode === 'create'
               ? 'Creating…'
@@ -269,7 +260,7 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
             : mode === 'create'
               ? 'Create scenario'
               : 'Save changes'}
-        </button>
+        </Button>
       </div>
     </form>
   );

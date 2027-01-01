@@ -4,7 +4,8 @@ import { useState } from 'react';
 
 import { useAdminTeams } from '@/query/admin';
 import { AdminListView, type Column } from '@/components/admin/admin-list-view';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { EntityCell } from '@/components/admin/entity-cell';
+import { Page, PageHeader } from '@/components/layout/page';
 import { ClearCacheButton } from '@/components/admin/clear-cache-button';
 import { Badge } from '@/components/ui/badge';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -25,12 +26,7 @@ export function AdminTeamsClient() {
   const columns: Column<AdminTeam>[] = [
     {
       header: 'Team',
-      cell: (t) => (
-        <div className="min-w-0">
-          <p className="text-foreground truncate font-medium">{t.name}</p>
-          <p className="text-muted-foreground truncate text-xs">/{t.slug}</p>
-        </div>
-      ),
+      cell: (t) => <EntityCell name={t.name} slug={t.slug} />,
     },
     {
       header: 'Company',
@@ -58,8 +54,8 @@ export function AdminTeamsClient() {
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <AdminPageHeader title="Teams" description="Every team across all workspaces." />
+    <Page>
+      <PageHeader title="Teams" description="Every team across all workspaces." />
       <AdminListView
         columns={columns}
         rows={data?.data}
@@ -78,6 +74,6 @@ export function AdminTeamsClient() {
         emptyTitle="No teams found"
         renderActions={(t) => <ClearCacheButton scope="team" id={t.id} />}
       />
-    </div>
+    </Page>
   );
 }

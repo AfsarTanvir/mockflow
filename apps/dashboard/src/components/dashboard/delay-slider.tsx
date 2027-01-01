@@ -36,10 +36,10 @@ export function DelaySlider({ value, onChange }: DelaySliderProps) {
             key={ms}
             type="button"
             onClick={() => onChange(ms)}
-            className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
+            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
               value === ms
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-muted-foreground hover:bg-muted'
+                ? 'border-primary/40 bg-primary/10 text-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
             {label(ms)}

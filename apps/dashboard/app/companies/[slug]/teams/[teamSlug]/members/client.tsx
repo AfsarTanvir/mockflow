@@ -1,14 +1,13 @@
 'use client';
 
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-
 import { useMyCompanies } from '@/query/companies';
 import { useWorkspaceTeams } from '@/query/teams';
 import { useTeamMembers } from '@/query/team-memberships';
 import { MemberGrid } from '@/components/dashboard/member-grid';
 import { TeamSubnav } from '@/components/dashboard/team-subnav';
-import { Skeleton } from '@/components/ui/skeleton';
+import { EntityIcon } from '@/components/layout/entity-icon';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Page, PageHeader } from '@/components/layout/page';
 
 export default function TeamMembersClient({ slug, teamSlug }: { slug: string; teamSlug: string }) {
   const { data: memberships = [] } = useMyCompanies();
@@ -18,25 +17,22 @@ export default function TeamMembersClient({ slug, teamSlug }: { slug: string; te
   const { data: members = [], isLoading } = useTeamMembers(team?.id ?? '');
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
-      <Link
-        href={`/companies/${slug}/teams`}
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="size-4" /> Teams
-      </Link>
-      <h1 className="text-foreground text-base font-semibold">
-        {team?.name ?? 'Team'} <span className="text-muted-foreground font-normal">· members</span>
-      </h1>
-
+    <Page>
+      <PageHeader
+        back={{ href: `/companies/${slug}/teams`, label: 'Teams' }}
+        media={
+          <EntityIcon
+            name={team?.name ?? 'Team'}
+            color={team?.color}
+            className="size-12 rounded-2xl text-sm"
+          />
+        }
+        title={team?.name ?? 'Team'}
+        description={team?.description}
+      />
       <TeamSubnav slug={slug} teamSlug={teamSlug} />
-
       {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-        </div>
+        <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" />
       ) : (
         <MemberGrid
           slug={slug}
@@ -51,6 +47,6 @@ export default function TeamMembersClient({ slug, teamSlug }: { slug: string; te
             }))}
         />
       )}
-    </main>
+    </Page>
   );
 }

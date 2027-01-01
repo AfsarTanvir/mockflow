@@ -1,9 +1,13 @@
+import { CalendarClock, GitBranch, Pencil, Timer, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { badgeVariants } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
+import { CopyButton } from '@/components/ui/copy-button';
+import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { Endpoint } from '@/types';
 import { MethodBadge } from './method-badge';
+import { StatusCode } from './status-code';
 import { EndpointForm, type EndpointFormPayload } from './endpoint-form';
 import { ScenariosManager } from './scenarios-manager';
 import { ScheduledCallsPanel } from './scheduled-calls-panel';
@@ -47,6 +51,8 @@ export function EndpointRow({
   onDelete,
   onUpdate,
 }: EndpointRowProps) {
+  const name = `${ep.method} ${ep.path}`;
+  const url = `${mockBaseUrl}${ep.path}`;
   const expanded = isEditing || isScenariosOpen || isSchedulesOpen;
   // An open panel stays closable even if the scheduler goes away meanwhile.
   const scheduleDisabled = !scheduler.available && !isSchedulesOpen;
@@ -54,71 +60,58 @@ export function EndpointRow({
     <Button
       variant="ghost"
       size="sm"
-      data-active={isSchedulesOpen ? '' : undefined}
-      className="data-active:text-primary"
+      aria-expanded={isSchedulesOpen}
       disabled={scheduleDisabled}
       onClick={() => onSchedulesClick(ep.id)}
     >
-      {isSchedulesOpen ? 'Close' : 'Schedule'}
+      <CalendarClock /> Schedule
     </Button>
   );
-  const statusLabel = ep.isActive ? 'Active' : 'Inactive';
 
   return (
     <div
       className={cn(
-        'bg-card overflow-hidden rounded-xl border transition-opacity',
-        !ep.isActive && 'opacity-60'
+        'bg-card hover:border-primary/30 overflow-hidden rounded-xl border shadow-xs transition-colors',
+        expanded && 'border-primary/40'
       )}
     >
       <div
-        className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 p-4', expanded && 'border-b')}
+        className={cn(
+          'flex flex-wrap items-center gap-x-4 gap-y-3 p-4',
+          expanded && 'bg-muted/40 border-b'
+        )}
       >
-        <MethodBadge method={ep.method} />
-
-        <div className="min-w-0 flex-1 basis-48">
-          <p className="text-foreground font-mono text-sm break-all">{ep.path}</p>
-          <p className="text-muted-foreground mt-0.5 font-mono text-xs break-all">
-            {mockBaseUrl}
-            {ep.path}
-          </p>
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 basis-72 items-start gap-3 transition-opacity sm:items-center sm:gap-4',
+            !ep.isActive && 'opacity-50'
+          )}
+        >
+          <MethodBadge method={ep.method} />
+          <div className="min-w-0 flex-1">
+            <p className="text-foreground font-mono text-sm break-all">{ep.path}</p>
+            <p className="text-muted-foreground mt-0.5 font-mono text-xs break-all">{url}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <CopyButton text={url} label="Copy URL" />
+            {ep.delayMs > 0 && (
+              <span className="text-muted-foreground hidden items-center gap-1 text-xs sm:flex">
+                <Timer className="size-3.5" />
+                {ep.delayMaxMs != null ? `${ep.delayMs}-${ep.delayMaxMs} ms` : `${ep.delayMs} ms`}
+              </span>
+            )}
+            <StatusCode code={ep.statusCode} />
+          </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
-          <span className="text-muted-foreground">{ep.statusCode}</span>
-          {ep.delayMs > 0 && (
-            <span className="text-muted-foreground hidden sm:inline">
-              {ep.delayMaxMs != null ? `${ep.delayMs}-${ep.delayMaxMs}ms` : `${ep.delayMs}ms`}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1">
-          {canWrite ? (
-            <button
-              type="button"
-              onClick={() => onToggle(ep.id)}
-              className={cn(
-                badgeVariants({ variant: ep.isActive ? 'success' : 'muted' }),
-                'cursor-pointer'
-              )}
-            >
-              {statusLabel}
-            </button>
-          ) : (
-            <span className={cn(badgeVariants({ variant: ep.isActive ? 'success' : 'muted' }))}>
-              {statusLabel}
-            </span>
-          )}
-
+        <div className="ml-auto flex items-center gap-0.5">
           <Button
             variant="ghost"
             size="sm"
-            data-active={isScenariosOpen ? '' : undefined}
-            className="data-active:text-primary"
+            aria-expanded={isScenariosOpen}
             onClick={() => onScenariosClick(ep.id)}
           >
-            {isScenariosOpen ? 'Close' : 'Scenarios'}
+            <GitBranch /> Scenarios
           </Button>
 
           {scheduleDisabled ? (
@@ -133,26 +126,39 @@ export function EndpointRow({
             scheduleButton
           )}
 
-          {canWrite && (
+          {canWrite ? (
             <>
               <Button
                 variant="ghost"
-                size="sm"
-                data-active={isEditing ? '' : undefined}
-                className="data-active:text-primary"
+                size="icon-sm"
+                aria-label={`Edit ${name}`}
+                title="Edit"
+                className="text-muted-foreground"
+                aria-expanded={isEditing}
                 onClick={() => onEditClick(ep.id)}
               >
-                {isEditing ? 'Close' : 'Edit'}
+                <Pencil />
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
-                className="text-muted-foreground hover:text-destructive"
+                size="icon-sm"
+                aria-label={`Delete ${name}`}
+                title="Delete"
+                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => onDelete(ep)}
               >
-                Delete
+                <Trash2 />
               </Button>
+              <Switch
+                className="ml-2"
+                aria-label={`${name} answers requests`}
+                title={ep.isActive ? 'On: answers requests' : 'Off: answers 404'}
+                checked={ep.isActive}
+                onCheckedChange={() => onToggle(ep.id)}
+              />
             </>
+          ) : (
+            !ep.isActive && <Badge variant="muted">Off</Badge>
           )}
         </div>
       </div>

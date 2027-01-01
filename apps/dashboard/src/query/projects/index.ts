@@ -101,11 +101,9 @@ export const useCreateTeamProject = (teamId: string) => {
         newProject,
         ...old,
       ]);
-      // Drop the team-card counts and company-wide list so they refetch fresh
-      // on next view. reset (not invalidate) is required because the global
-      // refetchOnMount:false would otherwise serve the stale cache on remount.
-      queryClient.resetQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY] });
-      queryClient.resetQueries({ queryKey: [QueryKey.COMPANY_PROJECTS] });
+      // The team cards' counts and the company-wide list changed too.
+      queryClient.invalidateQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.COMPANY_PROJECTS] });
     },
   });
 };
@@ -120,9 +118,8 @@ export const useDeleteTeamProject = (teamId: string) => {
         old.filter((p) => p.id !== id)
       );
       queryClient.removeQueries({ queryKey: [QueryKey.PROJECT, id] });
-      // reset (not invalidate) so refetchOnMount:false doesn't keep stale counts.
-      queryClient.resetQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY] });
-      queryClient.resetQueries({ queryKey: [QueryKey.COMPANY_PROJECTS] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.COMPANY_PROJECTS] });
     },
   });
 };
