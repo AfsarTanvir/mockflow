@@ -91,6 +91,8 @@ test.group('dashboard overview', (group) => {
       (await OverviewService.forUser(me.id, tz)).traffic.find((t) => t.requests)?.date;
     assert.equal(await day('UTC'), at.toISODate());
     assert.equal(await day('Asia/Dhaka'), at.plus({ days: 1 }).toISODate());
+    // The old name browsers still report for Asia/Kolkata (UTC+5:30); PostgreSQL may not know it.
+    assert.equal(await day('Asia/Calcutta'), at.plus({ days: 1 }).toISODate());
     assert.equal(await day('Not/AZone'), at.toISODate());
   });
 });
