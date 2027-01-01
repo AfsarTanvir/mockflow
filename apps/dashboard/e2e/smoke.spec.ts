@@ -99,8 +99,9 @@ test('from a new account to a mock that answers', async ({ page, request }, info
   await expect(row).toBeVisible();
   await remove();
   await page.reload(); // leaving the page doesn't undo it
-  await expect(page.getByText('No endpoints yet')).toBeVisible();
   await expect.poll(async () => (await request.get(address.trim())).status()).toBe(404);
+  await page.reload();
+  await expect(page.getByText('No endpoints yet')).toBeVisible();
 
   expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
   expect(found).toEqual([]);
