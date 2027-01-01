@@ -37,7 +37,7 @@ type EndpointFormProps = {
 };
 
 function toJsonString(body: Record<string, unknown> | null): string {
-  if (!body) return '{\n  \n}';
+  if (body == null) return '';
   try {
     return JSON.stringify(body, null, 2);
   } catch {
@@ -62,7 +62,8 @@ export function EndpointForm({
   error,
 }: EndpointFormProps) {
   const [responseBodyText, setResponseBodyText] = useState(
-    toJsonString(initialValues?.responseBody ?? null)
+    // A new endpoint starts with an object to fill in; one saved without a body stays without.
+    initialValues ? toJsonString(initialValues.responseBody ?? null) : '{\n  \n}'
   );
   const [responseHeaders, setResponseHeaders] = useState<Record<string, string>>(
     initialValues?.responseHeaders ?? {}

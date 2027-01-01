@@ -1,16 +1,10 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
+/** The first characters of the first two words; an emoji counts as one. */
 export function initialsOf(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .map((w) => w[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2) || '?'
-  );
+  const words = name.trim().split(/\s+/).slice(0, 2);
+  return words.map((w) => Array.from(w)[0]?.toUpperCase() ?? '').join('') || '?';
 }
 
 /** Someone's picture, or their initials. Size with `className` (size-8, size-16 …). */

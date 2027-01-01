@@ -40,7 +40,6 @@ import { CopyButton } from '@/components/ui/copy-button';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useConfirm } from '@/providers/ConfirmProvider';
-import { useTeam } from '@/query/teams';
 import { useSchedulerStatus } from '@/query/scheduled-calls';
 import { unavailableMessage } from '@/lib/scheduler-status';
 import type { User, Project, Endpoint } from '@/types';
@@ -67,7 +66,7 @@ export default function ProjectDetailClient({
   back?: Crumb | Crumb[];
 }) {
   const { data: user } = useUser({ initialData: initialUser });
-  const { data: project } = useProject(initialProject.id);
+  const { data: project } = useProject(initialProject.id, { initialData: initialProject });
   const { data: endpoints = [], isLoading } = useEndpoints(initialProject.id);
 
   const {
@@ -83,7 +82,6 @@ export default function ProjectDetailClient({
   const { mutate: deleteEndpoint } = useDeleteEndpoint(initialProject.id);
   const { mutate: toggleEndpoint } = useToggleEndpoint(initialProject.id);
 
-  const { data: team } = useTeam(initialProject.id);
   const confirm = useConfirm();
 
   // Checked automatically when the project opens (cached 10 min in the browser
@@ -105,7 +103,7 @@ export default function ProjectDetailClient({
   const [schedulesOpenId, setSchedulesOpenId] = useState<string | null>(null);
 
   const currentProject = project ?? initialProject;
-  const currentUserRole = team?.currentUserRole ?? initialProject.userRole ?? 'viewer';
+  const currentUserRole = currentProject.userRole ?? initialProject.userRole ?? 'viewer';
   const canWrite = currentUserRole !== 'viewer';
   const canManage = currentUserRole === 'owner' || currentUserRole === 'admin';
   // Endpoint paths sit under the project's base path ("/" = none), same as the API matcher.

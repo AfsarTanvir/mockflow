@@ -25,7 +25,7 @@ type Props = {
 };
 
 function toJsonString(body: Record<string, unknown> | null | undefined): string {
-  if (!body) return '{\n  \n}';
+  if (body == null) return '{\n  \n}';
   try {
     return JSON.stringify(body, null, 2);
   } catch {
