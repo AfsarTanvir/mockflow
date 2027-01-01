@@ -94,7 +94,7 @@ function CreateTeamForm({ companyId, onClose }: { companyId: string; onClose: ()
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<CreateTeamInput>({
+  } = useForm({
     resolver: zodResolver(createTeamSchema),
     defaultValues: { name: '', visibility: 'private' },
   });

@@ -82,7 +82,7 @@ export function EndpointForm({
     control,
     setValue,
     formState: { errors },
-  } = useForm<CreateEndpointInput>({
+  } = useForm({
     resolver: zodResolver(createEndpointSchema),
     defaultValues: {
       method: initialValues?.method ?? 'GET',
@@ -166,7 +166,9 @@ export function EndpointForm({
         <Controller
           control={control}
           name="delayMs"
-          render={({ field }) => <DelaySlider value={field.value ?? 0} onChange={field.onChange} />}
+          render={({ field }) => (
+            <DelaySlider value={Number(field.value ?? 0)} onChange={field.onChange} />
+          )}
         />
 
         <label className="flex items-center gap-2 mt-3 cursor-pointer">

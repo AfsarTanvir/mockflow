@@ -31,12 +31,10 @@
   "devDependencies": {
     "concurrently": "^9.2.5",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.7",
-    "prettier": "^3.0.0"
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3"
   },
   "overrides": {
-    "monaco-editor": {
-      "dompurify": "3.4.17"
-    }
+    "dompurify": "3.5.3"
   }
 }

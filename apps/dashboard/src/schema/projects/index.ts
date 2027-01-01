@@ -23,7 +23,7 @@ export const updateProjectSchema = z.object({
     .object({
       cors: z.boolean(),
       log_requests: z.boolean(),
-      global_headers: z.record(z.string()).optional(),
+      global_headers: z.record(z.string(), z.string()).optional(),
     })
     .optional(),
 });
