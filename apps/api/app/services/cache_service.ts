@@ -464,11 +464,3 @@ export async function invalidateProjectEntity(projectId: string): Promise<void> 
 export async function invalidateCompany(slug: string): Promise<void> {
   await del(cacheKeys.company(slug));
 }
-
-export async function invalidateTeam(teamId: string): Promise<void> {
-  await del(cacheKeys.team(teamId));
-}
-
-export async function invalidateProfile(profileId: string): Promise<void> {
-  await del(cacheKeys.profile(profileId));
-}
