@@ -12,11 +12,13 @@
     "apps/dashboard"
   ],
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "dev:api": "cd apps/api && npm run dev",
     "dev:dashboard": "cd apps/dashboard && npm run dev",
     "dev": "concurrently npm:dev:api npm:dev:dashboard",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:browser": "npm run test:browser --workspace @mockflow/dashboard",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write \"**/*.{js,ts,tsx,json,md}\"",
