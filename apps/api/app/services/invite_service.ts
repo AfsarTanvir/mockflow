@@ -68,11 +68,8 @@ export async function getByToken(token: string) {
     : { kind: found.kind, email, role, company: target(found.invite.company) };
 }
 
-/**
- * Accept an invite: the authenticated user's email must match the invite and be verified.
- * Creates the membership and marks the invite accepted, atomically.
- */
-export async function accept(token: string, user: User) {
+/** The open invite, if it was sent to this user: to their email, which has to be verified. */
+async function findOwn(token: string, user: User) {
   const found = await findOpen(token);
 
   if (user.email.toLowerCase() !== found.invite.email.toLowerCase()) {
@@ -82,11 +79,25 @@ export async function accept(token: string, user: User) {
     });
   }
   if (!user.emailVerified) {
-    throw new Exception('Verify your email address first, then accept the invite', {
+    throw new Exception('Verify your email address first, then answer the invite', {
       status: 403,
       code: 'E_EMAIL_NOT_VERIFIED',
     });
   }
+  return found;
+}
+
+/** Turn an invite down. Like a withdrawn one it is removed, so they can be invited again. */
+export async function decline(token: string, user: User) {
+  const { invite } = await findOwn(token, user);
+  await invite.delete();
+}
+
+/**
+ * Accept an invite: creates the membership and marks the invite accepted, atomically.
+ */
+export async function accept(token: string, user: User) {
+  const found = await findOwn(token, user);
 
   if (found.kind === 'company') {
     const { invite } = found;

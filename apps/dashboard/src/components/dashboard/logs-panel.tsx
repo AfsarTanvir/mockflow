@@ -3,6 +3,7 @@
 import { ScrollText } from 'lucide-react';
 import { useRequestLogs } from '@/query/logs';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadMore } from '@/components/ui/pagination';
@@ -11,7 +12,14 @@ import type { Project } from '@/types';
 import { MethodBadge } from './method-badge';
 import { StatusCode } from './status-code';
 
-export function LogsPanel({ project }: { project: Project }) {
+export function LogsPanel({
+  project,
+  onOpenSettings,
+}: {
+  project: Project;
+  /** Left out for those who can't change the settings. */
+  onOpenSettings?: () => void;
+}) {
   const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useRequestLogs(
     project.id
   );
@@ -22,7 +30,12 @@ export function LogsPanel({ project }: { project: Project }) {
       <EmptyState
         icon={ScrollText}
         title="Logging is off for this project"
-        description="Switch on “Log requests” in Settings to record every call to your mocks."
+        description={
+          onOpenSettings
+            ? 'Switch on “Log requests” in Settings to record every call to your mocks.'
+            : 'An owner or admin can switch on “Log requests” in Settings.'
+        }
+        action={onOpenSettings && <Button onClick={onOpenSettings}>Open settings</Button>}
       />
     );
   }

@@ -1,4 +1,4 @@
-import { Plus, Zap } from 'lucide-react';
+import { Plus, Upload, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
@@ -25,6 +25,8 @@ interface EndpointListProps {
   onDelete: (endpoint: Endpoint) => void;
   onUpdate: (id: string, data: EndpointFormPayload) => void;
   onCreateFirst: () => void;
+  /** Left out for those who can't import. */
+  onImport?: () => void;
 }
 
 export function EndpointList({
@@ -46,6 +48,7 @@ export function EndpointList({
   onDelete,
   onUpdate,
   onCreateFirst,
+  onImport,
 }: EndpointListProps) {
   if (isLoading) return <ListSkeleton rows={4} rowClassName="h-[76px]" />;
 
@@ -56,14 +59,23 @@ export function EndpointList({
         title="No endpoints yet"
         description={
           canWrite
-            ? 'Add one by hand, or bring in an OpenAPI or Postman file from Settings.'
+            ? onImport
+              ? 'Add one by hand, or bring in an OpenAPI or Postman file.'
+              : 'Add one: a method, a path and what it answers.'
             : 'Nobody has added an endpoint to this project.'
         }
         action={
           canWrite && (
-            <Button onClick={onCreateFirst}>
-              <Plus /> Add your first endpoint
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={onCreateFirst}>
+                <Plus /> Add your first endpoint
+              </Button>
+              {onImport && (
+                <Button variant="outline" onClick={onImport}>
+                  <Upload /> Import a file
+                </Button>
+              )}
+            </div>
           )
         }
       />

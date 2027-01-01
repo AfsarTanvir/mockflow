@@ -56,6 +56,22 @@ test.group('project invites', (group) => {
     );
   });
 
+  test('declining removes the invite, and they can be invited again', async ({ assert }) => {
+    const { owner, project, invite, email } = await setup();
+    const user = await makeUser(email, false);
+
+    await assert.rejects(() => InviteService.decline(invite.token, user), /Verify your email/);
+    await user.merge({ emailVerified: true }).save();
+    await assert.rejects(() => InviteService.decline(invite.token, owner), /different email/);
+    await InviteService.decline(invite.token, user);
+
+    assert.deepEqual(await InviteService.listPendingForUser(user), []);
+    await assert.rejects(() => InviteService.accept(invite.token, user), /withdrawn/);
+    assert.isNull(await TeamMember.findBy('user_id', user.id));
+    await ProjectTeamService.invite(project.id, owner.id, owner.name, { email, role: 'member' });
+    assert.lengthOf(await InviteService.listPendingForUser(user), 1);
+  });
+
   test('only the owner invites admins, and only admins see the tokens', async ({ assert }) => {
     const { owner, project, email } = await setup();
     const join = async (role: 'admin' | 'viewer') => {

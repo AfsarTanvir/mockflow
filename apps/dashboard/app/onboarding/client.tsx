@@ -9,6 +9,7 @@ import { createCompanySchema, type CreateCompanyInput } from '@/schema/companies
 import { Building2, MailOpen } from 'lucide-react';
 import { useResendVerification } from '@/query/auth';
 import { useAcceptInvite, usePendingInvites } from '@/query/teams';
+import { useDeclineAfterAsking } from '@/hooks/use-decline-invite';
 import { inviteTarget, joinedPath } from '@/lib/invite-target';
 import { EntityIcon } from '@/components/layout/entity-icon';
 import type { User } from '@/types';
@@ -25,6 +26,7 @@ export default function OnboardingClient({ user }: { user: User }) {
 
   const { data: invites = [] } = usePendingInvites();
   const accept = useAcceptInvite();
+  const { decline, isPending: declining } = useDeclineAfterAsking();
   const verification = useResendVerification();
 
   const { mutate: createCompany, isPending, error } = useCreateCompany();
@@ -77,12 +79,21 @@ export default function OnboardingClient({ user }: { user: User }) {
                 <li key={invite.token} className="flex items-center gap-3">
                   <EntityIcon name={name} className="size-9" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-foreground truncate text-sm font-medium">{name}</p>
+                    <p className="text-foreground text-sm font-medium wrap-anywhere">{name}</p>
                     <p className="text-muted-foreground text-xs capitalize">{invite.kind}</p>
                   </div>
                   <Button
                     size="sm"
-                    disabled={accept.isPending}
+                    variant="ghost"
+                    disabled={accept.isPending || declining}
+                    aria-label={`Decline ${name}`}
+                    onClick={() => decline(invite.token, invite)}
+                  >
+                    Decline
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={accept.isPending || declining}
                     aria-label={`Join ${name}`}
                     onClick={() => handleAccept(invite.token)}
                   >

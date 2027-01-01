@@ -28,4 +28,14 @@ export default class InviteController {
       return respondError(error, response);
     }
   }
+
+  /** POST /api/invites/:token/decline (auth) */
+  async decline({ auth, params, response }: HttpContext) {
+    try {
+      await InviteService.decline(params.token, auth.user!);
+      return response.noContent();
+    } catch (error) {
+      return respondError(error, response);
+    }
+  }
 }

@@ -18,6 +18,7 @@ import { useProjects } from '@/query/projects';
 import { Page, PageHeader, Section } from '@/components/layout/page';
 import { StatCard } from '@/components/layout/stat-card';
 import { ProjectCard } from '@/components/dashboard/project-card';
+import { FirstSteps } from '@/components/overview/first-steps';
 import { LatestRequests } from '@/components/overview/latest-requests';
 import { TrafficChart } from '@/components/overview/traffic-chart';
 import { Alert } from '@/components/ui/alert';
@@ -25,12 +26,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { User } from '@/types';
-
-const FIRST_STEPS = [
-  ['Create a project', 'It gets its own address for your mock API.'],
-  ['Add an endpoint', 'Choose a method, a path and what it answers.'],
-  ['Call it', 'Point your app or your tests at the address.'],
-];
 
 export default function DashboardClient({ initialUser }: { initialUser: User }) {
   const { data: user } = useUser({ initialData: initialUser });
@@ -70,22 +65,11 @@ export default function DashboardClient({ initialUser }: { initialUser: User }) 
 
       {failure && <Alert variant="destructive">{failure.message}</Alert>}
 
-      {isNew ? (
-        <Card className="overflow-hidden p-6 sm:p-10">
-          <h2 className="text-foreground text-lg font-semibold">Your first mock in three steps</h2>
-          <ol className="stagger mt-6 grid gap-6 sm:grid-cols-3">
-            {FIRST_STEPS.map(([title, text], i) => (
-              <li key={title}>
-                <span className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-full text-sm font-semibold">
-                  {i + 1}
-                </span>
-                <p className="text-foreground mt-3 text-sm font-medium">{title}</p>
-                <p className="text-muted-foreground mt-1 text-sm">{text}</p>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      ) : (
+      {overview && projects && (
+        <FirstSteps userId={user.id} projects={projects} totals={overview.totals} />
+      )}
+
+      {!isNew && (
         <>
           {(overview || !error) && (
             <>
@@ -95,7 +79,10 @@ export default function DashboardClient({ initialUser }: { initialUser: User }) 
                   icon={FolderOpen}
                   href="/dashboard/projects"
                   value={totals?.projects.toLocaleString()}
-                  note={totals && `${totals.endpoints.toLocaleString()} endpoints in total`}
+                  note={
+                    totals &&
+                    `${totals.endpoints.toLocaleString()} ${totals.endpoints === 1 ? 'endpoint' : 'endpoints'} in total`
+                  }
                 />
                 <StatCard
                   label="Live endpoints"

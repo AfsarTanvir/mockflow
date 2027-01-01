@@ -7,6 +7,7 @@ import {
   revokeInvite,
   getMyMemberships,
   acceptInvite,
+  declineInvite,
   getPendingInvites,
   getWorkspaceTeamsInCompany,
   getWorkspaceTeam,
@@ -113,6 +114,17 @@ export const useAcceptInvite = () => {
         old ? old.filter((i) => i.token !== token) : []
       );
     },
+  });
+};
+
+export const useDeclineInvite = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (token: string) => declineInvite(token),
+    onSuccess: (_, token) =>
+      queryClient.setQueryData<PendingInvite[]>([QueryKey.PENDING_INVITES], (old) =>
+        old?.filter((i) => i.token !== token)
+      ),
   });
 };
 
