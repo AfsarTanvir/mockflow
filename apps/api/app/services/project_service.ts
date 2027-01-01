@@ -222,15 +222,14 @@ export async function updateProject(
   return project;
 }
 
-/** Delete a project. Owner only. */
+/** Delete a project. The owner; for a team project also its team admins and the company's admins. */
 export async function deleteProject(projectId: string, userId: string): Promise<void> {
   const project = await ProjectQueries.findById(projectId);
   if (!project) {
     throw new Exception('Project not found', { status: 404, code: 'E_PROJECT_NOT_FOUND' });
   }
 
-  // Personal: owner only. Team: owner OR team admin / company owner-admin.
-  let allowed = project.ownerId === userId;
+  let allowed = (await AccessService.resolveProjectRole(project, userId)) === 'owner';
   if (!allowed && project.teamId) {
     allowed = (await resolveTeamManage(userId, project.teamId)) !== null;
   }

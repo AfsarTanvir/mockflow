@@ -49,7 +49,8 @@ export interface ProjectAccess {
 
 /**
  * Resolve a user's effective role on an already-loaded project.
- * Owner is derived from `project.ownerId`; everyone else from `team_members`.
+ * Owner is derived from `project.ownerId`; everyone else from `team_members`. In a team project
+ * the creator is the owner only while the team or company still gives them access.
  * Returns null if the user has no access at all.
  */
 export async function resolveProjectRole(
@@ -57,13 +58,16 @@ export async function resolveProjectRole(
   userId: string,
   client?: TransactionClientContract
 ): Promise<ProjectRole | null> {
-  if (project.ownerId === userId) {
+  const isCreator = project.ownerId === userId;
+  if (isCreator && !project.teamId) {
     return 'owner';
   }
 
   // Per-project collaborators (personal projects + explicit invites).
   const membership = await TeamMemberQueries.findForProjectUser(project.id, userId, client);
   let role: ProjectRole | null = membership ? membership.role : null;
+  // A team project's 'owner' row is only the note of who created it.
+  if (project.teamId && role === 'owner') role = null;
 
   // Team-owned project: access flows from the workspace team + company role.
   if (project.teamId) {
@@ -92,7 +96,7 @@ export async function resolveProjectRole(
     }
   }
 
-  return role;
+  return role && isCreator ? 'owner' : role;
 }
 
 /**

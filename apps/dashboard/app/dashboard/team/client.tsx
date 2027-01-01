@@ -19,7 +19,7 @@ export default function MembershipsClient() {
     <Page>
       <PageHeader
         title="Memberships"
-        description="Every project you can open, your own and the ones you were invited to, with your role."
+        description="Your own projects and the ones you were invited to, with your role. Team projects are under Teams."
       />
       {isLoading ? (
         <ListSkeleton rows={4} />
