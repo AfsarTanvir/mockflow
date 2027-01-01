@@ -46,6 +46,19 @@ test.group('who sees what of a company', (group) => {
     return { user, profile };
   };
 
+  /** A company whose admins run the platform, until the test ends. */
+  const makePlatformCompany = async (cleanup: (undo: () => void) => void) => {
+    const made = await makeCompany();
+    const before = env.get('MASTER_COMPANY_SLUG') ?? '';
+    env.set('MASTER_COMPANY_SLUG', made.company.slug);
+    AdminAccessService.clearMasterCompanyCache();
+    cleanup(() => {
+      env.set('MASTER_COMPANY_SLUG', before);
+      AdminAccessService.clearMasterCompanyCache();
+    });
+    return made;
+  };
+
   test('billing details are for the owner and admins', async ({ assert, cleanup }) => {
     const api = await startApi();
     cleanup(api.stop);
@@ -83,14 +96,7 @@ test.group('who sees what of a company', (group) => {
     assert,
     cleanup,
   }) => {
-    const { owner: admin, company } = await makeCompany();
-    const before = env.get('MASTER_COMPANY_SLUG') ?? '';
-    env.set('MASTER_COMPANY_SLUG', company.slug);
-    AdminAccessService.clearMasterCompanyCache();
-    cleanup(() => {
-      env.set('MASTER_COMPANY_SLUG', before);
-      AdminAccessService.clearMasterCompanyCache();
-    });
+    const { owner: admin, company } = await makePlatformCompany(cleanup);
 
     const { user: other } = await join(company.id, 'admin');
     await assert.rejects(
@@ -105,5 +111,51 @@ test.group('who sees what of a company', (group) => {
     const [log] = await ImpersonationLog.query().where('admin_id', admin.id);
     assert.equal(log?.targetEmail, user.email);
     assert.equal(log?.ip, '127.0.0.1');
+  });
+
+  test('the list of impersonations: for platform admins, newest first, readable after an account is gone', async ({
+    assert,
+    cleanup,
+  }) => {
+    const api = await startApi();
+    cleanup(api.stop);
+    const { owner: admin } = await makePlatformCompany(cleanup);
+    const [first, second] = [await makeUser(), await makeUser()];
+    for (const [user, ip] of [
+      [first, '10.0.0.1'],
+      [second, '10.0.0.2'],
+    ] as const) {
+      await AdminService.impersonate(user.id, admin, ip);
+    }
+    await ImpersonationLog.query()
+      .where('target_id', first.id)
+      .update({ created_at: DateTime.now().minus({ hours: 1 }).toSQL() });
+    const firstEmail = first.email;
+    await first.delete();
+
+    const get = async (user: User | null, query = '') => {
+      const headers: Record<string, string> = { accept: 'application/json' };
+      if (user) headers.authorization = `Bearer ${await AuthService.issueAccessToken(user)}`;
+      return fetch(`${api.url}/api/admin/impersonations${query}`, { headers });
+    };
+    assert.equal((await get(null)).status, 401);
+    assert.equal((await get(second)).status, 403);
+
+    const mine = `?search=${encodeURIComponent(admin.email)}`;
+    const { data, meta } = (await (await get(admin, mine)).json()) as any;
+    assert.equal(meta.total, 2);
+    assert.deepEqual(
+      data.map((l: any) => [l.admin.name, l.target.id, l.target.name, l.target.email, l.ip]),
+      [
+        ['U', second.id, 'U', second.email, '10.0.0.2'],
+        ['U', null, null, firstEmail, '10.0.0.1'],
+      ]
+    );
+
+    const found = async (search: string) =>
+      ((await (await get(admin, `?search=${encodeURIComponent(search)}`)).json()) as any).meta
+        .total;
+    assert.equal(await found(firstEmail), 1);
+    assert.equal(await found('%'), 0);
   });
 });

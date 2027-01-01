@@ -4,6 +4,7 @@ import type {
   AdminCompany,
   AdminEndpoint,
   AdminEndpointListParams,
+  AdminImpersonation,
   AdminListParams,
   AdminProfile,
   AdminProfileListParams,
@@ -65,6 +66,16 @@ export async function getEndpoints(
   const { data } = await httpClient.get<Paginated<AdminEndpoint>>('/api/admin/endpoints', {
     params,
   });
+  return data;
+}
+
+export async function getImpersonations(
+  params: Pick<AdminListParams, 'page' | 'perPage' | 'search'>
+): Promise<Paginated<AdminImpersonation>> {
+  const { data } = await httpClient.get<Paginated<AdminImpersonation>>(
+    '/api/admin/impersonations',
+    { params }
+  );
   return data;
 }
 

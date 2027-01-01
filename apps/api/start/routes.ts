@@ -392,6 +392,7 @@ router
     router.patch('/profiles/:id/role', [AdminController, 'changeProfileRole']);
     router.delete('/profiles/:id', [AdminController, 'deleteProfile']);
     // impersonation
+    router.get('/impersonations', [AdminController, 'impersonations']);
     router.post('/impersonate/:userId', [AdminController, 'impersonate']);
     // redis cache console
     router.get('/cache', [AdminCacheController, 'overview']);

@@ -15,6 +15,15 @@ const baseList = () => ({
 
 export const adminListValidator = vine.compile(vine.object(baseList()));
 
+/** Always newest first, so no `sort`. */
+export const adminImpersonationListValidator = vine.compile(
+  vine.object({
+    page: baseList().page,
+    perPage: baseList().perPage,
+    search: baseList().search,
+  })
+);
+
 export const adminProfileListValidator = vine.compile(
   vine.object({
     ...baseList(),
