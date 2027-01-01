@@ -1,9 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronDown } from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { createEndpointSchema, type CreateEndpointInput } from '@/schema/endpoints';
 import type { Endpoint } from '@/types';
 import { JsonEditor } from './json-editor';
@@ -67,6 +72,7 @@ export function EndpointForm({
   const [delayMaxMs, setDelayMaxMs] = useState<number>(
     initialValues?.delayMaxMs ?? (initialValues?.delayMs ?? 0) + 200
   );
+  const id = useId();
   const [localError, setLocalError] = useState<string | null>(null);
   const [showExamples, setShowExamples] = useState(false);
 
@@ -111,62 +117,52 @@ export function EndpointForm({
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} noValidate className="space-y-5">
-      {(error || localError) && (
-        <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-          {localError ?? error?.message}
-        </div>
-      )}
+      {(error || localError) && <Alert variant="destructive">{localError ?? error?.message}</Alert>}
 
       {/* Row 1: Method + Path + Status */}
-      <div className="flex gap-3">
-        <div className="w-32">
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Method</label>
-          <select
-            {...register('method')}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
-          >
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[8rem_1fr_7rem]">
+        <Field label="Method" htmlFor={`${id}-method`}>
+          <Select id={`${id}-method`} className="w-full" {...register('method')}>
             {HTTP_METHODS.map((m) => (
               <option key={m} value={m}>
                 {m}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
 
-        <div className="flex-1">
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Path</label>
-          <input
+        <Field
+          label="Path"
+          htmlFor={`${id}-path`}
+          error={errors.path?.message}
+          className="order-first col-span-2 sm:order-none sm:col-span-1"
+        >
+          <Input
+            id={`${id}-path`}
             type="text"
             {...register('path')}
-            className={cn(
-              'w-full px-3 py-2 border rounded-lg text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-ring',
-              errors.path ? 'border-destructive' : 'border-input'
-            )}
+            aria-invalid={!!errors.path}
+            className="font-mono"
             placeholder="/users/:id"
           />
-          {errors.path && <p className="mt-1 text-xs text-destructive">{errors.path.message}</p>}
-        </div>
+        </Field>
 
-        <div className="w-24">
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Status</label>
-          <select
-            {...register('statusCode')}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
-          >
+        <Field label="Status" htmlFor={`${id}-status`}>
+          <Select id={`${id}-status`} className="w-full" {...register('statusCode')}>
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
       </div>
 
       {/* Row 2: Delay Slider */}
       <div>
-        <label className="block text-xs font-medium text-muted-foreground mb-2">
+        <p className="text-foreground mb-3 text-sm leading-none font-medium">
           {randomize ? 'Min delay' : 'Delay'}
-        </label>
+        </p>
         <Controller
           control={control}
           name="delayMs"
@@ -178,16 +174,14 @@ export function EndpointForm({
             type="checkbox"
             checked={randomize}
             onChange={(e) => setRandomize(e.target.checked)}
-            className="w-4 h-4 text-primary rounded"
+            className="accent-primary size-4"
           />
-          <span className="text-xs text-foreground">Randomize between min and max</span>
+          <span className="text-muted-foreground text-sm">Randomize between min and max</span>
         </label>
 
         {randomize && (
           <div className="mt-3">
-            <label className="block text-xs font-medium text-muted-foreground mb-2">
-              Max delay
-            </label>
+            <p className="text-foreground mb-3 text-sm leading-none font-medium">Max delay</p>
             <DelaySlider value={delayMaxMs} onChange={setDelayMaxMs} />
           </div>
         )}
@@ -196,7 +190,7 @@ export function EndpointForm({
       {/* Row 3: Response Body */}
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <label className="block text-xs font-medium text-muted-foreground">Response Body</label>
+          <p className="text-foreground text-sm leading-none font-medium">Response body</p>
           <button
             type="button"
             aria-expanded={showExamples}
@@ -222,12 +216,12 @@ export function EndpointForm({
         <button
           type="button"
           onClick={() => setShowHeaders((v) => !v)}
-          className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-primary transition-colors"
         >
           <ChevronDown
             className={cn('h-3.5 w-3.5 transition-transform', showHeaders && 'rotate-180')}
           />
-          Response Headers
+          Response headers
           {Object.keys(responseHeaders).length > 0 && (
             <span className="ml-1 bg-primary/10 text-primary text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
               {Object.keys(responseHeaders).length}
@@ -243,37 +237,25 @@ export function EndpointForm({
       </div>
 
       {/* Row 5: Active toggle + Actions */}
-      <div className="flex items-center justify-between pt-2 border-t">
+      <div className="flex items-center justify-between border-t pt-5">
         <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            {...register('isActive')}
-            className="w-4 h-4 text-primary rounded border-input focus:ring-ring"
-          />
-          <span className="text-sm text-foreground">Active</span>
+          <input type="checkbox" {...register('isActive')} className="accent-primary size-4" />
+          <span className="text-foreground text-sm">Answer requests</span>
         </label>
 
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-4 py-2 border border-input text-foreground rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
+          </Button>
+          <Button type="submit" disabled={isPending}>
             {isPending
               ? mode === 'create'
                 ? 'Creating…'
                 : 'Saving…'
               : mode === 'create'
-                ? 'Create Endpoint'
-                : 'Save Changes'}
-          </button>
+                ? 'Create endpoint'
+                : 'Save changes'}
+          </Button>
         </div>
       </div>
     </form>

@@ -2,14 +2,23 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { ChevronRight, Zap } from 'lucide-react';
 import { useUser } from '@/query/auth';
 import { useMyEndpoints } from '@/query/endpoints';
 import { MethodBadge } from '@/components/dashboard/method-badge';
+import { StatusCode } from '@/components/dashboard/status-code';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Page, PageHeader } from '@/components/layout/page';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import type { EndpointWithProject, User } from '@/types';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SearchInput } from '@/components/ui/search-input';
+import { cn } from '@/lib/utils';
+import type { EndpointWithProject, HttpMethod, User } from '@/types';
+
+const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 /** The path a mock request uses: /mock/<slug><basePath><path> ("/" = no base path). */
 function mockPath(e: EndpointWithProject) {
@@ -21,77 +30,96 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
   const { data: user } = useUser({ initialData: initialUser });
   const { data: endpoints = [], isLoading, error } = useMyEndpoints();
   const [search, setSearch] = useState('');
+  const [method, setMethod] = useState<HttpMethod | null>(null);
 
   if (!user) return null;
 
   const q = search.trim().toLowerCase();
-  const shown = q
-    ? endpoints.filter((e) =>
-        `${e.method} ${mockPath(e)} ${e.project.name}`.toLowerCase().includes(q)
-      )
-    : endpoints;
+  const shown = endpoints.filter(
+    (e) =>
+      (!method || e.method === method) &&
+      `${e.method} ${mockPath(e)} ${e.project.name}`.toLowerCase().includes(q)
+  );
+  const used = METHODS.filter((m) => endpoints.some((e) => e.method === m));
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mb-6">
-        <h1 className="text-foreground text-lg font-semibold">Endpoints</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Every mock endpoint in your projects. Open one to edit it in its project.
-        </p>
-      </div>
+    <Page>
+      <PageHeader
+        title="Endpoints"
+        description="Every mock endpoint in your projects. Open one to edit it in its project."
+      />
 
       {endpoints.length > 0 && (
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by method, path or project…"
-          aria-label="Search endpoints"
-          className="mb-4 sm:max-w-sm"
-        />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search by method, path or project…"
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by method">
+            {[null, ...used].map((m) => (
+              <button
+                key={m ?? 'all'}
+                type="button"
+                aria-pressed={method === m}
+                onClick={() => setMethod(m)}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                  method === m
+                    ? 'border-primary/40 bg-primary/10 text-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                )}
+              >
+                {m ?? 'All'}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {isLoading ? (
-        <div className="grid gap-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-[68px] w-full rounded-xl" />
-          ))}
-        </div>
+        <ListSkeleton rows={6} />
       ) : error ? (
-        <div className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
-          {error instanceof Error ? error.message : 'Failed to load endpoints'}
-        </div>
+        <Alert variant="destructive">{error.message}</Alert>
       ) : endpoints.length === 0 ? (
-        <Card className="p-12 text-center">
-          <p className="text-muted-foreground text-sm">No endpoints yet</p>
-          <Link href="/dashboard/projects" className="text-primary mt-2 text-sm hover:underline">
-            Add one from a project
-          </Link>
-        </Card>
+        <EmptyState
+          icon={Zap}
+          title="No endpoints yet"
+          description="Endpoints live in a project: open one and add the first."
+          action={
+            <Button nativeButton={false} render={<Link href="/dashboard/projects" />}>
+              Go to projects
+            </Button>
+          }
+        />
       ) : shown.length === 0 ? (
-        <p className="text-muted-foreground py-8 text-center text-sm">
-          No endpoints match “{search}”.
+        <p className="text-muted-foreground py-10 text-center text-sm">
+          No endpoints match your search.
         </p>
       ) : (
-        <div className="grid gap-3">
+        <Card className="stagger divide-y overflow-hidden">
           {shown.map((e) => (
-            <Link key={e.id} href={`/dashboard/projects/${e.project.id}`} className="group min-w-0">
-              <Card className="flex-row items-center gap-3 p-4">
-                <MethodBadge method={e.method} className="shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-foreground group-hover:text-primary font-mono text-sm break-all transition-colors">
-                    {mockPath(e)}
-                  </p>
-                  <p className="text-muted-foreground truncate text-xs">{e.project.name}</p>
-                </div>
-                {!e.isActive && <Badge variant="muted">Inactive</Badge>}
-                <span className="text-muted-foreground shrink-0 font-mono text-xs">
-                  {e.statusCode}
+            <Link
+              key={e.id}
+              href={`/dashboard/projects/${e.project.id}`}
+              className="group hover:bg-muted/50 focus-visible:bg-muted/50 flex min-w-0 items-center gap-3 px-4 py-3 outline-hidden transition-colors sm:gap-4"
+            >
+              <MethodBadge method={e.method} />
+              <span className="min-w-0 flex-1">
+                <span className="text-foreground block font-mono text-[13px] break-all">
+                  {mockPath(e)}
                 </span>
-              </Card>
+                <span className="text-muted-foreground block truncate text-xs">
+                  {e.project.name}
+                </span>
+              </span>
+              {!e.isActive && <Badge variant="muted">Off</Badge>}
+              <StatusCode code={e.statusCode} />
+              <ChevronRight className="text-muted-foreground/60 size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
             </Link>
           ))}
-        </div>
+        </Card>
       )}
-    </main>
+    </Page>
   );
 }

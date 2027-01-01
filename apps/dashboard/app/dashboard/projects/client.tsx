@@ -1,183 +1,151 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { useUser } from '@/query/auth';
+import { useOverview } from '@/query/overview';
 import { useProjects, useCreateProject, useDeleteProject } from '@/query/projects';
-import { createProjectSchema, type CreateProjectInput } from '@/schema/projects';
+import { CreateProjectDialog } from '@/components/dashboard/create-project-dialog';
+import { ProjectCard } from '@/components/dashboard/project-card';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Page, PageHeader } from '@/components/layout/page';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SearchInput } from '@/components/ui/search-input';
 import { useConfirm } from '@/providers/ConfirmProvider';
-import type { User } from '@/types';
+import type { Project, User } from '@/types';
 
-export default function ProjectsClient({ initialUser }: { initialUser: User }) {
+export default function ProjectsClient({
+  initialUser,
+  startCreating,
+}: {
+  initialUser: User;
+  startCreating: boolean;
+}) {
   const { data: user } = useUser({ initialData: initialUser });
-  const { data: projects = [], isLoading } = useProjects();
-  const { mutate: createProject, isPending: creating, error: createError } = useCreateProject();
-  const {
-    mutate: deleteProject,
-    isPending: deleting,
-    variables: deletingId,
-    error: deleteError,
-  } = useDeleteProject();
+  const { data: projects = [], isLoading, error } = useProjects();
+  const { data: overview } = useOverview();
+  const create = useCreateProject();
+  const remove = useDeleteProject();
   const confirm = useConfirm();
-  const [showForm, setShowForm] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<CreateProjectInput>({
-    resolver: zodResolver(createProjectSchema),
-    defaultValues: { basePath: '/', isPublic: false },
-  });
-
-  function onSubmit(data: CreateProjectInput) {
-    createProject(data, {
-      onSuccess: () => {
-        reset();
-        setShowForm(false);
-      },
-    });
-  }
+  const router = useRouter();
+  const [creating, setCreating] = useState(startCreating);
+  const [search, setSearch] = useState('');
 
   if (!user) return null;
 
+  const q = search.trim().toLowerCase();
+  const shown = projects.filter((p) => `${p.name} ${p.slug}`.toLowerCase().includes(q));
+  const failure = error ?? remove.error;
+
+  async function handleDelete(project: Project) {
+    const ok = await confirm({
+      title: 'Delete project?',
+      description: `"${project.name}" and all its endpoints will be permanently removed.`,
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (ok) remove.mutate(project.id);
+  }
+
+  function setDialog(open: boolean) {
+    setCreating(open);
+    // Opened from a link (?new=1): a reload should not open it again.
+    if (!open) window.history.replaceState(null, '', window.location.pathname);
+  }
+
+  function openForm() {
+    create.reset();
+    setCreating(true);
+  }
+
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-foreground text-lg font-semibold">Projects</h1>
-        <Button onClick={() => setShowForm((v) => !v)}>
-          {showForm ? 'Cancel' : '+ New Project'}
-        </Button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Projects"
+        description="Each project is one mock API with its own address, members and history."
+        actions={
+          <Button onClick={openForm}>
+            <Plus /> New project
+          </Button>
+        }
+      />
 
-      {showForm && (
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Create Project</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {createError && (
-              <div className="bg-destructive/10 text-destructive mb-4 rounded-lg px-3 py-2 text-sm">
-                {createError.message}
-              </div>
-            )}
+      <CreateProjectDialog
+        open={creating}
+        onOpenChange={setDialog}
+        isPending={create.isPending}
+        error={create.error}
+        onCreate={(data) =>
+          create.mutate(data, {
+            onSuccess: (project) => router.push(`/dashboard/projects/${project.id}`),
+          })
+        }
+      />
 
-            <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="name">Project Name</Label>
-                <Input
-                  id="name"
-                  type="text"
-                  placeholder="My API"
-                  aria-invalid={!!errors.name}
-                  {...register('name')}
-                />
-                {errors.name && <p className="text-destructive text-xs">{errors.name.message}</p>}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="basePath">Base Path</Label>
-                <Input
-                  id="basePath"
-                  type="text"
-                  placeholder="/"
-                  aria-invalid={!!errors.basePath}
-                  {...register('basePath')}
-                />
-                {errors.basePath && (
-                  <p className="text-destructive text-xs">{errors.basePath.message}</p>
-                )}
-              </div>
-
-              <Label htmlFor="isPublic" className="font-normal">
-                <input
-                  type="checkbox"
-                  id="isPublic"
-                  {...register('isPublic')}
-                  className="border-input accent-primary size-4 rounded"
-                />
-                Make project public
-              </Label>
-
-              <Button type="submit" disabled={creating}>
-                {creating ? 'Creating…' : 'Create Project'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+      {failure && <Alert variant="destructive">{failure.message}</Alert>}
 
       {isLoading ? (
-        <div className="grid gap-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-[76px] w-full rounded-xl" />
-          ))}
-        </div>
+        <ListSkeleton
+          rows={6}
+          className="gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+          rowClassName="h-28"
+        />
       ) : projects.length === 0 ? (
-        <Card className="p-12 text-center">
-          <p className="text-muted-foreground text-sm">No projects yet</p>
-          <Button variant="link" className="mt-2" onClick={() => setShowForm(true)}>
-            Create your first project
-          </Button>
-        </Card>
+        !error && (
+          <EmptyState
+            icon={FolderOpen}
+            title="No projects yet"
+            description="Create one, add an endpoint, and call it from your app a minute later."
+            action={
+              <Button onClick={openForm}>
+                <Plus /> Create your first project
+              </Button>
+            }
+          />
+        )
       ) : (
-        <div className="grid gap-3">
-          {deleteError && (
-            <div className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
-              {deleteError instanceof Error ? deleteError.message : 'Failed to delete project'}
+        <>
+          {projects.length > 6 && (
+            <SearchInput value={search} onChange={setSearch} placeholder="Search projects…" />
+          )}
+          {shown.length === 0 ? (
+            <p className="text-muted-foreground py-10 text-center text-sm">
+              No projects match “{search}”.
+            </p>
+          ) : (
+            <div className="stagger grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+              {shown.map((project) => {
+                const isOwner = !project.userRole || project.userRole === 'owner';
+                return (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    endpoints={overview && (overview.endpointsByProject[project.id] ?? 0)}
+                    action={
+                      isOwner && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Delete ${project.name}`}
+                          title="Delete project"
+                          disabled={remove.isPending}
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => handleDelete(project)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )
+                    }
+                  />
+                );
+              })}
             </div>
           )}
-          {projects.map((project) => {
-            const isOwner = !project.userRole || project.userRole === 'owner';
-            return (
-              <Card key={project.id} className="flex-row items-center justify-between p-5">
-                <Link href={`/dashboard/projects/${project.id}`} className="group min-w-0 flex-1">
-                  <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <h3 className="text-foreground group-hover:text-primary text-sm font-semibold transition-colors">
-                      {project.name}
-                    </h3>
-                    {project.isPublic && <Badge variant="success">Public</Badge>}
-                    {project.userRole && project.userRole !== 'owner' && (
-                      <Badge variant="muted" className="capitalize">
-                        {project.userRole}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-muted-foreground font-mono text-xs">/{project.slug}</p>
-                </Link>
-                {isOwner && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={deleting}
-                    className="text-muted-foreground hover:text-destructive ml-4 shrink-0"
-                    onClick={async () => {
-                      const ok = await confirm({
-                        title: 'Delete project?',
-                        description: `"${project.name}" and all its endpoints will be permanently removed.`,
-                        confirmText: 'Delete',
-                        destructive: true,
-                      });
-                      if (ok) deleteProject(project.id);
-                    }}
-                  >
-                    {deleting && deletingId === project.id ? 'Deleting…' : 'Delete'}
-                  </Button>
-                )}
-              </Card>
-            );
-          })}
-        </div>
+        </>
       )}
-    </main>
+    </Page>
   );
 }

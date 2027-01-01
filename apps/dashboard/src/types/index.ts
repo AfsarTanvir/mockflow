@@ -342,6 +342,24 @@ export type RequestLog = {
   createdAt: string;
 };
 
+/** GET /api/overview: numbers over the user's own projects, last 14 days. */
+export type Overview = {
+  totals: {
+    projects: number;
+    endpoints: number;
+    activeEndpoints: number;
+    requests: number;
+    errors: number;
+    averageMs: number | null;
+  };
+  /** One entry per day (YYYY-MM-DD), oldest first. */
+  traffic: { date: string; requests: number; errors: number }[];
+  endpointsByProject: Record<string, number>;
+  latest: (Pick<RequestLog, 'id' | 'method' | 'path' | 'statusCode' | 'duration' | 'createdAt'> & {
+    project: { id: string; name: string };
+  })[];
+};
+
 export type Scenario = {
   id: string;
   endpointId: string;

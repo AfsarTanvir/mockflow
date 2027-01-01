@@ -55,8 +55,8 @@ export function ChatList({
                 aria-current={chat.id === chatId}
                 onClick={() => onSelect(chat.id)}
                 className={cn(
-                  'hover:bg-muted focus-visible:ring-ring/50 w-full rounded-lg py-1.5 pr-8 pl-2 text-left outline-none focus-visible:ring-3',
-                  chat.id === chatId && 'bg-muted'
+                  'hover:bg-muted transition-colors focus-visible:ring-ring/50 w-full rounded-lg py-1.5 pr-8 pl-2 text-left outline-none focus-visible:ring-3',
+                  chat.id === chatId && 'bg-primary/10 hover:bg-primary/15'
                 )}
               >
                 <span className="text-foreground block truncate text-sm">{chat.title}</span>

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 type Row = { id: string; key: string; value: string };
 
@@ -56,42 +58,42 @@ export function HeadersEditor({ value, onChange }: HeadersEditorProps) {
   return (
     <div className="space-y-2">
       {rows.length === 0 ? (
-        <p className="text-xs text-muted-foreground py-1">No custom headers</p>
+        <p className="text-muted-foreground py-1 text-sm">No headers yet</p>
       ) : (
         rows.map((row) => (
           <div key={row.id} className="flex gap-2 items-center">
-            <input
+            <Input
               type="text"
               value={row.key}
               onChange={(e) => setKey(row.id, e.target.value)}
               placeholder="Header name"
-              className="w-44 px-2 py-1.5 border border-input rounded-md text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-ring"
+              aria-label="Header name"
+              className="w-2/5 font-mono sm:w-52"
             />
-            <input
+            <Input
               type="text"
               value={row.value}
               onChange={(e) => setValue(row.id, e.target.value)}
               placeholder="Value"
-              className="flex-1 px-2 py-1.5 border border-input rounded-md text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-ring"
+              aria-label="Header value"
+              className="flex-1 font-mono"
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Remove header"
               onClick={() => removeRow(row.id)}
-              className="shrink-0 text-muted-foreground hover:text-destructive transition-colors"
+              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             >
-              <X className="h-4 w-4" />
-            </button>
+              <X />
+            </Button>
           </div>
         ))
       )}
-      <button
-        type="button"
-        onClick={addRow}
-        className="flex items-center gap-1 text-xs text-primary hover:text-primary font-medium"
-      >
-        <Plus className="h-3.5 w-3.5" />
-        Add header
-      </button>
+      <Button type="button" variant="outline" size="sm" onClick={addRow}>
+        <Plus /> Add header
+      </Button>
     </div>
   );
 }

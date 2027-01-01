@@ -78,7 +78,7 @@ export function CompanySwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <button className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted transition-colors outline-hidden" />
+          <button className="hover:bg-muted focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 outline-hidden transition-colors focus-visible:ring-3" />
         }
       >
         <Avatar className="h-7 w-7 rounded-md">
@@ -87,11 +87,11 @@ export function CompanySwitcher() {
             {initials(active.company.name)}
           </AvatarFallback>
         </Avatar>
-        <div className="text-left hidden sm:block">
-          <p className="text-xs font-semibold text-foreground leading-none truncate max-w-[140px]">
+        <div className="min-w-0 text-left">
+          <p className="text-[13px] font-medium text-foreground leading-none truncate max-w-[120px] sm:max-w-[180px]">
             {active.company.name}
           </p>
-          <p className="text-[10px] text-muted-foreground mt-0.5 leading-none capitalize">
+          <p className="text-[11px] text-muted-foreground mt-1 leading-none capitalize">
             {active.profile.role}
           </p>
         </div>

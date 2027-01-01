@@ -13,6 +13,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { AiConnection, AiConnections, AiProviderId } from '@/types/ai';
@@ -23,9 +24,6 @@ const KEY_PAGES: Record<AiProviderId, { url: string; hint: string }> = {
   gemini: { url: 'https://aistudio.google.com/apikey', hint: 'Your Gemini API key' },
   openrouter: { url: 'https://openrouter.ai/settings/keys', hint: 'sk-or-…' },
 };
-
-export const selectClass =
-  'border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 min-w-0 rounded-lg border px-2 text-sm outline-none focus-visible:ring-3 disabled:opacity-50';
 
 /** The models to offer, always with the chosen one, also while loading or when it is retired. */
 export const modelOptions = (models: string[] | undefined, current: string) =>
@@ -188,9 +186,9 @@ function ConnectionRow({ connection, label }: { connection: AiConnection; label:
           </Button>
         </span>
       </div>
-      <select
+      <Select
         aria-label={`${label} model`}
-        className={cn(selectClass, 'w-full')}
+        className="w-full"
         value={connection.model}
         disabled={isPending || !models}
         onChange={(e) => update({ id: connection.id, model: e.target.value })}
@@ -200,7 +198,7 @@ function ConnectionRow({ connection, label }: { connection: AiConnection; label:
             {model}
           </option>
         ))}
-      </select>
+      </Select>
       {error && <p className="text-destructive text-xs">{error.message}</p>}
     </li>
   );

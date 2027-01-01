@@ -1,7 +1,5 @@
-import { getAuthUser } from '@/services/auth';
-import TeamClient from './client';
+import MembershipsClient from './client';
 
-export default async function TeamPage() {
-  const user = await getAuthUser();
-  return <TeamClient initialUser={user} />;
+export default function MembershipsPage() {
+  return <MembershipsClient />;
 }

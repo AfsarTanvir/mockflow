@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Globe, History, Lock, Plus, ScrollText, Settings, Users, X, Zap } from 'lucide-react';
 import { useUser } from '@/query/auth';
 import { useProject } from '@/query/projects';
 import {
@@ -16,9 +17,14 @@ import { TeamPanel } from '@/components/dashboard/team-panel';
 import { VersionPanel } from '@/components/dashboard/version-panel';
 import { ProjectSettingsPanel } from '@/components/dashboard/project-settings-panel';
 import { LogsPanel } from '@/components/dashboard/logs-panel';
-import { Button } from '@/components/ui/button';
+import { EntityIcon } from '@/components/layout/entity-icon';
+import { Page, PageHeader } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { CopyButton } from '@/components/ui/copy-button';
+import { Tabs } from '@/components/ui/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useConfirm } from '@/providers/ConfirmProvider';
 import { useTeam } from '@/query/teams';
 import { useSchedulerStatus } from '@/query/scheduled-calls';
@@ -27,15 +33,23 @@ import type { User, Project, Endpoint } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333';
 
-const TABS = ['endpoints', 'team', 'history', 'logs', 'settings'] as const;
-type ActiveTab = (typeof TABS)[number];
+const TABS = [
+  { value: 'endpoints', label: 'Endpoints', icon: Zap },
+  { value: 'team', label: 'Team', icon: Users },
+  { value: 'history', label: 'History', icon: History },
+  { value: 'logs', label: 'Logs', icon: ScrollText },
+  { value: 'settings', label: 'Settings', icon: Settings },
+] as const;
+type ActiveTab = (typeof TABS)[number]['value'];
 
 export default function ProjectDetailClient({
   initialUser,
   initialProject,
+  initialTab,
 }: {
   initialUser: User;
   initialProject: Project;
+  initialTab?: string;
 }) {
   const { data: user } = useUser({ initialData: initialUser });
   const { data: project } = useProject(initialProject.id);
@@ -67,7 +81,9 @@ export default function ProjectDetailClient({
       : unavailableMessage(schedulerStatus),
   };
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('endpoints');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(
+    () => TABS.find((t) => t.value === initialTab)?.value ?? 'endpoints'
+  );
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [scenariosOpenId, setScenariosOpenId] = useState<string | null>(null);
@@ -130,52 +146,71 @@ export default function ProjectDetailClient({
   if (!user) return null;
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-      {/* Project info bar */}
-      <div className="bg-card mb-6 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-foreground mb-1 text-base font-semibold">{currentProject.name}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground text-xs">Mock base URL</span>
-            <code className="bg-muted text-muted-foreground rounded px-2 py-0.5 font-mono text-xs break-all">
-              {mockBaseUrl}
-            </code>
+    <Page>
+      <PageHeader
+        back={{ href: '/dashboard/projects', label: 'Projects' }}
+        media={<EntityIcon name={currentProject.name} className="size-12 rounded-2xl text-sm" />}
+        title={currentProject.name}
+        description={
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <span className="bg-muted inline-flex max-w-full items-center gap-1 rounded-md py-0.5 pr-0.5 pl-2">
+              <code className="text-foreground font-mono text-xs break-all">{mockBaseUrl}</code>
+              <CopyButton text={mockBaseUrl} label="Copy the mock address" />
+            </span>
+            {currentProject.isPublic ? (
+              <Badge variant="success">
+                <Globe /> Public
+              </Badge>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="rounded-full"
+                      onClick={() => handleTabChange('settings')}
+                    />
+                  }
+                >
+                  <Badge variant="muted">
+                    <Lock /> Private
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Calls need the sign-in token of a member, so a browser tab gets a 404. Make it
+                  public in Settings.
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {currentUserRole === 'viewer' && <Badge variant="muted">Read-only</Badge>}
           </div>
-        </div>
-        <div className="flex items-center gap-3">
-          {currentUserRole === 'viewer' && <Badge variant="muted">Read-only</Badge>}
-          {activeTab === 'endpoints' && canWrite && (
+        }
+        actions={
+          activeTab === 'endpoints' &&
+          canWrite && (
             <Button
+              variant={showCreateForm ? 'outline' : 'default'}
               onClick={() => {
                 setEditingId(null);
                 setShowCreateForm((v) => !v);
               }}
             >
-              {showCreateForm ? 'Cancel' : '+ New Endpoint'}
+              {showCreateForm ? <X /> : <Plus />}
+              {showCreateForm ? 'Cancel' : 'New endpoint'}
             </Button>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
-      {/* Tabs */}
-      <div className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="bg-muted inline-flex w-max gap-1 rounded-lg p-1">
-          {TABS.map((tab) => (
-            <button
-              key={tab}
-              onClick={() => handleTabChange(tab)}
-              className={cn(
-                'rounded-md px-4 py-1.5 text-sm font-medium capitalize transition-colors',
-                activeTab === tab
-                  ? 'bg-background text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Tabs
+        label="Project sections"
+        value={activeTab}
+        onChange={handleTabChange}
+        tabs={TABS.map((t) => ({
+          ...t,
+          count: t.value === 'endpoints' && !isLoading ? endpoints.length : undefined,
+        }))}
+      />
 
       {/* Keyed by tab, so each tab's content eases in when it opens. */}
       <div
@@ -183,10 +218,10 @@ export default function ProjectDetailClient({
         className="animate-in fade-in slide-in-from-bottom-1 duration-200 ease-out motion-reduce:animate-none"
       >
         {activeTab === 'endpoints' && (
-          <>
+          <div className="space-y-4">
             {showCreateForm && canWrite && (
-              <div className="bg-card mb-6 rounded-xl border p-5 sm:p-6">
-                <h3 className="text-foreground mb-5 text-sm font-semibold">New Endpoint</h3>
+              <Card className="animate-in fade-in slide-in-from-top-2 border-primary/30 p-5 duration-300 sm:p-6">
+                <h2 className="text-foreground mb-5 text-sm font-semibold">New endpoint</h2>
                 <EndpointForm
                   mode="create"
                   onSubmit={handleCreate}
@@ -194,12 +229,8 @@ export default function ProjectDetailClient({
                   isPending={creating}
                   error={createError}
                 />
-              </div>
+              </Card>
             )}
-
-            <h2 className="text-muted-foreground mb-3 text-xs font-semibold tracking-wide uppercase">
-              Endpoints ({endpoints.length})
-            </h2>
 
             <EndpointList
               endpoints={endpoints}
@@ -221,7 +252,7 @@ export default function ProjectDetailClient({
               onUpdate={handleUpdate}
               onCreateFirst={() => setShowCreateForm(true)}
             />
-          </>
+          </div>
         )}
 
         {activeTab === 'team' && (
@@ -242,6 +273,6 @@ export default function ProjectDetailClient({
           />
         )}
       </div>
-    </main>
+    </Page>
   );
 }

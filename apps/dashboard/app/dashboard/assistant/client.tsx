@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { MessagesSquare, Settings2, Sparkles } from 'lucide-react';
+import { MessagesSquare, Settings2 } from 'lucide-react';
 import { useAiConnections } from '@/query/ai';
+import { AssistantMark } from '@/components/assistant/assistant-mark';
 import { Chat } from '@/components/assistant/chat';
 import { ChatList } from '@/components/assistant/chat-list';
 import { ModelPicker } from '@/components/assistant/model-picker';
@@ -40,43 +41,41 @@ export default function AssistantClient() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-md space-y-3 px-4 py-10">
+      <div className="mx-auto w-full max-w-md space-y-3 px-4 py-10">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-64 w-full rounded-xl" />
-      </main>
+      </div>
     );
   }
   if (error || !data) {
     return (
-      <main className="mx-auto w-full max-w-md px-4 py-10">
+      <div className="mx-auto w-full max-w-md px-4 py-10">
         <Alert variant="destructive">{error?.message ?? 'Could not load the assistant'}</Alert>
-      </main>
+      </div>
     );
   }
 
   if (data.connections.length === 0) {
     return (
-      <main className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
-        <div className="mb-5 text-center">
-          <div className="bg-primary/10 text-primary mx-auto mb-3 flex size-10 items-center justify-center rounded-full">
-            <Sparkles className="size-5" />
-          </div>
-          <h1 className="text-foreground text-lg font-semibold">AI assistant</h1>
+      <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
+        <div className="mb-6 text-center">
+          <AssistantMark className="mb-4" />
+          <h1 className="text-foreground text-2xl font-semibold tracking-tight">AI assistant</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Ask about MockFlow, or have it build and change your mocks. Connect your own AI account
             to start.
           </p>
         </div>
-        <Card className="p-5">
+        <Card className="animate-in fade-in slide-in-from-bottom-2 p-5 duration-500">
           <ProviderSettings data={data} />
         </Card>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="flex h-[calc(100dvh-var(--app-header-h))] min-h-0 min-w-0">
-      <aside className="bg-background hidden w-64 shrink-0 flex-col border-r lg:flex">
+    <div className="flex h-[calc(100dvh-var(--app-header-h)-var(--banner-h))] min-h-0 min-w-0">
+      <aside className="hidden w-64 shrink-0 flex-col border-r lg:flex">
         <ChatList chatId={chatId} onSelect={selectChat} />
       </aside>
       <Sheet open={listOpen} onOpenChange={setListOpen}>
@@ -87,7 +86,7 @@ export default function AssistantClient() {
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="bg-background flex items-center gap-2 border-b px-4 py-2">
+        <div className="flex items-center gap-2 border-b px-4 py-2">
           <Button
             variant="ghost"
             size="icon"
@@ -120,6 +119,6 @@ export default function AssistantClient() {
           <ProviderSettings data={data} />
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   );
 }

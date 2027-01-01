@@ -1,12 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { Clock, RotateCcw, ChevronDown, ChevronUp, Loader2, Save } from 'lucide-react';
+import { ChevronDown, Clock, Loader2, RotateCcw, Save } from 'lucide-react';
 import { useVersions, useCreateVersion, useRestoreVersion, useVersion } from '@/query/versions';
 import { LoadMore } from '@/components/ui/pagination';
 import { useConfirm } from '@/providers/ConfirmProvider';
-import type { TeamRole } from '@/types';
+import type { HttpMethod, TeamRole } from '@/types';
+import { formatDate, formatRelative } from '@/lib/format';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Section } from '@/components/layout/page';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { MethodBadge } from './method-badge';
 
 const ROLE_RANK: Record<TeamRole, number> = {
   viewer: 0,
@@ -14,17 +22,6 @@ const ROLE_RANK: Record<TeamRole, number> = {
   admin: 2,
   owner: 3,
 };
-
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
-}
 
 function SnapshotPreview({ projectId, versionId }: { projectId: string; versionId: string }) {
   const { data, isLoading } = useVersion(projectId, versionId);
@@ -43,8 +40,8 @@ function SnapshotPreview({ projectId, versionId }: { projectId: string; versionI
 
   return (
     <div className="mt-3 space-y-2">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-        Snapshot — {snapshot.endpoints.length} endpoint{snapshot.endpoints.length !== 1 ? 's' : ''}
+      <p className="text-muted-foreground text-xs">
+        {snapshot.endpoints.length} endpoint{snapshot.endpoints.length !== 1 ? 's' : ''}
       </p>
       {snapshot.endpoints.length === 0 ? (
         <p className="text-xs text-muted-foreground italic">No endpoints in this snapshot</p>
@@ -52,18 +49,7 @@ function SnapshotPreview({ projectId, versionId }: { projectId: string; versionI
         <div className="space-y-1">
           {snapshot.endpoints.map((ep, i) => (
             <div key={i} className="flex items-center gap-2">
-              <span
-                className={cn(
-                  'text-[10px] font-bold px-1.5 py-0.5 rounded font-mono shrink-0',
-                  ep.method === 'GET' && 'bg-primary/10 text-primary',
-                  ep.method === 'POST' && 'bg-success/10 text-success',
-                  ep.method === 'PUT' && 'bg-warning/10 text-warning',
-                  ep.method === 'PATCH' && 'bg-warning/10 text-warning',
-                  ep.method === 'DELETE' && 'bg-destructive/10 text-destructive'
-                )}
-              >
-                {ep.method}
-              </span>
+              <MethodBadge method={ep.method as HttpMethod} />
               <span className="text-xs font-mono text-muted-foreground truncate">{ep.path}</span>
               <span className="text-xs text-muted-foreground shrink-0">{ep.statusCode}</span>
               {!!ep.scenarios?.length && (
@@ -122,112 +108,106 @@ export function VersionPanel({ projectId, currentUserRole }: VersionPanelProps) 
     }
   }
 
-  if (isLoading) {
-    return <div className="text-sm text-muted-foreground text-center py-12">Loading history…</div>;
-  }
+  if (isLoading) return <ListSkeleton rows={4} />;
 
   return (
     <div className="space-y-6">
-      {/* Save snapshot form — admin/owner only */}
+      {/* Save snapshot form: admin/owner only */}
       {canManage && (
-        <div className="bg-card rounded-xl border p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Save current state</h3>
-          <div className="flex gap-3 items-center">
-            <input
+        <Card className="p-5">
+          <h2 className="text-foreground text-sm font-semibold">Save a snapshot</h2>
+          <p className="text-muted-foreground mt-1 mb-4 text-sm">
+            Keeps all endpoints, scenarios and rules as they are now, so you can go back to them.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Input
               type="text"
+              aria-label="Description"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSave()}
               placeholder="Optional description (e.g. before refactor)"
               maxLength={500}
-              className="flex-1 px-3 py-2 border border-input rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
+              className="flex-1"
             />
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors shrink-0"
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? <Loader2 className="animate-spin" /> : <Save />}
               Save snapshot
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
 
-      {/* Version list */}
-      <div className="space-y-2">
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          {/* Loaded so far — the feed is cursor-paginated, so there is no total. */}
-          History ({versions.length}
-          {hasNextPage ? '+' : ''})
-        </h3>
-
+      {/* Loaded so far: the feed is cursor-paginated, so there is no total. */}
+      <Section title={`History (${versions.length}${hasNextPage ? '+' : ''})`}>
         {versions.length === 0 ? (
-          <div className="bg-card rounded-xl border p-10 text-center">
-            <Clock className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground">No snapshots yet.</p>
-            {canManage && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Save a snapshot to record the current state of your project.
-              </p>
-            )}
-          </div>
+          <EmptyState
+            icon={Clock}
+            title="No snapshots yet"
+            description={
+              canManage
+                ? 'Save one before a big change, and restore it if you need to.'
+                : 'An admin can save the state of this project here.'
+            }
+          />
         ) : (
-          versions.map((v) => {
-            const label = v.message ?? `Snapshot ${new Date(v.createdAt).toLocaleDateString()}`;
-            const isExpanded = expandedId === v.id;
-
-            return (
-              <div key={v.id} className="bg-card rounded-xl border overflow-hidden">
-                <div className="px-4 py-3 flex items-center gap-3">
-                  <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
-
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{label}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {timeAgo(v.createdAt)}
-                      {v.createdBy && <span className="ml-1">by {v.createdBy.name}</span>}
-                      <span className="ml-2 text-muted-foreground">·</span>
-                      <span className="ml-2">
-                        {v.endpointCount} endpoint{v.endpointCount !== 1 ? 's' : ''}
-                      </span>
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {canManage && (
-                      <button
-                        onClick={() => handleRestore(v.id, label)}
-                        disabled={restoring}
-                        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-50"
-                        title="Restore to this version"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        Restore
-                      </button>
+          <ol className="stagger relative space-y-3 pl-6">
+            {/* The timeline the dots sit on. */}
+            <span aria-hidden className="bg-border absolute top-4 bottom-4 left-[5px] w-px" />
+            {versions.map((v, i) => {
+              const label = v.message ?? `Snapshot ${formatDate(v.createdAt)}`;
+              const isExpanded = expandedId === v.id;
+              return (
+                <li key={v.id} className="relative">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'ring-background absolute top-6 -left-6 size-[11px] rounded-full ring-4',
+                      i === 0 ? 'bg-primary' : 'bg-muted-foreground/40'
                     )}
-                    <button
-                      onClick={() => setExpandedId(isExpanded ? null : v.id)}
-                      className="text-muted-foreground hover:text-muted-foreground transition-colors"
-                      title={isExpanded ? 'Collapse' : 'Preview snapshot'}
-                    >
-                      {isExpanded ? (
-                        <ChevronUp className="h-4 w-4" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4" />
+                  />
+                  <Card className="overflow-hidden">
+                    <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+                      <div className="min-w-0 flex-1 basis-48">
+                        <p className="text-foreground truncate text-sm font-medium">{label}</p>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                          {formatRelative(v.createdAt)}
+                          {v.createdBy && ` by ${v.createdBy.name}`} · {v.endpointCount} endpoint
+                          {v.endpointCount === 1 ? '' : 's'}
+                        </p>
+                      </div>
+                      {canManage && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRestore(v.id, label)}
+                          disabled={restoring}
+                        >
+                          <RotateCcw /> Restore
+                        </Button>
                       )}
-                    </button>
-                  </div>
-                </div>
-
-                {isExpanded && (
-                  <div className="px-4 pb-4 border-t bg-muted">
-                    <SnapshotPreview projectId={projectId} versionId={v.id} />
-                  </div>
-                )}
-              </div>
-            );
-          })
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-expanded={isExpanded}
+                        aria-label={isExpanded ? 'Hide the snapshot' : 'Show the snapshot'}
+                        onClick={() => setExpandedId(isExpanded ? null : v.id)}
+                      >
+                        <ChevronDown
+                          className={cn('transition-transform', isExpanded && 'rotate-180')}
+                        />
+                      </Button>
+                    </div>
+                    {isExpanded && (
+                      <div className="animate-in fade-in slide-in-from-top-1 bg-muted/40 border-t px-4 pb-4 duration-200">
+                        <SnapshotPreview projectId={projectId} versionId={v.id} />
+                      </div>
+                    )}
+                  </Card>
+                </li>
+              );
+            })}
+          </ol>
         )}
 
         <LoadMore
@@ -236,7 +216,7 @@ export function VersionPanel({ projectId, currentUserRole }: VersionPanelProps) 
           onLoadMore={() => fetchNextPage()}
           label="Load older snapshots"
         />
-      </div>
+      </Section>
     </div>
   );
 }

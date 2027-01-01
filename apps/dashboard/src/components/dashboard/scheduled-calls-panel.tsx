@@ -20,6 +20,8 @@ import {
 } from '@/query/scheduled-calls';
 import type { Endpoint, ScheduledCall, ScheduleMode } from '@/types';
 import { HeadersEditor } from './headers-editor';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 
 type Props = {
   projectId: string;
@@ -203,10 +205,10 @@ function CreateScheduleForm({
               aria-label="Interval"
               required
             />
-            <select
+            <Select
               value={unit}
               onChange={(e) => setUnit(Number(e.target.value))}
-              className="border-input bg-background h-8 rounded-lg border px-2 text-sm"
+
               aria-label="Interval unit"
             >
               {UNITS.map((u) => (
@@ -214,7 +216,7 @@ function CreateScheduleForm({
                   {u.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         ) : (
           <div className="flex items-center gap-2">
@@ -241,13 +243,13 @@ function CreateScheduleForm({
       {allowsBody && (
         <div className="space-y-1.5">
           <Label htmlFor={`sc-body-${endpoint.id}`}>Body (optional)</Label>
-          <textarea
+          <Textarea
             id={`sc-body-${endpoint.id}`}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={4}
             placeholder='{"key": "value"}'
-            className="border-input bg-background focus-visible:ring-ring/50 w-full rounded-lg border px-2.5 py-1.5 font-mono text-xs outline-hidden focus-visible:ring-3"
+            className="font-mono"
           />
           <p className="text-muted-foreground text-xs">
             Sent as <code className="font-mono">application/json</code> unless you set a

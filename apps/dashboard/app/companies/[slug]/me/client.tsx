@@ -1,23 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { Plus, Trash2 } from 'lucide-react';
 
 import { useMyCompanies } from '@/query/companies';
 import { useMyProfile, useUpdateProfile, useUploadProfileAvatar } from '@/query/profiles';
 import { AvatarUploader } from '@/components/dashboard/avatar-uploader';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CompanyPage } from '@/components/dashboard/company-page';
+import { SettingsSection } from '@/components/layout/page';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ProfileLink, ProfileVisibility } from '@/types';
-
-const selectClass =
-  'border-border bg-background text-foreground h-9 w-full rounded-lg border px-2 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50';
-const textareaClass =
-  'border-border bg-background text-foreground min-h-24 w-full rounded-lg border px-3 py-2 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50';
 
 export default function CompanyProfileClient({ slug }: { slug: string }) {
   const { data: memberships = [], isLoading: membershipsLoading } = useMyCompanies();
@@ -56,19 +53,6 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
     setLinks(profile.links ?? []);
   }, [profile]);
 
-  if (!membershipsLoading && !membership) {
-    return (
-      <main className="mx-auto w-full max-w-2xl px-4 py-12 text-center sm:px-6">
-        <p className="text-foreground text-sm font-medium">
-          You&apos;re not a member of this company.
-        </p>
-        <Link href="/dashboard" className="text-primary mt-2 inline-block text-sm hover:underline">
-          ← Back to dashboard
-        </Link>
-      </main>
-    );
-  }
-
   function touch() {
     setSaved(false);
   }
@@ -93,20 +77,12 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
   const loading = membershipsLoading || (!!companyId && profileLoading);
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <div>
-        <h1 className="text-foreground text-base font-semibold">Company profile</h1>
-        {membership && (
-          <p className="text-muted-foreground text-sm">Your profile in {membership.company.name}</p>
-        )}
-      </div>
-
-      {/* Avatar */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile picture</CardTitle>
-        </CardHeader>
-        <CardContent>
+    <CompanyPage slug={slug}>
+      <div className="space-y-6">
+        <SettingsSection
+          title="Picture"
+          description="Your picture in this company. Without one, your initials are shown."
+        >
           <AvatarUploader
             currentUrl={profile?.avatarUrl ?? membership?.profile.avatarUrl ?? null}
             name={displayName || membership?.profile.displayName || ''}
@@ -115,19 +91,12 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
             onSetUrl={(url) => save({ avatarUrl: url })}
             onRemove={() => save({ avatarUrl: null })}
           />
-          <p className="text-muted-foreground mt-3 text-xs">
-            Shown to members of {membership?.company.name ?? 'this company'}. This is your personal
-            picture here — not the company logo.
-          </p>
-        </CardContent>
-      </Card>
+        </SettingsSection>
 
-      {/* Details */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile details</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <SettingsSection
+          title="Details"
+          description="What the people in this company see about you."
+        >
           {loading ? (
             <div className="space-y-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -136,7 +105,7 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
             </div>
           ) : (
             <form onSubmit={handleSave} className="space-y-4">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="displayName">Display name</Label>
                 <Input
                   id="displayName"
@@ -150,7 +119,7 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label htmlFor="jobTitle">Job title</Label>
                   <Input
                     id="jobTitle"
@@ -162,7 +131,7 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
                     }}
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label htmlFor="department">Department</Label>
                   <Input
                     id="department"
@@ -177,7 +146,7 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label htmlFor="phone">Phone</Label>
                   <Input
                     id="phone"
@@ -189,11 +158,11 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
                     }}
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label htmlFor="visibility">Visibility</Label>
-                  <select
+                  <Select
                     id="visibility"
-                    className={selectClass}
+                    className="w-full"
                     value={visibility}
                     onChange={(e) => {
                       setVisibility(e.target.value as ProfileVisibility);
@@ -202,15 +171,15 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
                   >
                     <option value="company_member_only">Company members only</option>
                     <option value="public">Public</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="bio">Bio</Label>
-                <textarea
+                <Textarea
                   id="bio"
-                  className={textareaClass}
+                  className="min-h-24"
                   value={bio}
                   maxLength={2000}
                   onChange={(e) => {
@@ -275,15 +244,19 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
               </div>
 
               <div className="flex items-center justify-end gap-3">
-                {saved && <span className="text-success text-xs">Saved.</span>}
+                {saved && (
+                  <span role="status" className="text-success text-sm">
+                    Saved
+                  </span>
+                )}
                 <Button type="submit" disabled={saving || displayName.trim().length < 1}>
                   {saving ? 'Saving…' : 'Save profile'}
                 </Button>
               </div>
             </form>
           )}
-        </CardContent>
-      </Card>
-    </main>
+        </SettingsSection>
+      </div>
+    </CompanyPage>
   );
 }

@@ -4,7 +4,9 @@ import { useState, type FormEvent } from 'react';
 import { useMyCompanies } from '@/query/companies';
 import { useAddCompanyMember, useProfilesInCompany } from '@/query/profiles';
 import { MemberGrid } from '@/components/dashboard/member-grid';
-import { Skeleton } from '@/components/ui/skeleton';
+import { CompanyPage } from '@/components/dashboard/company-page';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Select } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,12 +45,12 @@ function AddMemberCard({ companyId, actorRole }: { companyId: string; actorRole:
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Add member</CardTitle>
+        <CardTitle>Add a member</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex-1 space-y-1.5">
+            <div className="flex-1 space-y-2">
               <Label htmlFor="memberEmail">Email</Label>
               <Input
                 id="memberEmail"
@@ -64,28 +66,27 @@ function AddMemberCard({ companyId, actorRole }: { companyId: string; actorRole:
                 }}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="memberRole">Role</Label>
-              <select
+              <Select
                 id="memberRole"
                 value={role}
                 onChange={(e) => setRole(e.target.value as AssignableRole)}
-                className="border-input bg-background focus:ring-ring h-9 w-full rounded-lg border px-3 text-sm capitalize focus:outline-hidden focus:ring-2 sm:w-32"
+                className="w-full sm:w-32"
               >
                 {roleOptions.map((r) => (
-                  <option key={r} value={r} className="capitalize">
-                    {r}
+                  <option key={r} value={r}>
+                    {r[0].toUpperCase() + r.slice(1)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <Button type="submit" disabled={isPending || email.trim().length === 0}>
               {isPending ? 'Adding…' : 'Add member'}
             </Button>
           </div>
           <p className="text-muted-foreground text-xs">
-            They must already have a MockFlow account. They join immediately — no invite email is
-            sent.
+            They must already have a MockFlow account. They join right away, without an email.
           </p>
           {error && <Alert variant="destructive">{error.message}</Alert>}
           {added && <p className="text-success text-xs">{added} was added to the company.</p>}
@@ -108,17 +109,12 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
   const members = profiles.filter((p) => p.status !== 'inactive');
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
-      <h1 className="text-foreground text-base font-semibold">Members</h1>
+    <CompanyPage slug={slug}>
       {canAdd && companyId && actorRole && (
         <AddMemberCard companyId={companyId} actorRole={actorRole} />
       )}
-      {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-        </div>
+      {isLoading || !companyId ? (
+        <ListSkeleton rows={6} className="gap-3 sm:grid-cols-2 lg:grid-cols-3" />
       ) : (
         <MemberGrid
           slug={slug}
@@ -126,11 +122,11 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
             profileId: p.id,
             displayName: p.displayName,
             avatarUrl: p.avatarUrl,
-            role: p.status === 'suspended' ? `${p.role} · suspended` : p.role,
-            subtitle: p.jobTitle,
+            role: p.role,
+            subtitle: p.status === 'suspended' ? 'Suspended' : p.jobTitle,
           }))}
         />
       )}
-    </main>
+    </CompanyPage>
   );
 }

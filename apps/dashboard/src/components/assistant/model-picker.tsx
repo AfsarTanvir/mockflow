@@ -1,9 +1,9 @@
 'use client';
 
 import { useAiModels, useUpdateAiConnection } from '@/query/ai';
-import { cn } from '@/lib/utils';
+import { Select } from '@/components/ui/select';
 import type { AiConnection, AiConnections } from '@/types/ai';
-import { modelOptions, selectClass } from './provider-settings';
+import { modelOptions } from './provider-settings';
 
 const ID_LENGTH = 36;
 const valueOf = (id: string, model: string) => `${id}:${model}`;
@@ -17,9 +17,9 @@ export function ModelPicker({ data }: { data: AiConnections }) {
   const value = isPending && variables?.model ? valueOf(variables.id, variables.model) : current;
 
   return (
-    <select
+    <Select
       aria-label="AI model"
-      className={cn(selectClass, 'ml-auto max-w-64 truncate')}
+      className="ml-auto w-64 max-w-full"
       value={value}
       disabled={isPending}
       onChange={(e) =>
@@ -37,7 +37,7 @@ export function ModelPicker({ data }: { data: AiConnections }) {
           label={data.providers.find((p) => p.id === connection.provider)?.label ?? ''}
         />
       ))}
-    </select>
+    </Select>
   );
 }
 

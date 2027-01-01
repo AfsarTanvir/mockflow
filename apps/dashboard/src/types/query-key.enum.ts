@@ -2,6 +2,9 @@ export enum QueryKey {
   // Auth
   AUTH_USER = 'AUTH_USER',
 
+  // Overview (dashboard's first page)
+  OVERVIEW = 'OVERVIEW',
+
   // Projects
   PROJECTS = 'PROJECTS',
   PROJECT = 'PROJECT',

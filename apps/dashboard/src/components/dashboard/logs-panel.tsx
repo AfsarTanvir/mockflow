@@ -1,39 +1,17 @@
 'use client';
 
+import { ScrollText } from 'lucide-react';
 import { useRequestLogs } from '@/query/logs';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { LoadMore } from '@/components/ui/pagination';
+import { formatDateTime, formatRelative } from '@/lib/format';
 import type { Project } from '@/types';
+import { MethodBadge } from './method-badge';
+import { StatusCode } from './status-code';
 
-const METHOD_COLORS: Record<string, string> = {
-  GET: 'bg-primary/10 text-primary',
-  POST: 'bg-success/10 text-success',
-  PUT: 'bg-warning/10 text-warning',
-  PATCH: 'bg-warning/10 text-warning',
-  DELETE: 'bg-destructive/10 text-destructive',
-};
-
-function statusColor(code: number) {
-  if (code < 300) return 'text-success';
-  if (code < 400) return 'text-warning';
-  return 'text-destructive';
-}
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const s = Math.floor(diff / 1000);
-  if (s < 60) return `${s}s ago`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
-
-interface Props {
-  project: Project;
-}
-
-export function LogsPanel({ project }: Props) {
+export function LogsPanel({ project }: { project: Project }) {
   const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useRequestLogs(
     project.id
   );
@@ -41,67 +19,52 @@ export function LogsPanel({ project }: Props) {
 
   if (!project.settings.log_requests) {
     return (
-      <div className="bg-card rounded-xl border p-12 text-center">
-        <p className="text-sm text-muted-foreground mb-2">
-          Request logging is disabled for this project.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Enable <span className="font-medium text-muted-foreground">Log requests</span> in the
-          Settings tab to start recording mock hits.
-        </p>
-      </div>
+      <EmptyState
+        icon={ScrollText}
+        title="Logging is off for this project"
+        description="Switch on “Log requests” in Settings to record every call to your mocks."
+      />
     );
   }
 
-  if (isLoading) {
-    return <div className="text-sm text-muted-foreground text-center py-12">Loading…</div>;
-  }
+  if (isLoading) return <ListSkeleton rows={8} rowClassName="h-11" />;
 
   if (logs.length === 0) {
     return (
-      <div className="bg-card rounded-xl border p-12 text-center">
-        <p className="text-sm text-muted-foreground">No requests logged yet.</p>
-        <p className="text-xs text-muted-foreground mt-1">
-          Hit a mock endpoint to see it appear here.
-        </p>
-      </div>
+      <EmptyState
+        icon={ScrollText}
+        title="No requests yet"
+        description="Call one of this project's endpoints and it shows up here."
+      />
     );
   }
 
   return (
     <>
-      <div className="bg-card rounded-xl border overflow-hidden">
-        <div className="px-4 py-3 border-b">
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Last {logs.length} requests
-          </h2>
-        </div>
-        <div className="divide-y">
-          {logs.map((log) => (
-            <div key={log.id} className="flex items-center gap-3 px-4 py-3">
-              <span
-                className={`text-xs font-bold px-2 py-0.5 rounded font-mono shrink-0 ${METHOD_COLORS[log.method] ?? 'bg-muted text-muted-foreground'}`}
-              >
-                {log.method}
-              </span>
-
-              <p className="flex-1 text-sm font-mono text-foreground truncate">{log.path}</p>
-
-              <span className={`text-xs font-medium shrink-0 ${statusColor(log.statusCode)}`}>
-                {log.statusCode}
-              </span>
-
-              <span className="text-xs text-muted-foreground shrink-0 w-14 text-right">
-                {log.duration}ms
-              </span>
-
-              <span className="text-xs text-muted-foreground shrink-0 w-16 text-right">
-                {timeAgo(log.createdAt)}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <Card className="stagger divide-y overflow-hidden">
+        {logs.map((log) => (
+          <div
+            key={log.id}
+            className="hover:bg-muted/50 flex items-center gap-3 px-4 py-2.5 transition-colors sm:gap-4"
+          >
+            <MethodBadge method={log.method} />
+            <p className="text-foreground min-w-0 flex-1 truncate font-mono text-[13px]">
+              {log.path}
+            </p>
+            <StatusCode code={log.statusCode} />
+            <span className="text-muted-foreground w-14 shrink-0 text-right text-xs tabular-nums">
+              {log.duration} ms
+            </span>
+            <time
+              dateTime={log.createdAt}
+              title={formatDateTime(log.createdAt)}
+              className="text-muted-foreground hidden w-28 shrink-0 text-right text-xs sm:block"
+            >
+              {formatRelative(log.createdAt)}
+            </time>
+          </div>
+        ))}
+      </Card>
 
       <LoadMore
         hasMore={hasNextPage}
