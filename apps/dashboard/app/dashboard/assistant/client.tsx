@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { MessagesSquare, Settings2, Sparkles } from 'lucide-react';
-import { useAiConnections, useUpdateAiConnection } from '@/query/ai';
+import { useAiConnections } from '@/query/ai';
 import { Chat } from '@/components/assistant/chat';
 import { ChatList } from '@/components/assistant/chat-list';
-import { ProviderSettings, selectClass } from '@/components/assistant/provider-settings';
+import { ModelPicker } from '@/components/assistant/model-picker';
+import { ProviderSettings } from '@/components/assistant/provider-settings';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -19,13 +20,11 @@ import {
 } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 
 export default function AssistantClient() {
   const pathname = usePathname();
   const chatId = useSearchParams().get('chat');
   const { data, isLoading, error } = useAiConnections();
-  const { mutate: update, isPending } = useUpdateAiConnection();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
 
@@ -75,9 +74,6 @@ export default function AssistantClient() {
     );
   }
 
-  const active = data.connections.find((c) => c.isActive);
-  const label = (id: string) => data.providers.find((p) => p.id === id)?.label ?? id;
-
   return (
     <main className="flex h-[calc(100dvh-var(--app-header-h))] min-h-0 min-w-0">
       <aside className="bg-background hidden w-64 shrink-0 flex-col border-r lg:flex">
@@ -102,19 +98,7 @@ export default function AssistantClient() {
             <MessagesSquare />
           </Button>
           <h1 className="text-foreground hidden text-sm font-semibold sm:block">AI assistant</h1>
-          <select
-            aria-label="AI in use"
-            className={cn(selectClass, 'ml-auto max-w-64 truncate')}
-            value={active?.id ?? ''}
-            disabled={isPending}
-            onChange={(e) => update({ id: e.target.value, isActive: true })}
-          >
-            {data.connections.map((c) => (
-              <option key={c.id} value={c.id}>
-                {label(c.provider)} · {c.model}
-              </option>
-            ))}
-          </select>
+          <ModelPicker data={data} />
           <Button
             variant="ghost"
             size="icon"

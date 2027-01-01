@@ -27,6 +27,10 @@ const KEY_PAGES: Record<AiProviderId, { url: string; hint: string }> = {
 export const selectClass =
   'border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 min-w-0 rounded-lg border px-2 text-sm outline-none focus-visible:ring-3 disabled:opacity-50';
 
+/** The models to offer, always with the chosen one, also while loading or when it is retired. */
+export const modelOptions = (models: string[] | undefined, current: string) =>
+  models?.includes(current) ? models : [current, ...(models ?? [])];
+
 /** Connect a provider with an API key, and manage the connected ones. */
 export function ProviderSettings({
   data,
@@ -144,9 +148,6 @@ function ConnectionRow({ connection, label }: { connection: AiConnection; label:
   const { data: models, error } = useAiModels(connection.id);
   const { mutate: update, isPending } = useUpdateAiConnection();
   const { mutate: remove, isPending: removing } = useDeleteAiConnection();
-  const options = models?.includes(connection.model)
-    ? models
-    : [connection.model, ...(models ?? [])];
 
   async function disconnect() {
     const ok = await confirm({
@@ -194,7 +195,7 @@ function ConnectionRow({ connection, label }: { connection: AiConnection; label:
         disabled={isPending || !models}
         onChange={(e) => update({ id: connection.id, model: e.target.value })}
       >
-        {options.map((model) => (
+        {modelOptions(models, connection.model).map((model) => (
           <option key={model} value={model}>
             {model}
           </option>
