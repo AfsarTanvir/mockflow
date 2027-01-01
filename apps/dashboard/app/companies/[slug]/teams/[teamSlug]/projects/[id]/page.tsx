@@ -14,7 +14,14 @@ export default async function TeamProjectDetailPage({
 
   const [user, project] = await Promise.all([getAuthUser(), getProject(id).catch(() => null)]);
 
-  if (!project) redirect(`/companies/${slug}/teams/${teamSlug}/projects`);
+  const list = `/companies/${slug}/teams/${teamSlug}/projects`;
+  if (!project) redirect(list);
 
-  return <ProjectDetailClient initialUser={user} initialProject={project} />;
+  return (
+    <ProjectDetailClient
+      initialUser={user}
+      initialProject={project}
+      back={{ href: list, label: 'Team projects' }}
+    />
+  );
 }
