@@ -247,4 +247,10 @@ test.group('openapi_importer — headers + extensions', () => {
     if (!isOk(result)) return assert.fail('expected ok');
     assert.isTrue(result.endpoints[0].isActive);
   });
+
+  test('parameter names keep to letters, digits and underscores', ({ assert }) => {
+    const result = parseOpenApiSpec(spec({ '/u/{user-id}/{x.y}': { get: { responses: {} } } }));
+    if (!isOk(result)) return assert.fail('expected ok');
+    assert.equal(result.endpoints[0].path, '/u/:user_id/:x_y');
+  });
 });

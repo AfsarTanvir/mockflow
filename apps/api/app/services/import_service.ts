@@ -5,15 +5,39 @@ import Endpoint from '#models/endpoint';
 import * as AccessService from '#services/access_service';
 import * as cache from '#services/cache_service';
 import * as EndpointQueries from '#queries/endpoint_queries';
-import { parseOpenApiSpec } from '#services/openapi_importer';
+import { parseOpenApiSpec, type ParsedEndpoint } from '#services/openapi_importer';
+import { pathProblem } from '#services/path_matcher';
 import { parsePostmanCollection } from '#services/postman_importer';
+import { validateEndpointDelayRange } from '#validators/endpoint_validator';
 import type { applyImportValidator } from '#validators/import_validator';
+
+/** The most endpoints one file may bring. */
+export const MAX_IMPORT = 1000;
 
 export type ImportKind = 'openapi' | 'postman';
 export type ApplyImportInput = Infer<typeof applyImportValidator>;
 
 function parse(kind: ImportKind, raw: unknown) {
   return kind === 'openapi' ? parseOpenApiSpec(raw) : parsePostmanCollection(raw);
+}
+
+/** What can't become an endpoint is left out, with a warning that says why. */
+function usable(endpoints: ParsedEndpoint[], warnings: string[]): ParsedEndpoint[] {
+  const seen = new Set<string>();
+  return endpoints.filter((ep) => {
+    const key = `${ep.method} ${ep.path}`;
+    const problem =
+      ep.path.length > 500
+        ? 'the path is longer than 500 characters'
+        : !Number.isInteger(ep.statusCode) || ep.statusCode < 100 || ep.statusCode > 599
+          ? `${ep.statusCode} is not a valid status code`
+          : seen.has(key)
+            ? 'it is in the file more than once, the first one is used'
+            : pathProblem(ep.path);
+    if (problem) warnings.push(`Skipped ${key.slice(0, 120)}: ${problem}`);
+    else seen.add(key);
+    return !problem;
+  });
 }
 
 /**
@@ -28,10 +52,18 @@ export async function preview(projectId: string, userId: string, raw: unknown, k
     throw new Exception(result.error, { status: 422, code: 'E_IMPORT_PARSE' });
   }
 
+  const endpoints = usable(result.endpoints, result.warnings);
+  if (endpoints.length > MAX_IMPORT) {
+    throw new Exception(
+      `The file has ${endpoints.length} endpoints. Import at most ${MAX_IMPORT} at a time.`,
+      { status: 422, code: 'E_IMPORT_TOO_LARGE' }
+    );
+  }
+
   const existing = await EndpointQueries.listForProject(project.id);
   const existingMap = new Map(existing.map((e) => [`${e.method} ${e.path}`, e]));
 
-  const conflicts = result.endpoints
+  const conflicts = endpoints
     .filter((ep) => existingMap.has(`${ep.method} ${ep.path}`))
     .map((ep) => ({
       method: ep.method,
@@ -40,7 +72,7 @@ export async function preview(projectId: string, userId: string, raw: unknown, k
       incoming: ep,
     }));
 
-  return { endpoints: result.endpoints, conflicts, warnings: result.warnings };
+  return { endpoints, conflicts, warnings: result.warnings };
 }
 
 /**
@@ -49,6 +81,16 @@ export async function preview(projectId: string, userId: string, raw: unknown, k
  */
 export async function apply(projectId: string, userId: string, data: ApplyImportInput) {
   const { project } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
+
+  for (const ep of data.endpoints) {
+    const problem = validateEndpointDelayRange(ep.delayMs, ep.delayMaxMs);
+    if (problem) {
+      throw new Exception(`${ep.method} ${ep.path}: ${problem}`, {
+        status: 422,
+        code: 'E_DELAY_RANGE',
+      });
+    }
+  }
 
   const existing = await EndpointQueries.listForProject(project.id);
   const existingMap = new Map(existing.map((e) => [`${e.method} ${e.path}`, e]));
@@ -71,6 +113,7 @@ export async function apply(projectId: string, userId: string, data: ApplyImport
             responseBody: ep.responseBody ?? null,
             responseHeaders: ep.responseHeaders ?? {},
             delayMs: ep.delayMs ?? 0,
+            delayMaxMs: ep.delayMaxMs ?? null,
             isActive: ep.isActive ?? true,
           });
           await existingEp.save();
@@ -88,6 +131,7 @@ export async function apply(projectId: string, userId: string, data: ApplyImport
             responseBody: ep.responseBody ?? null,
             responseHeaders: ep.responseHeaders ?? {},
             delayMs: ep.delayMs ?? 0,
+            delayMaxMs: ep.delayMaxMs ?? null,
             isActive: ep.isActive ?? true,
             createdBy: userId,
           },

@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import { respondError } from '#app/exceptions/respond_error';
 import * as VersionService from '#services/version_service';
+import { createVersionValidator } from '#validators/version_validator';
 import { cursorListValidator } from '#validators/pagination_validator';
 
 export default class VersionController {
@@ -20,13 +21,13 @@ export default class VersionController {
 
   /** POST /api/projects/:projectId/versions */
   async store({ auth, params, request, response }: HttpContext) {
-    const message: string | null = request.input('message', null);
+    const { message } = await request.validateUsing(createVersionValidator);
     try {
       const version = await VersionService.createVersion(
         params.projectId,
         auth.user!.id,
         auth.user!.name,
-        message
+        message || null
       );
       return response.created(version);
     } catch (error) {
