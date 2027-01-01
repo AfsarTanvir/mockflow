@@ -275,6 +275,7 @@ export default function ProjectDetailClient({
               onDelete={handleDelete}
               onUpdate={handleUpdate}
               onCreateFirst={() => setShowCreateForm(true)}
+              onImport={canManage ? () => handleTabChange('transfer') : undefined}
             />
           </div>
         )}
@@ -287,7 +288,12 @@ export default function ProjectDetailClient({
           <VersionPanel projectId={currentProject.id} currentUserRole={currentUserRole} />
         )}
 
-        {activeTab === 'logs' && <LogsPanel project={currentProject} />}
+        {activeTab === 'logs' && (
+          <LogsPanel
+            project={currentProject}
+            onOpenSettings={canManage ? () => handleTabChange('settings') : undefined}
+          />
+        )}
 
         {activeTab === 'transfer' && (
           <div className="space-y-6">
