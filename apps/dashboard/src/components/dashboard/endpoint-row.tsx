@@ -206,7 +206,7 @@ function StatusLabels({ status }: { status: EndpointStatus }) {
     <div className="animate-in fade-in mt-2 flex flex-wrap items-center gap-1.5 duration-300 motion-reduce:animate-none">
       {activeScenario && (
         <Badge variant="warning" className="max-w-full" title="Answers instead of the endpoint">
-          <GitBranch />
+          <GitBranch className="shrink-0" />
           <span className="truncate">Scenario: {activeScenario.name}</span>
         </Badge>
       )}
