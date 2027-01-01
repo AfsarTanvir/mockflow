@@ -41,6 +41,12 @@ const NEGATIVE_SENTINEL = '__cache_miss__';
 // set's TTL to the longest TTL any cached value can have (+ jitter headroom).
 const TAG_TTL = Math.ceil(Math.max(CACHE_TTL.mock, CACHE_TTL.entity) * 1.1) + 60;
 
+/**
+ * Goes up with every delete. A value is stored only when nothing was deleted since its load began:
+ * the load may have read the database before the change that caused the delete.
+ */
+const GENERATION = `${ROOT}stats:generation`;
+
 const full = (key: string) => ROOT + key;
 const strip = (fullKey: string) =>
   fullKey.startsWith(ROOT) ? fullKey.slice(ROOT.length) : fullKey;
@@ -67,16 +73,28 @@ function jitter(ttlSeconds: number): number {
 }
 
 const oversizeWarned = new Set<string>();
+// One script, so nothing can be deleted between the check and the write, and a value is never
+// stored without its tags. ARGV: generation ('*' = don't check), value, ttl, tag ttl, logical key.
+const WRITE_SCRIPT = `
+if ARGV[1] ~= '*' and (redis.call('GET', KEYS[2]) or '') ~= ARGV[1] then return 0 end
+redis.call('SETEX', KEYS[1], ARGV[3], ARGV[2])
+for i = 3, #KEYS do
+  redis.call('SADD', KEYS[i], ARGV[5])
+  redis.call('EXPIRE', KEYS[i], ARGV[4])
+end
+return 1
+`;
+
 /**
- * Best-effort SET with jittered TTL, skipping values over the size cap. When
- * `tags` are given, the key is also added to each tag's index set in the same
- * MULTI, so a cached value is never written without its scope membership.
+ * Best-effort SET with jittered TTL, skipping values over the size cap. `tags` index the key under
+ * its scopes; `generation` is the one read before the value was loaded.
  */
 async function writeCache(
   key: string,
   serialized: string,
   ttlSeconds: number,
-  tags: string[] = []
+  tags: string[] = [],
+  generation = '*'
 ): Promise<void> {
   if (serialized.length > MAX_VALUE_BYTES) {
     if (!oversizeWarned.has(key)) {
@@ -88,18 +106,20 @@ async function writeCache(
     return;
   }
   try {
-    if (tags.length === 0) {
-      await redis.setex(full(key), jitter(ttlSeconds), serialized);
-    } else {
-      const tx = redis.multi().setex(full(key), jitter(ttlSeconds), serialized);
-      for (const tag of tags) {
-        tx.sadd(full(tagSetKey(tag)), key).expire(full(tagSetKey(tag)), TAG_TTL);
-      }
-      await tx.exec();
-    }
+    const keys = [full(key), GENERATION, ...tags.map((tag) => full(tagSetKey(tag)))];
+    await redis.eval(
+      WRITE_SCRIPT,
+      keys.length,
+      ...keys,
+      generation,
+      serialized,
+      jitter(ttlSeconds),
+      TAG_TTL,
+      key
+    );
     onOk();
   } catch (err) {
-    onError('setex', err);
+    onError('write', err);
   }
 }
 
@@ -139,9 +159,11 @@ export async function remember<T>(
 ): Promise<T> {
   if (!ENABLED) return loader();
 
+  let generation: string;
   try {
-    const cached = await redis.get(full(key));
-    if (cached !== null) {
+    const [cached, current] = await redis.mget(full(key), GENERATION);
+    generation = current ?? '';
+    if (cached != null) {
       onOk();
       void bumpStat('hits');
       // Negative hit: we previously cached "not found" for this key.
@@ -154,8 +176,10 @@ export async function remember<T>(
 
   void bumpStat('misses');
 
-  // Coalesce concurrent misses for this key onto a single in-flight load.
-  const existing = inflight.get(key);
+  // Coalesce concurrent misses for this key onto a single in-flight load. A load from before the
+  // last delete may hold old data, so it isn't shared.
+  const flight = `${generation}:${key}`;
+  const existing = inflight.get(flight);
   if (existing) return existing as Promise<T>;
 
   const load = (async () => {
@@ -163,17 +187,17 @@ export async function remember<T>(
       const value = await loader();
       if (value !== null && value !== undefined) {
         const tags = typeof opts?.tags === 'function' ? opts.tags(value) : (opts?.tags ?? []);
-        await writeCache(key, JSON.stringify(value), ttlSeconds, tags);
+        await writeCache(key, JSON.stringify(value), ttlSeconds, tags, generation);
       } else if (opts?.negativeTtl) {
-        await writeCache(key, NEGATIVE_SENTINEL, opts.negativeTtl);
+        await writeCache(key, NEGATIVE_SENTINEL, opts.negativeTtl, [], generation);
       }
       return value;
     } finally {
-      inflight.delete(key);
+      inflight.delete(flight);
     }
   })();
 
-  inflight.set(key, load);
+  inflight.set(flight, load);
   return load as Promise<T>;
 }
 
@@ -203,7 +227,11 @@ export async function set(
 export async function del(...keys: string[]): Promise<void> {
   if (!ENABLED || keys.length === 0) return;
   try {
-    await redis.unlink(...keys.map(full));
+    await redis
+      .multi()
+      .incr(GENERATION)
+      .unlink(...keys.map(full))
+      .exec();
     onOk();
   } catch (err) {
     onError('unlink', err);
@@ -220,11 +248,13 @@ export async function delByPrefix(logicalPrefix: string): Promise<number> {
     do {
       const [next, batch] = await redis.scan(cursor, 'MATCH', pattern, 'COUNT', SCAN_COUNT);
       cursor = next;
-      if (batch.length) {
-        await redis.unlink(...batch); // batch keys are already fully-prefixed
-        deleted += batch.length;
+      const stale = batch.filter((k) => k !== GENERATION);
+      if (stale.length) {
+        await redis.unlink(...stale); // batch keys are already fully-prefixed
+        deleted += stale.length;
       }
     } while (cursor !== '0');
+    await redis.incr(GENERATION);
     onOk();
   } catch (err) {
     onError('delByPrefix', err);
@@ -242,6 +272,7 @@ for i = 1, #members do
   deleted = deleted + redis.call('UNLINK', ARGV[1] .. members[i])
 end
 redis.call('UNLINK', KEYS[1])
+redis.call('INCR', KEYS[2])
 return deleted
 `;
 
@@ -252,7 +283,7 @@ return deleted
 export async function purgeTag(tag: string): Promise<number> {
   if (!ENABLED) return 0;
   try {
-    const deleted = await redis.eval(PURGE_TAG_SCRIPT, 1, full(tagSetKey(tag)), ROOT);
+    const deleted = await redis.eval(PURGE_TAG_SCRIPT, 2, full(tagSetKey(tag)), GENERATION, ROOT);
     onOk();
     return Number(deleted) || 0;
   } catch (err) {
