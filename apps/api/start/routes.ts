@@ -16,6 +16,7 @@ const ImportController = () => import('../app/controllers/import_controller.js')
 const ScenariosController = () => import('../app/controllers/scenarios_controller.js');
 const RulesController = () => import('../app/controllers/rules_controller.js');
 const CompaniesController = () => import('../app/controllers/companies_controller.js');
+const CompanyInvitesController = () => import('../app/controllers/company_invites_controller.js');
 const ProfilesController = () => import('../app/controllers/profiles_controller.js');
 const TeamsController = () => import('../app/controllers/teams_controller.js');
 const TeamMembershipsController = () => import('../app/controllers/team_memberships_controller.js');
@@ -290,7 +291,13 @@ router
 
     // Profiles nested under a company
     router.get('/:companyId/profiles', [ProfilesController, 'index']);
-    router.post('/:companyId/profiles', [ProfilesController, 'store']);
+
+    // Invites to a company. Each new one sends an email.
+    router.get('/:companyId/invites', [CompanyInvitesController, 'index']);
+    router
+      .post('/:companyId/invites', [CompanyInvitesController, 'store'])
+      .use(middleware.throttle({ max: 30, windowMs: 10 * 60_000 }));
+    router.delete('/:companyId/invites/:inviteId', [CompanyInvitesController, 'destroy']);
 
     // Teams nested under a company
     router.get('/:companyId/teams', [TeamsController, 'index']);

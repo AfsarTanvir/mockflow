@@ -2,7 +2,7 @@
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, Mail, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { Loader2, UserMinus, UserPlus } from 'lucide-react';
 import {
   useTeam,
   useInviteMember,
@@ -13,7 +13,7 @@ import {
 import { inviteMemberSchema, type InviteMemberInput } from '@/schema/teams';
 import { useConfirm } from '@/providers/ConfirmProvider';
 import type { TeamRole } from '@/types';
-import { formatRelative } from '@/lib/format';
+import { OpenInvites } from '@/components/dashboard/open-invites';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { Section } from '@/components/layout/page';
 import { PersonAvatar } from '@/components/layout/person-avatar';
@@ -21,7 +21,6 @@ import { RoleBadge } from '@/components/layout/role-badge';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { CopyButton } from '@/components/ui/copy-button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
@@ -59,10 +58,6 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
 
   function handleInvite(data: InviteMemberInput) {
     invite(data, { onSuccess: () => reset() });
-  }
-
-  function getInviteUrl(token: string) {
-    return `${window.location.origin}/invite/${token}`;
   }
 
   if (!team) {
@@ -195,50 +190,18 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
         </Card>
       </Section>
 
-      {team.invites.length > 0 && (
-        <Section title={`Pending invites (${team.invites.length})`}>
-          <Card className="divide-y">
-            {team.invites.map((invite) => (
-              <div key={invite.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <span className="border-input text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed">
-                  <Mail className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1 basis-40">
-                  <p className="text-foreground truncate text-sm">{invite.email}</p>
-                  <p className="text-muted-foreground text-xs">
-                    Invited {formatRelative(invite.createdAt)}
-                  </p>
-                </div>
-                <RoleBadge role={invite.role} />
-                <CopyButton text={getInviteUrl(invite.token)} label="Copy invite link" />
-                {canManage && (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Revoke the invite for ${invite.email}`}
-                    title="Revoke invite"
-                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                    onClick={async () => {
-                      const ok = await confirm({
-                        title: 'Revoke invite?',
-                        description: `The invite for ${invite.email} will be cancelled.`,
-                        confirmText: 'Revoke',
-                        destructive: true,
-                      });
-                      if (!ok) return;
-                      role.reset();
-                      remove.reset();
-                      revoke.mutate(invite.id);
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                )}
-              </div>
-            ))}
-          </Card>
-        </Section>
-      )}
+      <OpenInvites
+        invites={team.invites}
+        onRevoke={
+          canManage
+            ? (id) => {
+                role.reset();
+                remove.reset();
+                revoke.mutate(id);
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

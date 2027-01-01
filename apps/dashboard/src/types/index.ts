@@ -262,8 +262,19 @@ export type ProjectInvite = {
   id: string;
   email: string;
   role: Exclude<TeamRole, 'owner'>;
+  /** Null for those who can't send invites. */
+  token: string | null;
+  createdAt: string;
+  expiresAt: string;
+};
+
+export type CompanyInvite = {
+  id: string;
+  email: string;
+  role: Exclude<ProfileRole, 'owner'>;
   token: string;
   createdAt: string;
+  expiresAt: string;
 };
 
 export type TeamResponse = {
@@ -284,17 +295,14 @@ export type Membership = {
   };
 };
 
-export type PendingInvite = {
-  token: string;
-  email: string;
-  role: Exclude<TeamRole, 'owner'>;
-  createdAt: string;
-  project: {
-    id: string;
-    name: string;
-    slug: string;
-  };
-};
+type InviteTarget = { id: string; name: string; slug: string };
+
+/** An invite as the invited person sees it: to a project or to a company. */
+export type InviteInfo = { email: string; role: Exclude<TeamRole, 'owner'> } & (
+  { kind: 'project'; project: InviteTarget } | { kind: 'company'; company: InviteTarget }
+);
+
+export type PendingInvite = InviteInfo & { token: string; createdAt: string };
 
 /** `format: 2` snapshots also carry delayMaxMs + scenarios (older ones don't). */
 export type VersionSnapshot = {

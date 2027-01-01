@@ -6,17 +6,26 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useCreateCompany } from '@/query/companies';
 import { setActiveCompanyClient } from '@/lib/active-company';
 import { createCompanySchema, type CreateCompanyInput } from '@/schema/companies';
-import { Building2 } from 'lucide-react';
+import { Building2, MailOpen } from 'lucide-react';
+import { useResendVerification } from '@/query/auth';
+import { useAcceptInvite, usePendingInvites } from '@/query/teams';
+import { inviteTarget, joinedPath } from '@/lib/invite-target';
+import { EntityIcon } from '@/components/layout/entity-icon';
+import type { User } from '@/types';
 import { AuthFrame } from '@/components/auth/auth-frame';
-import { AuthHeading } from '@/components/auth/auth-heading';
+import { AuthHeading, authLinkClass } from '@/components/auth/auth-heading';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
-export default function OnboardingClient({ email }: { email: string }) {
+export default function OnboardingClient({ user }: { user: User }) {
   const router = useRouter();
+
+  const { data: invites = [] } = usePendingInvites();
+  const accept = useAcceptInvite();
+  const verification = useResendVerification();
 
   const { mutate: createCompany, isPending, error } = useCreateCompany();
 
@@ -39,8 +48,53 @@ export default function OnboardingClient({ email }: { email: string }) {
     });
   }
 
+  function handleAccept(token: string) {
+    accept.mutate(token, {
+      onSuccess: (joined) => {
+        if (joined.companySlug) setActiveCompanyClient(joined.companySlug);
+        router.push(joinedPath(joined));
+        router.refresh();
+      },
+    });
+  }
+
   return (
     <AuthFrame>
+      {invites.length > 0 && (
+        <section className="mb-8 border-b pb-8">
+          <AuthHeading icon={MailOpen} title="You're invited">
+            Join what is already here, or set up your own company below.
+          </AuthHeading>
+          {accept.error && (
+            <Alert variant="destructive" className="mb-4">
+              {accept.error.message}
+            </Alert>
+          )}
+          <ul className="space-y-3">
+            {invites.map((invite) => {
+              const { name } = inviteTarget(invite);
+              return (
+                <li key={invite.token} className="flex items-center gap-3">
+                  <EntityIcon name={name} className="size-9" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-foreground truncate text-sm font-medium">{name}</p>
+                    <p className="text-muted-foreground text-xs capitalize">{invite.kind}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    disabled={accept.isPending}
+                    aria-label={`Join ${name}`}
+                    onClick={() => handleAccept(invite.token)}
+                  >
+                    {accept.isPending && accept.variables === invite.token ? 'Joining…' : 'Join'}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       <AuthHeading icon={Building2} title="Set up your company">
         Your projects and teams live in it. You&apos;ll be its owner, and you can change all of this
         later.
@@ -73,9 +127,29 @@ export default function OnboardingClient({ email }: { email: string }) {
       </form>
 
       <p className="text-muted-foreground mt-8 border-t pt-5 text-sm">
-        Joining a company that is already here? Ask its owner or an admin to add{' '}
-        <span className="text-foreground font-medium break-all">{email}</span>, then refresh this
-        page.
+        Joining a company that is already here? Ask its owner or an admin to invite{' '}
+        <span className="text-foreground font-medium break-all">{user.email}</span>
+        {user.emailVerified ? (
+          ', then refresh this page.'
+        ) : verification.isSuccess ? (
+          '. We sent you a link: open it, then refresh this page to see your invites.'
+        ) : (
+          <>
+            , and{' '}
+            <button
+              type="button"
+              className={authLinkClass}
+              disabled={verification.isPending}
+              onClick={() => verification.mutate()}
+            >
+              verify that address
+            </button>{' '}
+            to see the invite here.
+          </>
+        )}
+        {verification.error && (
+          <span className="text-destructive mt-2 block">{verification.error.message}</span>
+        )}
       </p>
     </AuthFrame>
   );

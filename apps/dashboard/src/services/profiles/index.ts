@@ -1,5 +1,5 @@
 import httpClient from '@/http-client';
-import type { Profile, ProfilePublicCard, ProfileRole } from '@/types';
+import type { CompanyInvite, Profile, ProfilePublicCard, ProfileRole } from '@/types';
 
 export interface UpdateProfileBody {
   displayName?: string;
@@ -22,18 +22,30 @@ export async function getProfilesInCompany(companyId: string): Promise<Profile[]
   return data;
 }
 
-export interface AddCompanyMemberBody {
+export interface InviteToCompanyBody {
   email: string;
   role?: Exclude<ProfileRole, 'owner'>;
 }
 
-/** Owner/admin manually adds an existing MockFlow user (by email) to the company. */
-export async function addCompanyMember(
-  companyId: string,
-  body: AddCompanyMemberBody
-): Promise<Profile> {
-  const { data } = await httpClient.post<Profile>(`/api/companies/${companyId}/profiles`, body);
+/** Open invites to a company. Owner/admin only. */
+export async function getCompanyInvites(companyId: string): Promise<CompanyInvite[]> {
+  const { data } = await httpClient.get<CompanyInvite[]>(`/api/companies/${companyId}/invites`);
   return data;
+}
+
+export async function inviteToCompany(
+  companyId: string,
+  body: InviteToCompanyBody
+): Promise<CompanyInvite> {
+  const { data } = await httpClient.post<CompanyInvite>(
+    `/api/companies/${companyId}/invites`,
+    body
+  );
+  return data;
+}
+
+export async function revokeCompanyInvite(companyId: string, inviteId: string): Promise<void> {
+  await httpClient.delete(`/api/companies/${companyId}/invites/${inviteId}`);
 }
 
 export async function getMyProfile(companyId: string): Promise<Profile> {

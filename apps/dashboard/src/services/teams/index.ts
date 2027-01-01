@@ -54,8 +54,11 @@ export async function getMyMemberships(): Promise<Membership[]> {
   return data;
 }
 
-export async function acceptInvite(token: string): Promise<{ projectId: string }> {
-  const { data } = await httpClient.post<{ projectId: string }>(`/api/invites/${token}/accept`);
+/** What they joined: a project or a company. */
+export type AcceptedInvite = { projectId?: string; companySlug?: string };
+
+export async function acceptInvite(token: string): Promise<AcceptedInvite> {
+  const { data } = await httpClient.post<AcceptedInvite>(`/api/invites/${token}/accept`);
   return data;
 }
 

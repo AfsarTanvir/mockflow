@@ -26,6 +26,9 @@ export default class ProjectInvite extends BaseModel {
   declare invitedBy: string | null;
 
   @column.dateTime()
+  declare expiresAt: DateTime;
+
+  @column.dateTime()
   declare acceptedAt: DateTime | null;
 
   @column.dateTime({ autoCreate: true })

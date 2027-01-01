@@ -26,7 +26,9 @@ export default class MaintenanceProvider {
       const { prune } = await import('#services/maintenance_service');
       const { requestLogs, tokens } = await prune();
       if (requestLogs + tokens > 0) {
-        logger.info(`[maintenance] deleted ${requestLogs} request logs, ${tokens} expired tokens`);
+        logger.info(
+          `[maintenance] deleted ${requestLogs} request logs, ${tokens} expired tokens and invites`
+        );
       }
     } catch (err) {
       logger.error({ err }, '[maintenance] could not delete old rows, trying again later');
