@@ -46,6 +46,7 @@ export const useCreateEndpoint = (projectId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: CreatePayload) => createEndpoint(projectId, body),
     onSuccess: (endpoint) => {
       queryClient.setQueryData<Endpoint[]>([QueryKey.ENDPOINTS, projectId], (old = []) => [
@@ -63,6 +64,7 @@ export const useUpdateEndpoint = (projectId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: ({ id, ...body }: { id: string } & UpdatePayload) => updateEndpoint(id, body),
     onSuccess: (updated) => {
       queryClient.setQueryData<Endpoint[]>([QueryKey.ENDPOINTS, projectId], (old = []) =>

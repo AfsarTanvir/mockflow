@@ -6,6 +6,7 @@ import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/theme';
 import { ConfirmProvider } from '@/providers/ConfirmProvider';
 import { HideOldSession } from '@/components/auth/hide-old-session';
 import { ImpersonationBanner } from '@/components/admin/impersonation-banner';
+import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../styles/globals.css';
 import '../styles/motion/buttons.css';
@@ -39,13 +40,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeProvider>
           <TanstackProvider>
             <TooltipProvider>
-              <ConfirmProvider>
-                {/* Renders nothing unless an impersonation session is active.
+              <Toaster>
+                <ConfirmProvider>
+                  {/* Renders nothing unless an impersonation session is active.
                     Mounted at the root so the exit affordance is available on
                     every page the impersonated session can land on (incl. onboarding). */}
-                <ImpersonationBanner />
-                {children}
-              </ConfirmProvider>
+                  <ImpersonationBanner />
+                  {children}
+                </ConfirmProvider>
+              </Toaster>
             </TooltipProvider>
           </TanstackProvider>
         </ThemeProvider>

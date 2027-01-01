@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { MethodBadge } from './method-badge';
 
@@ -104,7 +105,7 @@ export function VersionPanel({ projectId, currentUserRole }: VersionPanelProps) 
       confirmText: 'Restore',
     });
     if (ok) {
-      restoreVersion(versionId);
+      restoreVersion(versionId, { onSuccess: () => notify(`Restored “${label}”`) });
     }
   }
 

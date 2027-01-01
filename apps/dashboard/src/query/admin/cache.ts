@@ -72,6 +72,7 @@ export const useAdminPurgeCacheScope = () => {
   const qc = useQueryClient();
   const invalidate = useCacheInvalidate();
   return useMutation({
+    meta: { showsError: true },
     mutationFn: ({ scope, id }: { scope: CacheScope; id: string }) => purgeCacheScope(scope, id),
     onSuccess: () => {
       invalidate();

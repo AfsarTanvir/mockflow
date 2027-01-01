@@ -1,11 +1,18 @@
 'use client';
 
-import { isServer, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { isUnreachable } from '@/http-client/api-error';
+import { isServer, MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { isSignedOut, isUnreachable } from '@/http-client/api-error';
+import { notifyError } from '@/lib/notify';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 function makeQueryClient() {
   return new QueryClient({
+    // No action fails in silence: those whose form shows the error itself say so in `meta`.
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _result, { meta }) => {
+        if (!meta?.showsError && !isSignedOut(error)) notifyError(error.message);
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000,

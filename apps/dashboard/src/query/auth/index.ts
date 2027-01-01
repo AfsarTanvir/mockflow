@@ -30,6 +30,7 @@ export const useSignIn = (redirectTo = '/dashboard') => {
   const router = useRouter();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: signIn,
     onSuccess: (data) => {
       queryClient.setQueryData([QueryKey.AUTH_USER], data.user);
@@ -43,6 +44,7 @@ export const useSignUp = (redirectTo = '/dashboard') => {
   const router = useRouter();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: signUp,
     onSuccess: (data) => {
       queryClient.setQueryData([QueryKey.AUTH_USER], data.user);
@@ -53,24 +55,28 @@ export const useSignUp = (redirectTo = '/dashboard') => {
 
 export const useVerifyEmail = () => {
   return useMutation({
+    meta: { showsError: true },
     mutationFn: verifyEmail,
   });
 };
 
 export const useResendVerification = () => {
   return useMutation({
+    meta: { showsError: true },
     mutationFn: resendVerification,
   });
 };
 
 export const useForgotPassword = () => {
   return useMutation({
+    meta: { showsError: true },
     mutationFn: forgotPassword,
   });
 };
 
 export const useResetPassword = () => {
   return useMutation({
+    meta: { showsError: true },
     mutationFn: ({ token, newPassword }: { token: string; newPassword: string }) =>
       resetPassword(token, newPassword),
   });

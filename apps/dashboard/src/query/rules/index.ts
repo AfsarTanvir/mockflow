@@ -16,6 +16,7 @@ export const useCreateRule = (scenarioId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: ScenarioRuleInput) => createRule(scenarioId, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.RULES, scenarioId] });

@@ -23,7 +23,8 @@ type JsonEditorProps = {
   readOnly?: boolean;
 };
 
-function isValidJson(str: string): boolean {
+/** Nothing at all counts as valid: no body. */
+export function isValidJson(str: string): boolean {
   if (!str.trim()) return true;
   try {
     JSON.parse(str);

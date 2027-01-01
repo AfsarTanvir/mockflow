@@ -70,6 +70,7 @@ export const useInviteToCompany = (companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: InviteToCompanyBody) => inviteToCompany(companyId, body),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: [QueryKey.COMPANY_INVITES, companyId] }),
@@ -80,6 +81,7 @@ export const useRevokeCompanyInvite = (companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (inviteId: string) => revokeCompanyInvite(companyId, inviteId),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: [QueryKey.COMPANY_INVITES, companyId] }),
