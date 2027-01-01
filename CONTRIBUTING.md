@@ -10,6 +10,9 @@ Start with [Run it on your computer](README.md#run-it-on-your-computer).
 - `app/controllers`: read the request, call a service, answer. No rules here.
 - `app/services`: the rules, who may do what, and the cache.
 - `database/migrations`: add a new one, never change one that is on `master`.
+  In January 2027 the first 29 were joined into six. A database from before that says
+  `relation "users" already exists`: run `npm run db:reset`, and for the tests' database,
+  in `apps/api`, `NODE_ENV=test node --import tsx/esm ace migration:fresh`.
 
 The API reference in the admin area is made from the routes and validators, so there is nothing to
 write by hand.
