@@ -53,6 +53,9 @@ function invalidateProfileCaches(
   queryClient.invalidateQueries({ queryKey: [QueryKey.PROFILES_IN_COMPANY, companyId] });
   queryClient.invalidateQueries({ queryKey: [QueryKey.MY_PROFILE, companyId] });
   queryClient.invalidateQueries({ queryKey: [QueryKey.MY_COMPANIES] });
+  // Teams show their people's name, company role and status, and how many there are.
+  queryClient.invalidateQueries({ queryKey: [QueryKey.WORKSPACE_TEAM_MEMBERS] });
+  queryClient.invalidateQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY, companyId] });
   if (profileId) queryClient.invalidateQueries({ queryKey: [QueryKey.PROFILE, profileId] });
 }
 
@@ -134,12 +137,13 @@ export const useReactivateProfile = (companyId: string) => {
   });
 };
 
-export const useLeaveProfile = (companyId: string) => {
+export const useLeaveProfile = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: string) => leaveProfile(id),
-    onSuccess: (_, id) => invalidateProfileCaches(queryClient, companyId, id),
+    // Asked for again by the next page: this one is about a company they can't read any more.
+    onSuccess: () => queryClient.invalidateQueries({ refetchType: 'none' }),
   });
 };
 

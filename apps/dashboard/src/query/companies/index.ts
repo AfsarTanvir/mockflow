@@ -63,9 +63,8 @@ export const useDeleteCompany = () => {
 
   return useMutation({
     mutationFn: (id: string) => deleteCompany(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [QueryKey.MY_COMPANIES] });
-    },
+    // Asked for again by the next page: this one is about a company that is gone.
+    onSuccess: () => queryClient.invalidateQueries({ refetchType: 'none' }),
   });
 };
 
@@ -75,8 +74,16 @@ export const useTransferOwnership = (id: string) => {
   return useMutation({
     mutationFn: (body: TransferOwnershipInput) => transferOwnership(id, body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [QueryKey.MY_COMPANIES] });
-      queryClient.invalidateQueries({ queryKey: [QueryKey.COMPANY] });
+      for (const key of [
+        QueryKey.MY_COMPANIES,
+        QueryKey.COMPANY,
+        QueryKey.PROFILES_IN_COMPANY,
+        QueryKey.MY_PROFILE,
+        QueryKey.PROFILE,
+        QueryKey.WORKSPACE_TEAM_MEMBERS,
+      ]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
     },
   });
 };

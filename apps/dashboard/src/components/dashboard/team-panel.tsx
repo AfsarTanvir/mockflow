@@ -23,13 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-
-const ROLE_RANK: Record<TeamRole, number> = {
-  viewer: 0,
-  member: 1,
-  admin: 2,
-  owner: 3,
-};
+import { ROLE_RANK } from '@/constants/roles';
 
 type TeamPanelProps = {
   projectId: string;

@@ -10,6 +10,7 @@ import {
 } from '@/query/profiles';
 import { OpenInvites } from '@/components/dashboard/open-invites';
 import { MemberGrid } from '@/components/dashboard/member-grid';
+import { MemberManager } from '@/components/dashboard/member-manager';
 import { CompanyPage } from '@/components/dashboard/company-page';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { Select } from '@/components/ui/select';
@@ -18,9 +19,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
+import { rolesBelow, type AssignableRole } from '@/constants/roles';
 import type { ProfileRole } from '@/types';
-
-type AssignableRole = Exclude<ProfileRole, 'owner'>;
 
 /** Owner/admin form: invite someone to the company by email. */
 function InviteCard({ companyId, actorRole }: { companyId: string; actorRole: ProfileRole }) {
@@ -28,10 +28,6 @@ function InviteCard({ companyId, actorRole }: { companyId: string; actorRole: Pr
   const [role, setRole] = useState<AssignableRole>('member');
   const [invited, setInvited] = useState<string | null>(null);
   const { mutate: invite, isPending, error, reset } = useInviteToCompany(companyId);
-
-  // Same rule as the API: you can only grant roles below your own.
-  const roleOptions: AssignableRole[] =
-    actorRole === 'owner' ? ['member', 'viewer', 'admin'] : ['member', 'viewer'];
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -80,7 +76,7 @@ function InviteCard({ companyId, actorRole }: { companyId: string; actorRole: Pr
                 onChange={(e) => setRole(e.target.value as AssignableRole)}
                 className="w-full sm:w-32"
               >
-                {roleOptions.map((r) => (
+                {rolesBelow(actorRole).map((r) => (
                   <option key={r} value={r}>
                     {r[0].toUpperCase() + r.slice(1)}
                   </option>
@@ -111,8 +107,8 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
   const membership = memberships.find((m) => m.company.slug === slug);
   const companyId = membership?.company.id ?? '';
   const actorRole = membership?.profile.role;
-  const canInvite = actorRole === 'owner' || actorRole === 'admin';
-  const { data: invites = [] } = useCompanyInvites(companyId, canInvite);
+  const canManage = actorRole === 'owner' || actorRole === 'admin';
+  const { data: invites = [] } = useCompanyInvites(companyId, canManage);
   const revoke = useRevokeCompanyInvite(companyId);
   const { data: profiles = [], isLoading, error } = useProfilesInCompany(companyId);
 
@@ -122,15 +118,20 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
 
   return (
     <CompanyPage slug={slug}>
-      {canInvite && companyId && actorRole && (
+      {canManage && companyId && actorRole && (
         <InviteCard companyId={companyId} actorRole={actorRole} />
       )}
       {revoke.error && <Alert variant="destructive">{revoke.error.message}</Alert>}
-      {canInvite && <OpenInvites invites={invites} onRevoke={(id) => revoke.mutate(id)} />}
-      {isLoading || !companyId ? (
-        <ListSkeleton rows={6} className="gap-3 sm:grid-cols-2 lg:grid-cols-3" />
+      {canManage && <OpenInvites invites={invites} onRevoke={(id) => revoke.mutate(id)} />}
+      {isLoading || !membership ? (
+        <ListSkeleton
+          rows={6}
+          className={canManage ? undefined : 'gap-3 sm:grid-cols-2 lg:grid-cols-3'}
+        />
       ) : error && profiles.length === 0 ? (
         <Alert variant="destructive">{error.message}</Alert>
+      ) : canManage ? (
+        <MemberManager slug={slug} members={members} me={membership.profile} />
       ) : (
         <MemberGrid
           slug={slug}
