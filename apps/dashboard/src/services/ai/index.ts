@@ -1,4 +1,4 @@
-import httpClient, { getTokenFromCookie } from '@/http-client';
+import httpClient from '@/http-client';
 import type {
   AiChat,
   AiConnection,
@@ -71,12 +71,9 @@ export async function streamAi(
   onEvent: (event: AiEvent) => void,
   signal: AbortSignal
 ): Promise<void> {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/conversations${path}`, {
+  const res = await fetch(`/api/ai/conversations${path}`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${getTokenFromCookie() ?? ''}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal,
   });

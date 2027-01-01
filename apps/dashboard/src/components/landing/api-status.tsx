@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { API_URL } from '@/lib/api-url';
 import { cn } from '@/lib/utils';
 
 type Status = 'checking' | 'up' | 'down';
@@ -12,7 +13,7 @@ export function ApiStatus() {
   useEffect(() => {
     let alive = true;
     const check = () =>
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/health`, {
+      fetch(`${API_URL}/health`, {
         cache: 'no-store',
         signal: AbortSignal.timeout(5000),
       })

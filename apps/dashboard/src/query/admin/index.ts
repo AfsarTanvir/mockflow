@@ -12,12 +12,12 @@ import {
   getStats,
   getTeams,
   getUsers,
-  impersonate,
   reactivateProfile,
   suspendProfile,
   transferOwnership,
   updateCompany,
 } from '@/services/admin';
+import { startImpersonation } from '@/lib/impersonation';
 import { QueryKey } from '@/types/query-key.enum';
 import type { UpdateCompanyInput } from '@/schema/companies';
 import type {
@@ -154,5 +154,4 @@ export const useAdminChangeProfileRole = () => {
   });
 };
 
-export const useAdminImpersonate = () =>
-  useMutation({ mutationFn: (userId: string) => impersonate(userId) });
+export const useAdminImpersonate = () => useMutation({ mutationFn: startImpersonation });

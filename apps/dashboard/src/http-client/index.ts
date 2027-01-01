@@ -1,24 +1,19 @@
 import axios from 'axios';
+import { API_URL } from '@/lib/api-url';
 
-export function getTokenFromCookie(): string | null {
-  if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(/(?:^|;\s*)token=([^;]+)/);
-  return match ? match[1] : null;
-}
-
+/**
+ * Calls the API. The browser goes through our own `/api/*` (`app/api/[...path]`), which
+ * adds the visitor's token; the server calls the API directly with the token from the cookie.
+ */
 const httpClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  baseURL: typeof window === 'undefined' ? API_URL : '',
   headers: { 'Content-Type': 'application/json' },
 });
 
 httpClient.interceptors.request.use(async (config) => {
-  if (typeof window !== 'undefined') {
-    const token = getTokenFromCookie();
-    if (token) config.headers['Authorization'] = `Bearer ${token}`;
-  } else {
+  if (typeof window === 'undefined') {
     const { cookies } = await import('next/headers');
-    const cookieStore = await cookies();
-    const token = cookieStore.get('token')?.value;
+    const token = (await cookies()).get('token')?.value;
     if (token) config.headers['Authorization'] = `Bearer ${token}`;
   }
   return config;

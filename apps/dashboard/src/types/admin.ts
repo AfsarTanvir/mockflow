@@ -147,12 +147,6 @@ export interface PlatformStats {
   recentUsers: { id: string; name: string; email: string; createdAt: string }[];
 }
 
-export interface ImpersonationResult {
-  token: string;
-  user: AdminUser;
-  expiresAt: string | null;
-}
-
 /* ------------------------------------------------------------------ */
 /* Redis cache console                                                 */
 /* ------------------------------------------------------------------ */
