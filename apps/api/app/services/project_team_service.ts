@@ -68,7 +68,8 @@ export async function invite(
   const { project } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
   assertNotTeamOwned(project);
 
-  const existingUser = await UserQueries.findByEmail(input.email);
+  const email = input.email.toLowerCase();
+  const existingUser = await UserQueries.findByEmailInsensitive(email);
   if (existingUser) {
     const alreadyMember = await TeamMemberQueries.findForProjectUser(project.id, existingUser.id);
     if (alreadyMember) {
@@ -79,7 +80,7 @@ export async function invite(
     }
   }
 
-  const pending = await ProjectInviteQueries.findPendingByEmail(project.id, input.email);
+  const pending = await ProjectInviteQueries.findPendingByEmail(project.id, email);
   if (pending) {
     throw new Exception('An invite is already pending for this email', {
       status: 409,
@@ -89,7 +90,7 @@ export async function invite(
 
   const invite = await ProjectInvite.create({
     projectId: project.id,
-    email: input.email,
+    email,
     role: input.role,
     token: crypto.randomUUID(),
     invitedBy: userId,
@@ -97,7 +98,7 @@ export async function invite(
 
   // Fire-and-forget — don't fail the request if email delivery fails.
   sendInviteEmail({
-    toEmail: input.email,
+    toEmail: email,
     inviterName,
     projectName: project.name,
     role: input.role,

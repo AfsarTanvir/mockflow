@@ -5,7 +5,7 @@ import * as InviteService from '#services/invite_service';
 export default class InviteController {
   /** GET /api/invites/pending (auth) — invites awaiting the current user. */
   async pending({ auth, response }: HttpContext) {
-    const invites = await InviteService.listPendingForEmail(auth.user!.email);
+    const invites = await InviteService.listPendingForUser(auth.user!);
     return response.ok(invites);
   }
 
@@ -22,7 +22,7 @@ export default class InviteController {
   /** POST /api/invites/:token/accept (auth) */
   async accept({ auth, params, response }: HttpContext) {
     try {
-      const result = await InviteService.accept(params.token, auth.user!.id, auth.user!.email);
+      const result = await InviteService.accept(params.token, auth.user!);
       return response.ok({ message: 'Invite accepted', projectId: result.projectId });
     } catch (error) {
       return respondError(error, response);

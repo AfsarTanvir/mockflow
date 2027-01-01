@@ -3,11 +3,16 @@ import db from '@adonisjs/lucid/services/db';
 import { Exception } from '@adonisjs/core/exceptions';
 import TeamMember from '#models/team_member';
 import * as ProjectInviteQueries from '#queries/project_invite_queries';
+import type User from '#models/user';
 import * as TeamMemberQueries from '#queries/team_member_queries';
 
-/** Pending invites sent to an email, shaped for the frontend. */
-export async function listPendingForEmail(email: string) {
-  const invites = await ProjectInviteQueries.listPendingForEmail(email);
+/**
+ * Pending invites for the signed-in user, shaped for the frontend. None until their email is
+ * verified: anyone can register an address, so only a verified one proves the invite is theirs.
+ */
+export async function listPendingForUser(user: User) {
+  if (!user.emailVerified) return [];
+  const invites = await ProjectInviteQueries.listPendingForEmail(user.email);
   return invites.map((i) => ({
     token: i.token,
     email: i.email,
@@ -34,10 +39,10 @@ export async function getByToken(token: string) {
 }
 
 /**
- * Accept an invite: the authenticated user's email must match the invite.
+ * Accept an invite: the authenticated user's email must match the invite and be verified.
  * Creates the membership and marks the invite accepted, atomically.
  */
-export async function accept(token: string, userId: string, userEmail: string) {
+export async function accept(token: string, user: User) {
   const invite = await ProjectInviteQueries.findPendingByToken(token);
   if (!invite) {
     throw new Exception('Invite not found or already accepted', {
@@ -46,14 +51,20 @@ export async function accept(token: string, userId: string, userEmail: string) {
     });
   }
 
-  if (userEmail !== invite.email) {
+  if (user.email.toLowerCase() !== invite.email.toLowerCase()) {
     throw new Exception('This invite was sent to a different email address', {
       status: 403,
       code: 'E_EMAIL_MISMATCH',
     });
   }
+  if (!user.emailVerified) {
+    throw new Exception('Verify your email address first, then accept the invite', {
+      status: 403,
+      code: 'E_EMAIL_NOT_VERIFIED',
+    });
+  }
 
-  const alreadyMember = await TeamMemberQueries.findForProjectUser(invite.projectId, userId);
+  const alreadyMember = await TeamMemberQueries.findForProjectUser(invite.projectId, user.id);
   if (alreadyMember) {
     throw new Exception('You are already a member of this project', {
       status: 409,
@@ -65,7 +76,7 @@ export async function accept(token: string, userId: string, userEmail: string) {
     await TeamMember.create(
       {
         projectId: invite.projectId,
-        userId,
+        userId: user.id,
         role: invite.role,
         invitedAt: invite.createdAt,
       },

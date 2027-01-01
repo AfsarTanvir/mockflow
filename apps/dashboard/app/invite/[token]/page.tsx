@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { CloudOff, Unlink } from 'lucide-react';
 import { AuthFrame } from '@/components/auth/auth-frame';
 import { AuthHeading, authLinkClass } from '@/components/auth/auth-heading';
+import type { User } from '@/types';
 import AcceptInviteClient from './client';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333';
@@ -26,7 +27,7 @@ async function getInviteInfo(token: string): Promise<InviteInfo | 'gone' | 'fail
   }
 }
 
-async function getSessionUser(): Promise<{ id: string; email: string; name: string } | null> {
+async function getSessionUser(): Promise<User | null> {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get('token')?.value;

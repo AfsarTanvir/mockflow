@@ -135,7 +135,7 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
               )}
             </span>
           }
-          description="Verifying is optional. You can use MockFlow either way."
+          description="Needed to accept project invites. Everything else works without it."
         >
           {user?.emailVerified ? (
             <p className="text-muted-foreground text-xs">
@@ -146,8 +146,7 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
             <div className="space-y-4">
               <p className="text-muted-foreground text-xs">
                 Verify your email to confirm{' '}
-                <span className="text-foreground font-medium">{user?.email}</span>. Verification is
-                optional — you can keep using MockFlow either way.
+                <span className="text-foreground font-medium">{user?.email}</span>.
               </p>
               <div className="flex items-center justify-end gap-3">
                 {verifySent && (
