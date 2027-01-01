@@ -104,6 +104,8 @@ export async function changeProfileRole(
 }
 
 /* ---- impersonation ---- */
+export const IMPERSONATION_TOKEN_PREFIX = 'impersonation:by:';
+
 export async function impersonate(targetUserId: string, actingUser: User) {
   const target = await AdminQueries.findUser(targetUserId);
   if (!target) {
@@ -114,7 +116,7 @@ export async function impersonate(targetUserId: string, actingUser: User) {
   }
 
   const token = await User.accessTokens.create(target, ['*'], {
-    name: `impersonation:by:${actingUser.id}`,
+    name: `${IMPERSONATION_TOKEN_PREFIX}${actingUser.id}`,
     expiresIn: '1 hour',
   });
 

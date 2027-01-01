@@ -22,6 +22,7 @@ const TeamMembershipsController = () => import('../app/controllers/team_membersh
 const AdminController = () => import('../app/controllers/admin_controller.js');
 const AdminCacheController = () => import('../app/controllers/admin_cache_controller.js');
 const UploadsController = () => import('../app/controllers/uploads_controller.js');
+const AiController = () => import('../app/controllers/ai_controller.js');
 const ScheduledCallsController = () => import('../app/controllers/scheduled_calls_controller.js');
 
 /*
@@ -200,6 +201,39 @@ router
       .where('id', router.matchers.uuid());
   })
   .use(middleware.auth());
+
+/*
+|--------------------------------------------------------------------------
+| AI assistant (Protected) — the user's own provider keys and chats
+|--------------------------------------------------------------------------
+*/
+router
+  .group(() => {
+    router.get('/connections', [AiController, 'connections']);
+    router
+      .post('/connections', [AiController, 'saveConnection'])
+      .use(middleware.throttle({ max: 10, windowMs: 60_000 }));
+    router.patch('/connections/:id', [AiController, 'updateConnection']);
+    router.delete('/connections/:id', [AiController, 'deleteConnection']);
+    router.get('/connections/:id/models', [AiController, 'models']);
+
+    router.get('/conversations', [AiController, 'conversations']);
+    router.get('/conversations/:id', [AiController, 'showConversation']);
+    router.patch('/conversations/:id', [AiController, 'updateConversation']);
+    router.delete('/conversations/:id', [AiController, 'deleteConversation']);
+
+    // These answer with a stream of server-sent events.
+    router
+      .group(() => {
+        router.post('/conversations', [AiController, 'startConversation']);
+        router.post('/conversations/:id/messages', [AiController, 'sendMessage']);
+        router.post('/conversations/:id/approvals', [AiController, 'approve']);
+      })
+      .use(middleware.throttle({ max: 30, windowMs: 60_000 }));
+  })
+  .prefix('/api/ai')
+  .where('id', router.matchers.uuid())
+  .use([middleware.auth(), middleware.noImpersonation()]);
 
 /*
 |--------------------------------------------------------------------------
