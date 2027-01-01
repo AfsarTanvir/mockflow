@@ -23,8 +23,9 @@ export function Reveal({
     el.dataset.reveal = 'hidden';
     el.style.transitionDelay = `${delay}ms`;
     const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
+      (entries) => {
+        // A busy browser hands over several at once, the newest last.
+        if (!entries.some((entry) => entry.isIntersecting)) return;
         el.dataset.reveal = 'shown';
         io.disconnect();
       },
