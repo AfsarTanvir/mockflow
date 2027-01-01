@@ -39,6 +39,7 @@ function List() {
             <Toast.Title className="font-medium" />
             <Toast.Description className="text-muted-foreground" />
           </div>
+          <Toast.Action render={<Button variant="outline" size="xs" />} />
           <Toast.Close
             render={<Button variant="ghost" size="icon-xs" aria-label="Close message" />}
           >

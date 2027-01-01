@@ -7,13 +7,15 @@ import {
   activateScenario,
   deactivateAllScenarios,
 } from '@/services/scenarios';
+import { deleteWithUndo, useWithoutDeleted } from '@/lib/pending-deletes';
 import { QueryKey } from '@/types/query-key.enum';
-import type { ScenarioInput } from '@/types';
+import type { Scenario, ScenarioInput } from '@/types';
 
 export const useScenarios = (endpointId: string) => {
   return useQuery({
     queryKey: [QueryKey.SCENARIOS, endpointId],
     queryFn: () => getScenarios(endpointId),
+    select: useWithoutDeleted<Scenario>(),
     enabled: !!endpointId,
     staleTime: 30 * 1000,
   });
@@ -46,16 +48,28 @@ export const useUpdateScenario = (id: string, endpointId: string) => {
   });
 };
 
+/** Can be undone for a few seconds, see `deleteWithUndo`. */
 export const useDeleteScenario = (endpointId: string) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: (id: string) => deleteScenario(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      queryClient.setQueryData<Scenario[]>([QueryKey.SCENARIOS, endpointId], (old = []) =>
+        old.filter((s) => s.id !== id)
+      );
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS, endpointId] });
       queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINT_STATUS] });
     },
   });
+
+  return ({ id, name }: Scenario) =>
+    deleteWithUndo({
+      id,
+      path: `/api/scenarios/${id}`,
+      message: `Deleted the scenario ${name}`,
+      send: () => mutateAsync(id),
+    });
 };
 
 export const useActivateScenario = (endpointId: string) => {

@@ -56,7 +56,7 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
     isPending: creating,
     error: createError,
   } = useCreateScenario(endpointId);
-  const { mutate: deleteScenario } = useDeleteScenario(endpointId);
+  const deleteScenario = useDeleteScenario(endpointId);
   const { mutate: activateScenario, isPending: activating } = useActivateScenario(endpointId);
   const { mutate: deactivateAll, isPending: deactivating } = useDeactivateAllScenarios(endpointId);
   const confirm = useConfirm();
@@ -171,11 +171,11 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
                       onClick={async () => {
                         const ok = await confirm({
                           title: 'Delete scenario?',
-                          description: `"${s.name}" will be permanently removed.`,
+                          description: `"${s.name}" goes, with its rules.`,
                           confirmText: 'Delete',
                           destructive: true,
                         });
-                        if (ok) deleteScenario(s.id);
+                        if (ok) deleteScenario(s);
                       }}
                       className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     >
