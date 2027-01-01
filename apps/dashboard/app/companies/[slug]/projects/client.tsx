@@ -8,8 +8,8 @@ import { CompanyPage } from '@/components/dashboard/company-page';
 import { ProjectCard } from '@/components/dashboard/project-card';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { Alert } from '@/components/ui/alert';
+import { FilterChips } from '@/components/ui/filter-chips';
 import { EmptyState } from '@/components/ui/empty-state';
-import { cn } from '@/lib/utils';
 
 export default function CompanyProjectsClient({ slug }: { slug: string }) {
   const { data: memberships = [] } = useMyCompanies();
@@ -51,24 +51,15 @@ export default function CompanyProjectsClient({ slug }: { slug: string }) {
       ) : (
         <>
           {teams.length > 1 && (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by team">
-              {[{ id: 'all', name: 'All teams' }, ...teams].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={teamFilter === t.id}
-                  onClick={() => setTeamFilter(t.id)}
-                  className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                    teamFilter === t.id
-                      ? 'border-primary/40 bg-primary/10 text-foreground'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  )}
-                >
-                  {t.name}
-                </button>
-              ))}
-            </div>
+            <FilterChips
+              label="Filter by team"
+              options={[
+                { value: 'all', label: 'All teams' },
+                ...teams.map((t) => ({ value: t.id, label: t.name })),
+              ]}
+              value={teamFilter}
+              onChange={setTeamFilter}
+            />
           )}
           <div
             key={teamFilter}

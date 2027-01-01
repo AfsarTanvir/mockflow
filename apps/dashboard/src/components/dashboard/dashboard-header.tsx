@@ -14,19 +14,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { PersonAvatar } from '@/components/layout/person-avatar';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-
-function getInitials(name: string) {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
 
 export function DashboardHeader({ user }: { user: UserType }) {
   const router = useRouter();
@@ -52,22 +43,12 @@ export function DashboardHeader({ user }: { user: UserType }) {
               />
             }
           >
-            <Avatar className="size-8">
-              <AvatarImage src={user.avatarUrl ?? undefined} />
-              <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
-                {getInitials(user.name)}
-              </AvatarFallback>
-            </Avatar>
+            <PersonAvatar name={user.name} src={user.avatarUrl} className="size-8" />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-52" sideOffset={4}>
             <div className="flex items-center gap-3 px-2 py-2.5">
-              <Avatar className="h-9 w-9 shrink-0">
-                <AvatarImage src={user.avatarUrl ?? undefined} />
-                <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
-                  {getInitials(user.name)}
-                </AvatarFallback>
-              </Avatar>
+              <PersonAvatar name={user.name} src={user.avatarUrl} />
               <div className="min-w-0">
                 <p className="text-foreground truncate text-sm font-semibold">{user.name}</p>
                 <p className="text-muted-foreground truncate text-xs">{user.email}</p>

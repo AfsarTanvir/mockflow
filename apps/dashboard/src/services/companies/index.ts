@@ -16,11 +16,6 @@ export async function getMyCompanies(): Promise<MyCompanyMembership[]> {
  * depending on whether the requester has an active profile in the company.
  * Caller can distinguish by checking the presence of `currentUserRole`.
  */
-export async function getCompany(slug: string): Promise<Company | CompanyLanding> {
-  const { data } = await httpClient.get<Company | CompanyLanding>(`/api/companies/${slug}`);
-  return data;
-}
-
 export async function createCompany(body: CreateCompanyInput): Promise<{
   company: { id: string; name: string; slug: string };
   profile: { id: string; role: string };

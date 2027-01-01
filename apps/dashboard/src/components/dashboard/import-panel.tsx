@@ -23,6 +23,11 @@ const FORMATS: { value: ImportFormat; label: string }[] = [
   { value: 'postman', label: 'Postman v2.1' },
 ];
 
+const RESOLUTIONS = [
+  { value: 'skip', label: 'Skip' },
+  { value: 'overwrite', label: 'Overwrite' },
+] as const;
+
 export function ImportPanel({ projectId }: Props) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -178,28 +183,12 @@ export function ImportPanel({ projectId }: Props) {
                         <span className="flex-1 text-xs font-mono text-foreground truncate">
                           {c.path}
                         </span>
-                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                          <input
-                            type="radio"
-                            name={key}
-                            value="skip"
-                            checked={resolutions[key] === 'skip'}
-                            onChange={() => setResolutions((r) => ({ ...r, [key]: 'skip' }))}
-                            className="accent-primary"
-                          />
-                          Skip
-                        </label>
-                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                          <input
-                            type="radio"
-                            name={key}
-                            value="overwrite"
-                            checked={resolutions[key] === 'overwrite'}
-                            onChange={() => setResolutions((r) => ({ ...r, [key]: 'overwrite' }))}
-                            className="accent-primary"
-                          />
-                          Overwrite
-                        </label>
+                        <Segmented
+                          label={`${key} is already there`}
+                          options={RESOLUTIONS}
+                          value={resolutions[key]}
+                          onChange={(choice) => setResolutions((r) => ({ ...r, [key]: choice }))}
+                        />
                       </div>
                     );
                   })}

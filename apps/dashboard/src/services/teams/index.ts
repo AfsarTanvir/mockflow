@@ -8,7 +8,7 @@ import type {
 } from '@/schema/teams';
 
 /* ----------------------------------------------------------------- */
-/* Legacy per-project team (will be removed in Week 7)                */
+/* People in one project (not the same as a company's teams)            */
 /* ----------------------------------------------------------------- */
 
 export async function getTeam(projectId: string): Promise<TeamResponse> {
@@ -61,7 +61,7 @@ export async function getPendingInvites(): Promise<PendingInvite[]> {
 }
 
 /* ----------------------------------------------------------------- */
-/* Workspace teams (Week 6+)                                          */
+/* A company's teams                                                  */
 /* ----------------------------------------------------------------- */
 
 export async function getWorkspaceTeamsInCompany(companyId: string): Promise<WorkspaceTeam[]> {

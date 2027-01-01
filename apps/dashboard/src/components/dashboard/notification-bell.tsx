@@ -35,8 +35,10 @@ export function NotificationBell() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <button
-            className="relative flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors outline-hidden"
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground relative"
             aria-label="Notifications"
           />
         }

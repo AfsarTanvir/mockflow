@@ -3,25 +3,13 @@
 import { useRef, useState } from 'react';
 import { Link as LinkIcon, Trash2, Upload } from 'lucide-react';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { PersonAvatar } from '@/components/layout/person-avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
-
-function initials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2) || '?'
-  );
-}
 
 /**
  * Reusable avatar editor: shows the current image (or initials), lets the user
@@ -67,12 +55,11 @@ export function AvatarUploader({
 
   return (
     <div className={cn('flex flex-col gap-4 sm:flex-row sm:items-start', className)}>
-      <Avatar className="size-16 shrink-0">
-        <AvatarImage src={currentUrl ?? undefined} alt={name} />
-        <AvatarFallback className="bg-primary/10 text-primary text-lg font-semibold">
-          {initials(name)}
-        </AvatarFallback>
-      </Avatar>
+      <PersonAvatar
+        name={name}
+        src={currentUrl}
+        className="size-16 **:data-[slot=avatar-fallback]:text-lg"
+      />
 
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-center gap-2">

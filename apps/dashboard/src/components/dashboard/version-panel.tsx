@@ -27,13 +27,7 @@ const ROLE_RANK: Record<TeamRole, number> = {
 function SnapshotPreview({ projectId, versionId }: { projectId: string; versionId: string }) {
   const { data, isLoading } = useVersion(projectId, versionId);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 py-3 text-xs text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" /> Loading snapshot…
-      </div>
-    );
-  }
+  if (isLoading) return <ListSkeleton rows={2} className="mt-3" rowClassName="h-5 rounded-md" />;
 
   if (!data) return null;
 

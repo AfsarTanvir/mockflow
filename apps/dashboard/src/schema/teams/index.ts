@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /* ----------------------------------------------------------------- */
-/* Legacy per-project team invites (will be removed in Week 7)        */
+/* People in one project (not the same as a company's teams)            */
 /* ----------------------------------------------------------------- */
 
 export const inviteMemberSchema = z.object({
@@ -18,7 +18,7 @@ export const updateRoleSchema = z.object({
 export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;
 
 /* ----------------------------------------------------------------- */
-/* Workspace teams (Week 6+)                                          */
+/* A company's teams                                                  */
 /* ----------------------------------------------------------------- */
 
 const WORKSPACE_TEAM_VISIBILITY = ['private', 'company_member_only', 'public'] as const;

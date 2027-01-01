@@ -19,11 +19,6 @@ export async function getMyEndpoints(
   return data;
 }
 
-export async function getEndpoint(id: string): Promise<Endpoint> {
-  const { data } = await httpClient.get<Endpoint>(`/api/endpoints/${id}`);
-  return data;
-}
-
 export async function createEndpoint(
   projectId: string,
   body: CreateEndpointInput & { responseBody: Record<string, unknown> | null }

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getScenarios,
-  getScenario,
   createScenario,
   updateScenario,
   deleteScenario,
@@ -17,14 +16,6 @@ export const useScenarios = (endpointId: string) => {
     queryFn: () => getScenarios(endpointId),
     enabled: !!endpointId,
     staleTime: 30 * 1000,
-  });
-};
-
-export const useScenario = (id: string) => {
-  return useQuery({
-    queryKey: [QueryKey.SCENARIO, id],
-    queryFn: () => getScenario(id),
-    enabled: !!id,
   });
 };
 

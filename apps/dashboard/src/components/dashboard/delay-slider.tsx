@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterChips } from '@/components/ui/filter-chips';
+
 const PRESETS = [0, 200, 500, 1000, 2000, 5000];
 
 function label(ms: number) {
@@ -34,19 +36,12 @@ export function DelaySlider({ name, value, onChange }: DelaySliderProps) {
           {label(value)}
         </span>
       </div>
-      <div role="group" aria-label={`${name}: quick choices`} className="flex flex-wrap gap-1.5">
-        {PRESETS.map((ms) => (
-          <button
-            key={ms}
-            type="button"
-            aria-pressed={value === ms}
-            onClick={() => onChange(ms)}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-foreground focus-visible:ring-ring/50 rounded-full border px-2.5 py-0.5 text-xs font-medium outline-hidden transition-colors focus-visible:ring-3"
-          >
-            {label(ms)}
-          </button>
-        ))}
-      </div>
+      <FilterChips
+        label={`${name}: quick choices`}
+        options={PRESETS.map((ms) => ({ value: ms, label: label(ms) }))}
+        value={value}
+        onChange={onChange}
+      />
     </div>
   );
 }

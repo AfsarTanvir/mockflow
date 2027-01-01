@@ -214,17 +214,19 @@ export function EndpointForm({
       <div>
         <div className="mb-2 flex items-center justify-between">
           <p className="text-foreground text-sm leading-none font-medium">Response body</p>
-          <button
+          <Button
             type="button"
             aria-expanded={showExamples}
             onClick={() => setShowExamples((v) => !v)}
-            className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            variant="link"
+            size="sm"
+            className="h-auto px-0"
           >
             {showExamples ? 'Hide examples' : 'Examples & faker variables'}
             <ChevronDown
               className={cn('h-3.5 w-3.5 transition-transform', showExamples && 'rotate-180')}
             />
-          </button>
+          </Button>
         </div>
         {showExamples && (
           <div className="mb-3">
@@ -236,11 +238,12 @@ export function EndpointForm({
 
       {/* Row 4: Headers (collapsible) */}
       <div>
-        <button
+        <Button
           type="button"
           aria-expanded={showHeaders}
           onClick={() => setShowHeaders((v) => !v)}
-          className="flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-primary transition-colors"
+          variant="ghost"
+          className="-ml-3.5"
         >
           <ChevronDown
             className={cn('h-3.5 w-3.5 transition-transform', showHeaders && 'rotate-180')}
@@ -251,7 +254,7 @@ export function EndpointForm({
               {Object.keys(responseHeaders).length}
             </span>
           )}
-        </button>
+        </Button>
 
         {showHeaders && (
           <div className="mt-3">
