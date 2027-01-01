@@ -86,6 +86,6 @@ console.log(`
 ✓ Ready. Start both apps with: npm run dev
   Dashboard http://localhost:3001, API http://localhost:3333
 
-  For an account with example data: npm run db:seed --workspace @mockflow/api
+  For example data: npm run db:reset (deletes what is in the database)
   Then sign in as dev@mockflow.test with the password password123
 `);
