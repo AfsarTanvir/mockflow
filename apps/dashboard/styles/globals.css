@@ -247,6 +247,10 @@
     --chart-1: oklch(0.511 0.262 276.966);
     --chart-2: oklch(0.577 0.245 27.325);
     --radius: 0.7rem;
+    /* The logo looks the same in both themes, and like the tab icon (app/icon.svg). */
+    --logo-from: oklch(0.511 0.262 276.966);
+    --logo-to: oklch(0.546 0.215 262.881);
+    --logo-ink: oklch(1 0 0);
     /* How cards sit on the page: a thin edge and a soft, slightly purple fall. */
     --card-shadow:
       0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent),
@@ -355,15 +359,19 @@ html {
   }
 }
 
-/* Brief colour fade while the theme switches (ThemeProvider adds the class
-   for 300 ms; never on first load or with reduced motion). */
-.theme-transition,
-.theme-transition *,
-.theme-transition *::before,
-.theme-transition *::after {
-  transition:
-    background-color 0.3s ease,
-    border-color 0.3s ease,
-    color 0.3s ease,
-    fill 0.3s ease !important;
+/* Changing the theme: the browser fades one picture of the page into the other (ThemeProvider).
+   Single elements must not fade by themselves meanwhile, or text and boxes drift apart. */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: ease-in-out;
 }

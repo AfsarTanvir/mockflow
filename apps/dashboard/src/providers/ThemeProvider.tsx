@@ -8,6 +8,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { COLOR_SCHEME, DEFAULT_THEME as DEFAULT, THEME_STORAGE_KEY } from '@/lib/theme';
 
 export type Theme = 'light' | 'dark' | 'system';
@@ -30,19 +31,30 @@ function resolve(theme: Theme): ResolvedTheme {
   return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
 }
 
-/**
- * Sets the <html> class. `animate` fades colours for a moment (a user or OS
- * switch), but never on first load, where the inline script already set it.
- */
-function applyTheme(resolved: ResolvedTheme, animate: boolean): void {
+/** Sets the <html> class. Nothing to do on first load: the inline script already has. */
+function applyTheme(resolved: ResolvedTheme): void {
   const root = document.documentElement;
   if (root.classList.contains('dark') === (resolved === 'dark')) return;
-  if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    root.classList.add('theme-transition');
-    window.setTimeout(() => root.classList.remove('theme-transition'), 300);
-  }
+  root.classList.add('theme-switching');
   root.classList.toggle('dark', resolved === 'dark');
   root.style.colorScheme = COLOR_SCHEME[resolved];
+  // Settle the new colours while nothing can animate, then allow it again.
+  void root.offsetHeight;
+  root.classList.remove('theme-switching');
+}
+
+/**
+ * Runs `update` (which changes the theme) as one fade of the whole page. Without support for
+ * that, or with reduced motion, it changes at once.
+ */
+function withFade(update: () => void): void {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || !document.startViewTransition) {
+    update();
+    return;
+  }
+  // Rejected when the next switch comes before this one is ready; that one takes over.
+  document.startViewTransition(update).ready.catch(() => {});
 }
 
 // The stored preference, read through useSyncExternalStore. Storage can be
@@ -101,18 +113,32 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // that still holds the server defaults and would undo the inline script.
   const mounted = useRef(false);
   useEffect(() => {
-    applyTheme(resolve(readStoredTheme()), mounted.current);
+    const apply = () => applyTheme(resolve(readStoredTheme()));
+    const dark = resolve(readStoredTheme()) === 'dark';
+    // After a click it is done already (setTheme); this is for the OS and other tabs.
+    if (mounted.current && dark !== document.documentElement.classList.contains('dark')) {
+      withFade(apply);
+    } else {
+      apply();
+    }
     mounted.current = true;
   }, [theme, systemDark]);
 
   const setTheme = useCallback((next: Theme) => {
+    const before = readStoredTheme();
     chosenTheme = next;
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       /* storage unavailable: the choice lasts until reload */
     }
-    themeListeners.forEach((listener) => listener());
+    const show = () => {
+      applyTheme(resolve(next));
+      // The switch's own icon and the code editor change in the same picture.
+      flushSync(() => themeListeners.forEach((listener) => listener()));
+    };
+    if (resolve(next) === resolve(before)) show();
+    else withFade(show);
   }, []);
 
   return (
