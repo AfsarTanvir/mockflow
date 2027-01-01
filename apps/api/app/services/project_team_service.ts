@@ -97,23 +97,24 @@ export async function invite(
     }
   }
 
-  const pending = await ProjectInviteQueries.findPendingByEmail(project.id, email);
-  if (pending) {
+  await ProjectInviteQueries.deleteExpired(project.id, email);
+  let created: ProjectInvite;
+  try {
+    created = await ProjectInvite.create({
+      projectId: project.id,
+      email,
+      role: input.role,
+      token: crypto.randomUUID(),
+      invitedBy: userId,
+      expiresAt: DateTime.now().plus(INVITE_TTL),
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code !== '23505') throw error;
     throw new Exception('An invite is already pending for this email', {
       status: 409,
       code: 'E_INVITE_PENDING',
     });
   }
-
-  await ProjectInviteQueries.deleteExpired(project.id, email);
-  const invite = await ProjectInvite.create({
-    projectId: project.id,
-    email,
-    role: input.role,
-    token: crypto.randomUUID(),
-    invitedBy: userId,
-    expiresAt: DateTime.now().plus(INVITE_TTL),
-  });
 
   // Fire-and-forget — don't fail the request if email delivery fails.
   sendInviteEmail({
@@ -121,10 +122,10 @@ export async function invite(
     inviterName,
     projectName: project.name,
     role: input.role,
-    inviteToken: invite.token,
+    inviteToken: created.token,
   }).catch((err) => console.error('[invite email]', err));
 
-  return invite;
+  return created;
 }
 
 /** Change a member's role. An admin can only move people between member and viewer. */
