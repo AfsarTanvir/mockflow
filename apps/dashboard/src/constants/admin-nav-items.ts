@@ -6,6 +6,7 @@ import {
   IdCard,
   LayoutDashboard,
   ScrollText,
+  UserCog,
   Users,
   UsersRound,
   Zap,
@@ -37,6 +38,7 @@ export const adminNavGroups: NavGroup[] = [
   {
     label: 'System',
     items: [
+      { label: 'Impersonations', icon: UserCog, href: '/admin/impersonations' },
       { label: 'Cache', icon: Database, href: '/admin/cache' },
       {
         label: 'API reference',

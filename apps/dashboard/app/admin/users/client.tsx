@@ -31,7 +31,7 @@ export function AdminUsersClient() {
     const ok = await confirm({
       title: `Impersonate ${user.name}?`,
       description:
-        'You will be signed in as this user for up to 1 hour. A banner lets you exit back to admin at any time.',
+        'You will be signed in as this user for up to 1 hour. A banner lets you exit back to admin at any time. It is recorded under Impersonations.',
       confirmText: 'Impersonate',
     });
     if (!ok) return;

@@ -6,6 +6,7 @@ import {
   deleteProfile,
   getCompanies,
   getEndpoints,
+  getImpersonations,
   getProfiles,
   getProjects,
   getRequestLogs,
@@ -73,6 +74,15 @@ export const useAdminEndpoints = (params: AdminEndpointListParams) =>
   useQuery({
     queryKey: [QueryKey.ADMIN_ENDPOINTS, params],
     queryFn: () => getEndpoints(params),
+    staleTime: LIST_STALE_TIME,
+  });
+
+export const useAdminImpersonations = (
+  params: Pick<AdminListParams, 'page' | 'perPage' | 'search'>
+) =>
+  useQuery({
+    queryKey: [QueryKey.ADMIN_IMPERSONATIONS, params],
+    queryFn: () => getImpersonations(params),
     staleTime: LIST_STALE_TIME,
   });
 

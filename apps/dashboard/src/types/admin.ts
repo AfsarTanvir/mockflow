@@ -113,6 +113,17 @@ export interface AdminRequestLog {
   project: ProjectRef;
 }
 
+/** `name` is null once the account is gone; `email` is the one at that time. */
+type PastAccount = { id: string | null; name: string | null; email: string };
+
+export interface AdminImpersonation {
+  id: string;
+  admin: PastAccount;
+  target: PastAccount;
+  ip: string;
+  createdAt: string;
+}
+
 export interface AdminProfileListParams extends AdminListParams {
   companyId?: string;
   status?: ProfileStatus;
