@@ -51,20 +51,22 @@ export default function AcceptInviteClient({
 
       {emailMismatch && (
         <Alert variant="warning" className="mb-5 block">
-          This invite was sent to <strong>{invite.email}</strong>, but you&apos;re signed in as{' '}
-          <strong>{sessionUser.email}</strong>. Sign in with the invited account to accept it.
+          This invite was sent to <strong className="wrap-anywhere">{invite.email}</strong>, but
+          you&apos;re signed in as <strong className="wrap-anywhere">{sessionUser.email}</strong>.
+          Sign in with the invited account to accept it.
         </Alert>
       )}
       {needsVerifying && (
         <Alert variant="warning" className="mb-5 block">
           {verification.isSuccess ? (
             <>
-              We sent a link to <strong>{sessionUser.email}</strong>. Open it, then come back to
-              this invite.
+              We sent a link to <strong className="wrap-anywhere">{sessionUser.email}</strong>. Open
+              it, then come back to this invite.
             </>
           ) : (
             <>
-              Verify <strong>{sessionUser.email}</strong> first, so we know this invite is yours.
+              Verify <strong className="wrap-anywhere">{sessionUser.email}</strong> first, so we
+              know this invite is yours.
             </>
           )}
         </Alert>

@@ -1,3 +1,4 @@
+import { initialsOf } from '@/components/layout/person-avatar';
 import { cn } from '@/lib/utils';
 
 /** Same name, same colour, on every page. */
@@ -19,13 +20,6 @@ export function EntityIcon({
   className?: string;
 }) {
   const base = color ?? `oklch(0.62 0.17 ${hue(name)})`;
-  const initials = name
-    .split(/[\s_-]+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
   return (
     <span
       aria-hidden
@@ -39,7 +33,7 @@ export function EntityIcon({
         color: `color-mix(in oklab, ${base} 62%, var(--foreground))`,
       }}
     >
-      {initials}
+      {initialsOf(name.replace(/[_-]+/g, ' '))}
     </span>
   );
 }

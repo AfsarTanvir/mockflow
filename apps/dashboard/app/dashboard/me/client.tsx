@@ -108,9 +108,11 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
               />
               {nameError && nameDirty && <p className="text-destructive text-xs">{nameError}</p>}
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground text-xs">{user?.email}</span>
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-muted-foreground min-w-0 text-xs wrap-anywhere">
+                {user?.email}
+              </span>
+              <div className="ml-auto flex shrink-0 items-center gap-3">
                 {nameSuccess && (
                   <span role="status" className="text-success text-sm">
                     Saved
@@ -139,14 +141,15 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
         >
           {user?.emailVerified ? (
             <p className="text-muted-foreground text-xs">
-              Your email <span className="text-foreground font-medium">{user.email}</span> is
+              Your email{' '}
+              <span className="text-foreground font-medium wrap-anywhere">{user.email}</span> is
               verified.
             </p>
           ) : (
             <div className="space-y-4">
               <p className="text-muted-foreground text-xs">
                 Verify your email to confirm{' '}
-                <span className="text-foreground font-medium">{user?.email}</span>.
+                <span className="text-foreground font-medium wrap-anywhere">{user?.email}</span>.
               </p>
               <div className="flex items-center justify-end gap-3">
                 {verifySent && (

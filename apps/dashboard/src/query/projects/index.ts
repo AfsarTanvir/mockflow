@@ -21,10 +21,11 @@ export const useProjects = () => {
   });
 };
 
-export const useProject = (id: string) => {
+export const useProject = (id: string, { initialData }: { initialData?: Project } = {}) => {
   return useQuery({
     queryKey: [QueryKey.PROJECT, id],
     queryFn: () => getProject(id),
+    initialData,
     staleTime: 2 * 60 * 1000,
     enabled: !!id,
   });

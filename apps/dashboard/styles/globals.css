@@ -206,10 +206,6 @@
 }
 
 @layer base {
-  .theme {
-    --font-heading: var(--font-sans);
-    --font-sans: var(--font-sans);
-  }
   :root {
     --background: oklch(0.982 0.007 277);
     --foreground: oklch(0.17 0.018 277);
