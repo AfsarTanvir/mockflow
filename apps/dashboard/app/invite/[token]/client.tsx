@@ -9,6 +9,7 @@ import { EntityIcon } from '@/components/layout/entity-icon';
 import { RoleBadge } from '@/components/layout/role-badge';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useDeclineAfterAsking } from '@/hooks/use-decline-invite';
 import { inviteTarget, joinedPath } from '@/lib/invite-target';
 import type { InviteInfo, User } from '@/types';
 
@@ -25,6 +26,7 @@ export default function AcceptInviteClient({
   const { name } = inviteTarget(invite);
   const { mutate: acceptInvite, isPending, error } = useAcceptInvite();
 
+  const { decline, isPending: declining } = useDeclineAfterAsking();
   const verification = useResendVerification();
 
   const emailMismatch = sessionUser.email.toLowerCase() !== invite.email.toLowerCase();
@@ -91,9 +93,20 @@ export default function AcceptInviteClient({
             {isPending ? 'Joining…' : `Accept and open ${invite.kind}`}
           </Button>
         )}
-        <Button size="lg" variant="ghost" onClick={() => router.push('/dashboard')}>
-          Not now
-        </Button>
+        {emailMismatch || needsVerifying ? (
+          <Button size="lg" variant="ghost" onClick={() => router.push('/dashboard')}>
+            Not now
+          </Button>
+        ) : (
+          <Button
+            size="lg"
+            variant="ghost"
+            disabled={declining}
+            onClick={() => decline(token, invite, () => router.push('/dashboard'))}
+          >
+            {declining ? 'Declining…' : 'Decline'}
+          </Button>
+        )}
       </div>
     </AuthFrame>
   );

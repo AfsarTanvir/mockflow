@@ -6,6 +6,7 @@ import { usePendingInvites, useAcceptInvite } from '@/query/teams';
 import { EntityIcon } from '@/components/layout/entity-icon';
 import { RoleBadge } from '@/components/layout/role-badge';
 import { Button } from '@/components/ui/button';
+import { useDeclineAfterAsking } from '@/hooks/use-decline-invite';
 import { formatRelative } from '@/lib/format';
 import { inviteTarget, joinedPath } from '@/lib/invite-target';
 import type { PendingInvite } from '@/types';
@@ -18,6 +19,7 @@ import {
 export function NotificationBell() {
   const router = useRouter();
   const { data: invites = [] } = usePendingInvites();
+  const { decline, isPending: declining } = useDeclineAfterAsking();
   const { mutate: accept, isPending, variables: acceptingToken } = useAcceptInvite();
 
   function join(invite: PendingInvite) {
@@ -65,7 +67,7 @@ export function NotificationBell() {
                 <div className="flex items-center gap-3">
                   <EntityIcon name={inviteTarget(invite).name} className="size-9" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-foreground truncate text-sm font-medium">
+                    <p className="text-foreground text-sm font-medium wrap-anywhere">
                       {inviteTarget(invite).name}
                     </p>
                     <p className="text-muted-foreground text-xs">
@@ -76,8 +78,16 @@ export function NotificationBell() {
                   <RoleBadge role={invite.role} />
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" disabled={isPending} onClick={() => join(invite)}>
+                  <Button size="sm" disabled={isPending || declining} onClick={() => join(invite)}>
                     {isPending && acceptingToken === invite.token ? 'Joining…' : 'Accept'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isPending || declining}
+                    onClick={() => decline(invite.token, invite)}
+                  >
+                    Decline
                   </Button>
                   <Button
                     size="sm"

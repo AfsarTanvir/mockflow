@@ -371,6 +371,7 @@ router
 router.get('/api/invites/pending', [InviteController, 'pending']).use(middleware.auth());
 router.get('/api/invites/:token', [InviteController, 'show']);
 router.post('/api/invites/:token/accept', [InviteController, 'accept']).use(middleware.auth());
+router.post('/api/invites/:token/decline', [InviteController, 'decline']).use(middleware.auth());
 
 /*
 |--------------------------------------------------------------------------

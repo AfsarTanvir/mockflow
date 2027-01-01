@@ -62,6 +62,10 @@ export async function acceptInvite(token: string): Promise<AcceptedInvite> {
   return data;
 }
 
+export async function declineInvite(token: string): Promise<void> {
+  await httpClient.post(`/api/invites/${token}/decline`);
+}
+
 export async function getPendingInvites(): Promise<PendingInvite[]> {
   const { data } = await httpClient.get<PendingInvite[]>('/api/invites/pending');
   return data;
