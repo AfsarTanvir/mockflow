@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine';
+import { headersRecord } from './header_rules.js';
 
 export const createScenarioValidator = vine.compile(
   vine.object({
@@ -6,7 +7,7 @@ export const createScenarioValidator = vine.compile(
     description: vine.string().trim().maxLength(500).optional(),
     statusCode: vine.number().min(100).max(599).optional(),
     responseBody: vine.any().optional(),
-    responseHeaders: vine.record(vine.string()).optional(),
+    responseHeaders: headersRecord().optional(),
     delayMs: vine.number().min(0).max(5000).optional(),
     delayMaxMs: vine.number().min(0).max(5000).optional(),
     priority: vine.number().min(0).optional(),
@@ -19,7 +20,7 @@ export const updateScenarioValidator = vine.compile(
     description: vine.string().trim().maxLength(500).nullable().optional(),
     statusCode: vine.number().min(100).max(599).nullable().optional(),
     responseBody: vine.any().optional(),
-    responseHeaders: vine.record(vine.string()).nullable().optional(),
+    responseHeaders: headersRecord().nullable().optional(),
     delayMs: vine.number().min(0).max(5000).nullable().optional(),
     delayMaxMs: vine.number().min(0).max(5000).nullable().optional(),
     priority: vine.number().min(0).optional(),

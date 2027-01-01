@@ -1,5 +1,6 @@
 import vine, { SimpleMessagesProvider } from '@vinejs/vine';
 import { msg } from './messages.js';
+import { headersRecord } from './header_rules.js';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
@@ -9,7 +10,7 @@ export const createEndpointValidator = vine.compile(
     path: vine.string().trim().startsWith('/').maxLength(500),
     statusCode: vine.number().min(100).max(599).optional(),
     responseBody: vine.any().optional(),
-    responseHeaders: vine.record(vine.string()).optional(),
+    responseHeaders: headersRecord().optional(),
     delayMs: vine.number().min(0).max(5000).optional(),
     delayMaxMs: vine.number().min(0).max(5000).nullable().optional(),
     isActive: vine.boolean().optional(),
@@ -22,7 +23,7 @@ export const updateEndpointValidator = vine.compile(
     path: vine.string().trim().startsWith('/').maxLength(500).optional(),
     statusCode: vine.number().min(100).max(599).optional(),
     responseBody: vine.any().optional(),
-    responseHeaders: vine.record(vine.string()).optional(),
+    responseHeaders: headersRecord().optional(),
     delayMs: vine.number().min(0).max(5000).optional(),
     delayMaxMs: vine.number().min(0).max(5000).nullable().optional(),
     isActive: vine.boolean().optional(),

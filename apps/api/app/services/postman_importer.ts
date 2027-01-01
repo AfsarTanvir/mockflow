@@ -1,3 +1,4 @@
+import { sendableHeaders } from '#services/mock_headers';
 import type { ParsedEndpoint, ParseResult } from './openapi_importer.js';
 
 interface PostmanItem {
@@ -65,7 +66,7 @@ function parseHeaders(headerArr: unknown): Record<string, string> {
       }
     }
   }
-  return result;
+  return sendableHeaders(result);
 }
 
 function processLeaf(item: PostmanItem, warnings: string[]): ParsedEndpoint | null {

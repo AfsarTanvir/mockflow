@@ -1,6 +1,7 @@
 import vine, { SimpleMessagesProvider } from '@vinejs/vine';
 import { msg } from './messages.js';
 import { BASE_PATH_RE } from '../services/base_path.js';
+import { headersRecord } from './header_rules.js';
 
 export const createProjectValidator = vine.compile(
   vine.object({
@@ -11,7 +12,7 @@ export const createProjectValidator = vine.compile(
       .object({
         cors: vine.boolean(),
         log_requests: vine.boolean(),
-        global_headers: vine.record(vine.string()).optional(),
+        global_headers: headersRecord().optional(),
       })
       .optional(),
   })
@@ -26,7 +27,7 @@ export const updateProjectValidator = vine.compile(
       .object({
         cors: vine.boolean(),
         log_requests: vine.boolean(),
-        global_headers: vine.record(vine.string()).optional(),
+        global_headers: headersRecord().optional(),
       })
       .optional(),
   })
