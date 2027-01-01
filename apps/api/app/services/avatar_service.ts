@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Exception } from '@adonisjs/core/exceptions';
 import app from '@adonisjs/core/services/app';
+import db from '@adonisjs/lucid/services/db';
 import type { MultipartFile } from '@adonisjs/core/bodyparser';
 
 /**
@@ -56,19 +57,28 @@ export async function storeUpload(file: MultipartFile, baseUrl: string): Promise
   return `${baseUrl.replace(/\/+$/, '')}${SERVE_PATH}/${name}`;
 }
 
+/** Every column that can hold the address of a stored image. */
+const AVATAR_COLUMNS = [
+  ['users', 'avatar_url'],
+  ['profiles', 'avatar_url'],
+  ['companies', 'logo_url'],
+  ['companies', 'avatar_url'],
+  ['team_metadata', 'avatar_url'],
+] as const;
+
 /**
- * If `url` points at one of our locally-stored avatars, delete the file
- * (best-effort — used to clean up the previous avatar when it's replaced).
+ * Delete the stored image at `url`, if it is one of ours and nobody uses it any more: a
+ * profile starts with its user's picture, and an address can be entered by hand. Call it
+ * after the change that replaced the image is saved.
  */
-export async function deleteIfLocal(url: string | null | undefined): Promise<void> {
-  if (!url) return;
-  const match = url.match(/\/uploads\/avatars\/([A-Za-z0-9._-]+)$/);
-  if (!match) return;
-  try {
-    await unlink(avatarsDir(match[1]));
-  } catch {
-    /* already gone — ignore */
+export async function deleteIfUnused(url: string | null | undefined): Promise<void> {
+  const name = url?.match(/\/uploads\/avatars\/([0-9a-f-]{36}\.[a-z]+)$/)?.[1];
+  if (!name) return;
+  for (const [table, column] of AVATAR_COLUMNS) {
+    if (await db.from(table).whereLike(column, `%${SERVE_PATH}/${name}%`).first()) return;
   }
+  // Best effort: the change itself is already saved.
+  await rm(avatarsDir(name), { force: true }).catch(() => {});
 }
 
 /**

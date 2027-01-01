@@ -65,7 +65,7 @@ export async function updateProfile(
   });
 
   // Clean up the previous upload (if local) once the change is committed.
-  if (previousAvatar) await AvatarService.deleteIfLocal(previousAvatar);
+  if (previousAvatar) await AvatarService.deleteIfUnused(previousAvatar);
   return profile;
 }
 
@@ -82,7 +82,7 @@ export async function setAvatarFromUpload(
   const previous = profile.avatarUrl;
   profile.avatarUrl = url;
   await profile.save();
-  await AvatarService.deleteIfLocal(previous);
+  await AvatarService.deleteIfUnused(previous);
   return profile;
 }
 
