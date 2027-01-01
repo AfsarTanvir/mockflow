@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, Unlink } from 'lucide-react';
 import { useResetPassword } from '@/query/auth';
+import { AuthHeading, authLinkClass } from '@/components/auth/auth-heading';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field } from '@/components/ui/field';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Alert } from '@/components/ui/alert';
 
 export default function ResetPasswordForm() {
@@ -39,81 +39,75 @@ export default function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <div className="bg-muted flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-md p-6 text-center sm:p-8">
-          <h1 className="text-foreground mb-2 text-xl font-bold">Reset link is missing</h1>
-          <p className="text-muted-foreground mb-4 text-sm">
-            This page needs a reset token. Please use the link from your email.
-          </p>
-          <Link href="/auth/forgot-password" className="text-primary text-sm hover:underline">
-            Request a new reset link
-          </Link>
-        </Card>
+      <div>
+        <AuthHeading icon={Unlink} tone="destructive" title="This link is incomplete">
+          Open the link from your email again, or ask for a new one.
+        </AuthHeading>
+        <Link href="/auth/forgot-password" className={`text-sm ${authLinkClass}`}>
+          Request a new reset link
+        </Link>
       </div>
     );
   }
 
+  if (isSuccess) {
+    return (
+      <AuthHeading icon={CircleCheck} tone="success" title="Password updated">
+        Taking you to sign in…
+      </AuthHeading>
+    );
+  }
+
   return (
-    <div className="bg-muted flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 sm:p-8">
-        <h1 className="text-foreground text-xl font-bold">Choose a new password</h1>
-        <p className="text-muted-foreground mt-1 mb-6 text-sm">
-          Pick something at least 8 characters long. You&apos;ll use it next time you sign in.
-        </p>
+    <div>
+      <AuthHeading title="Choose a new password">
+        You&apos;ll use it the next time you sign in.
+      </AuthHeading>
 
-        {isSuccess ? (
-          <div className="text-center">
-            <div className="bg-success/10 mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
-              <CircleCheck className="text-success size-6" />
-            </div>
-            <p className="text-foreground mb-1 text-sm font-medium">Password updated</p>
-            <p className="text-muted-foreground text-xs">Taking you to sign in…</p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="newPassword">New password</Label>
-              <Input
-                id="newPassword"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                aria-invalid={!!pwError}
-                required
-              />
-              {pwError && <p className="text-destructive text-xs">{pwError}</p>}
-            </div>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Field
+          label="New password"
+          htmlFor="newPassword"
+          hint="At least 8 characters"
+          error={pwError ?? undefined}
+        >
+          <PasswordInput
+            id="newPassword"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            aria-invalid={!!pwError}
+            required
+          />
+        </Field>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="confirm">Confirm new password</Label>
-              <Input
-                id="confirm"
-                type="password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                aria-invalid={!!confirmError}
-                required
-              />
-              {confirmError && <p className="text-destructive text-xs">{confirmError}</p>}
-            </div>
+        <Field label="Confirm new password" htmlFor="confirm" error={confirmError ?? undefined}>
+          <PasswordInput
+            id="confirm"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            aria-invalid={!!confirmError}
+            required
+          />
+        </Field>
 
-            {error && (
-              <Alert variant="destructive">
-                {(error as any)?.response?.data?.message ??
-                  "We couldn't update your password. Try again."}
-              </Alert>
-            )}
-
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={isPending || !newPassword || !!pwError || !!confirmError}
-            >
-              {isPending ? 'Saving…' : 'Save new password'}
-            </Button>
-          </form>
+        {error && (
+          <Alert variant="destructive">
+            {(error as any)?.response?.data?.message ??
+              "We couldn't update your password. Try again."}
+          </Alert>
         )}
-      </Card>
+
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={isPending || !newPassword || !!pwError || newPassword !== confirm}
+        >
+          {isPending ? 'Saving…' : 'Save new password'}
+        </Button>
+      </form>
     </div>
   );
 }

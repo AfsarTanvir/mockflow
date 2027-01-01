@@ -2,72 +2,67 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import {
   ArrowRight,
+  Bot,
+  Check,
   Clock,
   Download,
   FileClock,
   GitBranch,
-  ListChecks,
   ScrollText,
-  Sparkles,
   Users,
   Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { LandingHeader } from '@/components/landing/landing-header';
 import { LandingFooter } from '@/components/landing/landing-footer';
+import { MockDemo } from '@/components/landing/mock-demo';
 import { Reveal } from '@/components/landing/reveal';
-import { GithubIcon } from '@/components/landing/github-icon';
-import { AUTHOR, REPO_URL } from '@/components/landing/about';
+import { AUTHOR } from '@/components/landing/about';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-const FEATURES = [
+const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: Zap,
-    title: 'Live mock URLs',
-    text: 'Define a method, path and response; it answers at /mock/<project>/… right away.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Realistic fake data',
-    text: '{{faker.*}} and {{param.*}} templates return fresh names, emails, ids and dates on every call.',
+    title: 'Live URLs',
+    text: 'Set a method, a path and a response. The address answers as soon as you save.',
   },
   {
     icon: GitBranch,
-    title: 'Scenarios & rules',
-    text: 'Return a 401 for a wrong password or a 503 during "maintenance", picked by request rules.',
+    title: 'Scenarios and rules',
+    text: 'Return a 401 for a wrong password or a 503 during maintenance, decided by the request.',
   },
   {
     icon: FileClock,
     title: 'Version history',
-    text: 'Snapshot a project and restore any earlier version in one atomic step.',
+    text: 'Save a snapshot of a project and go back to any earlier one in a single step.',
   },
   {
     icon: Users,
-    title: 'Teams & companies',
-    text: 'Projects belong to you, a team or a company, with owner, admin, member and viewer roles.',
+    title: 'Teams and companies',
+    text: 'Keep a project to yourself or share it, with owner, admin, member and viewer roles.',
   },
   {
     icon: Clock,
     title: 'Scheduled calls',
-    text: 'Call an endpoint at a set time or on repeat through the optional local-scheduler.',
+    text: 'Have an endpoint called once at a set time, or again and again.',
   },
   {
     icon: ScrollText,
     title: 'Request logs',
-    text: 'See every hit on your mocks: method, path, status and response time.',
+    text: 'Every call to your mocks with its method, path, status and response time.',
   },
   {
     icon: Download,
-    title: 'Import & export',
-    text: 'Bring endpoints in from OpenAPI 3 or Postman v2.1, and export them back out.',
+    title: 'Import and export',
+    text: 'Bring endpoints in from OpenAPI 3 or Postman, and take them out again.',
   },
 ];
 
 const STEPS = [
-  ['Create a project', 'Give it a name and an optional base path such as /v1.'],
-  [
-    'Add endpoints',
-    'Pick a method and path, set the status, delay and a JSON body with templates.',
-  ],
-  ['Call the mock', 'Point your frontend or tests at the live URL while the real API is built.'],
+  ['Create a project', 'Name it and, if you like, give it a base path such as /v1.'],
+  ['Add endpoints', 'Choose the method, path, status and delay, and write the JSON it returns.'],
+  ['Call it', 'Point your frontend or tests at the live address while the real API is built.'],
 ];
 
 const TEMPLATE = `{
@@ -81,21 +76,85 @@ const OUTPUT = `{
   "id": "42",
   "name": "Maya Rahman",
   "email": "maya.rahman@example.com",
-  "joined": "2025-11-03T09:14:27.000Z"
+  "joined": "2026-03-11T09:14:27Z"
 }`;
 
-function Code({ children, className = '' }: { children: string; className?: string }) {
+/** A block of JSON; placeholders and the values that replace them stand out. */
+function Code({ title, children, marks }: { title: string; children: string; marks: RegExp }) {
   return (
-    <pre
-      className={`bg-background/60 overflow-x-auto rounded-lg border p-4 font-mono text-xs leading-relaxed sm:text-sm ${className}`}
+    <figure className="bg-card h-full overflow-hidden rounded-2xl border shadow-xs">
+      <figcaption className="text-muted-foreground border-b px-5 py-3 text-xs font-medium">
+        {title}
+      </figcaption>
+      <pre className="text-muted-foreground overflow-x-auto p-5 font-mono text-[13px] leading-6">
+        {children.split(marks).map((part, i) =>
+          i % 2 ? (
+            <span key={i} className="bg-primary/10 text-primary rounded px-1 py-0.5">
+              {part}
+            </span>
+          ) : (
+            part
+          )
+        )}
+      </pre>
+    </figure>
+  );
+}
+
+function SectionHeading({ title, children }: { title: string; children?: string }) {
+  return (
+    <Reveal className="mb-10 max-w-2xl space-y-3">
+      <h2 className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>
+      {children && <p className="text-muted-foreground text-lg">{children}</p>}
+    </Reveal>
+  );
+}
+
+/** What a chat with the assistant looks like, with the approval it waits for. */
+function AssistantTile() {
+  return (
+    <div
+      data-lift
+      className="bg-card grid h-full gap-6 overflow-hidden rounded-2xl border p-6 md:grid-cols-2"
     >
-      {children}
-    </pre>
+      <div>
+        <FeatureIcon icon={Bot} />
+        <h3 className="mt-5 text-lg font-semibold">An assistant that does the work</h3>
+        <p className="text-muted-foreground mt-2 text-sm">
+          Ask in your own words and it creates, changes and tests your mocks. Connect Claude,
+          ChatGPT or Gemini with your own key. It asks before it deletes anything.
+        </p>
+      </div>
+      <div aria-hidden className="bg-muted/50 space-y-3 self-center rounded-xl border p-4 text-sm">
+        <p className="bg-primary text-primary-foreground ml-auto w-fit rounded-2xl rounded-br-md px-3.5 py-2">
+          Add a login that fails for wrong passwords
+        </p>
+        <p className="text-muted-foreground flex items-center gap-2 text-xs">
+          <Check className="text-success size-3.5" /> Created POST /login
+        </p>
+        <p className="text-muted-foreground flex items-center gap-2 text-xs">
+          <Check className="text-success size-3.5" /> Added the scenario &ldquo;Wrong
+          password&rdquo;, 401
+        </p>
+        <p className="bg-background w-fit rounded-2xl rounded-bl-md border px-3.5 py-2">
+          Done. Want me to try it?
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function FeatureIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className="bg-primary/10 text-primary inline-flex size-10 items-center justify-center rounded-xl">
+      <Icon className="size-5" />
+    </span>
   );
 }
 
 export default async function Home() {
   const signedIn = !!(await cookies()).get('token')?.value;
+  const start = signedIn ? '/dashboard' : '/auth/register';
 
   return (
     <div id="top" className="bg-background text-foreground min-h-screen">
@@ -103,203 +162,138 @@ export default async function Home() {
 
       <main>
         {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div aria-hidden className="pointer-events-none absolute inset-0 -z-0">
-            <div className="animate-float bg-primary/20 absolute -top-24 -left-24 h-80 w-80 rounded-full blur-3xl" />
-            <div className="animate-float bg-method-post/20 absolute top-40 -right-24 h-72 w-72 rounded-full blur-3xl [animation-delay:-3s]" />
-          </div>
+        <section className="relative -mt-16 overflow-hidden pt-16">
+          <div aria-hidden className="dot-grid pointer-events-none absolute inset-0" />
+          <div
+            aria-hidden
+            className="animate-float bg-primary/15 pointer-events-none absolute -top-40 left-1/2 h-96 w-[44rem] max-w-full -translate-x-1/2 rounded-full blur-3xl"
+          />
 
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
-            <div>
-              <p className="animate-fade-up bg-muted text-muted-foreground mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs">
-                <span className="bg-success h-1.5 w-1.5 rounded-full" />
-                Collaborative API mock server
-              </p>
-              <h1 className="animate-fade-up text-4xl font-bold tracking-tight [animation-delay:80ms] sm:text-5xl">
-                Build the frontend{' '}
-                <span className="animate-gradient-x bg-[linear-gradient(90deg,var(--primary),var(--method-post),var(--primary))] bg-[length:200%_auto] bg-clip-text text-transparent">
-                  before the backend exists
-                </span>
-              </h1>
-              <p className="animate-fade-up text-muted-foreground mt-5 max-w-xl text-base [animation-delay:160ms] sm:text-lg">
-                MockFlow turns an API contract into live mock endpoints in seconds, with realistic
-                fake data, conditional scenarios and a full history of every change.
-              </p>
-              <div className="animate-fade-up mt-8 flex flex-wrap gap-3 [animation-delay:240ms]">
-                <Link
-                  href={signedIn ? '/dashboard' : '/auth/register'}
-                  className="group bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium shadow-sm transition-all hover:shadow-md active:scale-[0.98]"
-                >
-                  {signedIn ? 'Open dashboard' : 'Start mocking, free'}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-                <a
-                  href={REPO_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-medium transition-colors"
-                >
-                  <GithubIcon className="h-4 w-4" />
-                  View source
-                </a>
-              </div>
+          <div className="relative mx-auto max-w-5xl px-4 pt-16 pb-20 text-center sm:px-6 md:pt-24">
+            <h1 className="animate-fade-up mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+              Build the frontend before the backend exists
+            </h1>
+            <p className="animate-fade-up text-muted-foreground mx-auto mt-5 max-w-xl text-lg text-pretty [animation-delay:80ms]">
+              MockFlow gives you live API addresses in seconds, with data that looks real and
+              answers that change with the request.
+            </p>
+            <div className="animate-fade-up mt-8 flex flex-wrap justify-center gap-3 [animation-delay:160ms]">
+              <Link href={start} className={cn(buttonVariants({ size: 'lg' }), 'group')}>
+                {signedIn ? 'Open dashboard' : 'Start for free'}
+                <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <a href="#how" className={cn(buttonVariants({ size: 'lg', variant: 'outline' }))}>
+                How it works
+              </a>
             </div>
-
-            {/* Request → response window */}
-            <div className="animate-fade-up [animation-delay:320ms]">
-              <div className="bg-card overflow-hidden rounded-xl border shadow-xl">
-                <div className="flex items-center gap-1.5 border-b px-4 py-3">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
-                  <span className="text-muted-foreground ml-3 font-mono text-xs">terminal</span>
-                </div>
-                <div className="space-y-3 p-4 font-mono text-xs sm:text-sm">
-                  <p>
-                    <span className="text-method-post">$</span> curl
-                    localhost:3333/mock/shop/v1/users/42
-                    <span className="animate-blink bg-foreground ml-0.5 inline-block h-4 w-2 align-middle" />
-                  </p>
-                  <p className="text-success">HTTP/1.1 200 OK · 38 ms</p>
-                  <pre className="text-muted-foreground whitespace-pre-wrap">{OUTPUT}</pre>
-                </div>
-              </div>
+            <div className="animate-fade-up mt-14 [animation-delay:260ms]">
+              <MockDemo />
             </div>
           </div>
         </section>
 
         {/* Features */}
         <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-          <Reveal className="mx-auto mb-12 max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight">Everything a mock API needs</h2>
-            <p className="text-muted-foreground mt-3">
-              From a single fake endpoint to a whole team&apos;s contract, kept in one place.
-            </p>
-          </Reveal>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <SectionHeading title="Everything a mock API needs">
+            From one fake endpoint to a whole team&apos;s contract, kept in one place.
+          </SectionHeading>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Reveal className="sm:col-span-2">
+              <AssistantTile />
+            </Reveal>
             {FEATURES.map((f, i) => (
-              <Reveal key={f.title} delay={(i % 4) * 80}>
-                <div className="group bg-card hover:border-primary/40 h-full rounded-xl border p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-                  <span className="bg-primary/10 text-primary mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110">
-                    <f.icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="font-semibold">{f.title}</h3>
-                  <p className="text-muted-foreground mt-1.5 text-sm">{f.text}</p>
+              <Reveal key={f.title} delay={((i + 2) % 3) * 70}>
+                <div data-lift className="bg-card h-full rounded-2xl border p-6">
+                  <FeatureIcon icon={f.icon} />
+                  <h3 className="mt-5 font-semibold">{f.title}</h3>
+                  <p className="text-muted-foreground mt-2 text-sm">{f.text}</p>
                 </div>
               </Reveal>
             ))}
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="how" className="bg-muted/30 scroll-mt-20 border-y">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-            <Reveal className="mb-12 text-center">
-              <h2 className="text-3xl font-bold tracking-tight">Three steps to a live mock</h2>
-            </Reveal>
-            <ol className="grid gap-6 md:grid-cols-3">
-              {STEPS.map(([title, text], i) => (
-                <Reveal key={title} delay={i * 120}>
-                  <li className="bg-card relative h-full rounded-xl border p-6">
-                    <span className="bg-primary text-primary-foreground mb-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                      {i + 1}
-                    </span>
-                    <h3 className="font-semibold">{title}</h3>
-                    <p className="text-muted-foreground mt-1.5 text-sm">{text}</p>
-                  </li>
-                </Reveal>
-              ))}
-            </ol>
-          </div>
-        </section>
-
         {/* Templates */}
-        <section id="templates" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-          <Reveal className="mx-auto mb-10 max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight">Write a template, get real data</h2>
-            <p className="text-muted-foreground mt-3">
-              Each request fills the placeholders again, so lists and forms look real.
-            </p>
-          </Reveal>
-          <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
-            <Reveal>
-              <p className="text-muted-foreground mb-2 text-xs font-medium">Response body</p>
-              <Code>{TEMPLATE}</Code>
-            </Reveal>
-            <ArrowRight className="text-primary mx-auto h-6 w-6 rotate-90 md:rotate-0" />
-            <Reveal delay={150}>
-              <p className="text-muted-foreground mb-2 text-xs font-medium">
-                GET /users/42 returns
-              </p>
-              <Code className="border-primary/30">{OUTPUT}</Code>
-            </Reveal>
+        <section id="templates" className="bg-muted/40 scroll-mt-16 border-y">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <SectionHeading title="Write a template, get real-looking data">
+              Placeholders are filled in again on every request, so lists and forms look right.
+            </SectionHeading>
+            <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+              <Reveal>
+                <Code title="What you write" marks={/(\{\{[^}]+\}\})/}>
+                  {TEMPLATE}
+                </Code>
+              </Reveal>
+              <ArrowRight className="text-primary mx-auto size-6 rotate-90 md:rotate-0" />
+              <Reveal delay={150}>
+                <Code title="What GET /users/42 returns" marks={/(?<=: ")([^"]+)(?=")/}>
+                  {OUTPUT}
+                </Code>
+              </Reveal>
+            </div>
           </div>
         </section>
 
-        {/* About */}
-        <section id="about" className="bg-muted/30 scroll-mt-20 border-y">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:px-6 md:grid-cols-[auto_1fr]">
-            <Reveal>
-              <span className="animate-gradient-x mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-[linear-gradient(120deg,var(--primary),var(--method-post),var(--primary))] bg-[length:200%_200%] text-3xl font-bold text-white shadow-lg">
-                {AUTHOR.initials}
-              </span>
-            </Reveal>
-            <Reveal delay={120}>
-              <p className="text-primary text-sm font-medium">About the author</p>
-              <h2 className="mt-1 text-3xl font-bold tracking-tight">{AUTHOR.name}</h2>
-              <p className="text-muted-foreground mt-1 text-sm">{AUTHOR.role}</p>
-              <p className="text-muted-foreground mt-4 max-w-2xl">
-                MockFlow started from a familiar problem: the frontend waiting for the backend. It
-                is built end to end with an AdonisJS API, a Next.js dashboard, PostgreSQL and Redis,
-                plus a small Go scheduler for timed calls.
-              </p>
-              <ul className="mt-5 flex flex-wrap gap-2">
-                {AUTHOR.github.map((g) => (
-                  <li key={g.handle}>
-                    <a
-                      href={g.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:border-primary/50 bg-card inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors"
-                    >
-                      <GithubIcon className="h-4 w-4" />@{g.handle}
-                    </a>
-                  </li>
-                ))}
-                <li>
-                  <a
-                    href={`mailto:${AUTHOR.email}`}
-                    className="hover:border-primary/50 bg-card inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors"
-                  >
-                    {AUTHOR.email}
-                  </a>
-                </li>
-              </ul>
-            </Reveal>
-          </div>
+        {/* How it works */}
+        <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
+          <SectionHeading title="Three steps to a live mock" />
+          <ol className="grid gap-8 md:grid-cols-3">
+            {STEPS.map(([title, text], i) => (
+              <li key={title}>
+                <Reveal delay={i * 100} className="border-t pt-5">
+                  <span className="text-primary font-mono text-sm font-medium">{i + 1}</span>
+                  <h3 className="mt-3 text-lg font-semibold">{title}</h3>
+                  <p className="text-muted-foreground mt-1.5">{text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
         </section>
 
         {/* Call to action */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
           <Reveal>
-            <div className="bg-primary text-primary-foreground relative overflow-hidden rounded-2xl px-6 py-12 text-center sm:px-12">
-              <div
-                aria-hidden
-                className="animate-float absolute -top-16 -right-16 h-56 w-56 rounded-full bg-white/10 blur-2xl"
-              />
-              <ListChecks className="mx-auto mb-4 h-8 w-8 opacity-80" />
-              <h2 className="text-2xl font-bold sm:text-3xl">Ready when your frontend is</h2>
-              <p className="mx-auto mt-3 max-w-xl opacity-90">
-                Create a project, add an endpoint and call it, all within a minute.
+            <div className="from-primary to-info text-primary-foreground relative overflow-hidden rounded-3xl bg-linear-to-br px-6 py-16 text-center sm:px-12">
+              <h2 className="text-3xl font-semibold tracking-tight text-balance">
+                Your first mock is a minute away
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-lg opacity-90">
+                Create a project, add an endpoint and call it.
               </p>
               <Link
-                href={signedIn ? '/dashboard' : '/auth/register'}
-                className="bg-background text-foreground mt-6 inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium transition-transform hover:scale-[1.03] active:scale-[0.98]"
+                href={start}
+                className={cn(
+                  buttonVariants({ size: 'lg', variant: 'secondary' }),
+                  'bg-background text-foreground hover:bg-background/90 group mt-8'
+                )}
               >
                 {signedIn ? 'Go to your projects' : 'Create a free account'}
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
+          </Reveal>
+        </section>
+
+        {/* About */}
+        <section id="about" className="scroll-mt-16 border-t">
+          <Reveal className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:flex-row sm:items-center sm:px-6">
+            <span className="from-primary to-info text-primary-foreground flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-xl font-semibold">
+              {AUTHOR.initials}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-semibold">Made by {AUTHOR.name}</h2>
+              <p className="text-muted-foreground mt-1 max-w-2xl">
+                MockFlow started from a familiar problem: a frontend that had to wait for its
+                backend.
+              </p>
+            </div>
+            <a
+              href={`mailto:${AUTHOR.email}`}
+              className={cn(buttonVariants({ variant: 'outline' }))}
+            >
+              Get in touch
+            </a>
           </Reveal>
         </section>
       </main>

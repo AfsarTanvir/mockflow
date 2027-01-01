@@ -8,8 +8,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function OnboardingPage() {
   // Require auth — otherwise back to login
+  let email: string;
   try {
-    await getAuthUser();
+    email = (await getAuthUser()).email;
   } catch {
     redirect('/auth/login');
   }
@@ -24,5 +25,5 @@ export default async function OnboardingPage() {
   }
   if (memberships.length > 0) redirect('/dashboard');
 
-  return <OnboardingClient />;
+  return <OnboardingClient email={email} />;
 }

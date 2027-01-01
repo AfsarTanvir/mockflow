@@ -1,5 +1,9 @@
 import { cookies } from 'next/headers';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Unlink } from 'lucide-react';
+import { AuthFrame } from '@/components/auth/auth-frame';
+import { AuthHeading, authLinkClass } from '@/components/auth/auth-heading';
 import AcceptInviteClient from './client';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333';
@@ -41,7 +45,16 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const [invite, sessionUser] = await Promise.all([getInviteInfo(token), getSessionUser()]);
 
   if (!invite) {
-    redirect('/dashboard');
+    return (
+      <AuthFrame>
+        <AuthHeading icon={Unlink} tone="destructive" title="This invite is no longer valid">
+          It may have expired, or been used or withdrawn. Ask the person who sent it for a new one.
+        </AuthHeading>
+        <Link href="/dashboard" className={`text-sm ${authLinkClass}`}>
+          Go to your dashboard
+        </Link>
+      </AuthFrame>
+    );
   }
 
   if (!sessionUser) {

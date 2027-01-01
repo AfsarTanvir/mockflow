@@ -2,10 +2,11 @@
 
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Mail } from 'lucide-react';
+import { CircleCheck, Mail } from 'lucide-react';
 import { useResendVerification } from '@/query/auth';
+import { AuthHeading, authLinkClass } from '@/components/auth/auth-heading';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Alert } from '@/components/ui/alert';
 
 export default function VerifyPendingForm() {
   const searchParams = useSearchParams();
@@ -14,43 +15,33 @@ export default function VerifyPendingForm() {
   const { mutate: resend, isPending, isSuccess, error } = useResendVerification();
 
   return (
-    <div className="bg-muted flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 text-center sm:p-8">
-        <div className="bg-primary/10 mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full">
-          <Mail className="text-primary size-6" />
-        </div>
+    <div>
+      <AuthHeading icon={Mail} title="Check your email">
+        We sent a verification link to{' '}
+        <span className="text-foreground font-medium break-all">{email}</span>. It expires in 10
+        minutes.
+      </AuthHeading>
 
-        <h1 className="text-foreground mb-2 text-xl font-bold">Check your email</h1>
-        <p className="text-muted-foreground text-sm">We sent a verification link to</p>
-        <p className="text-foreground mb-6 text-sm font-medium">{email}</p>
-        <p className="text-muted-foreground mb-8 text-xs">The link expires in 10 minutes.</p>
+      {error && (
+        <Alert variant="destructive" className="mb-4">
+          {(error as any)?.response?.data?.message ?? "We couldn't send it again. Try once more."}
+        </Alert>
+      )}
+      {isSuccess ? (
+        <Alert variant="success">
+          <CircleCheck /> Sent again. Check your inbox.
+        </Alert>
+      ) : (
+        <Button variant="outline" size="lg" onClick={() => resend()} disabled={isPending}>
+          {isPending ? 'Sending…' : 'Send it again'}
+        </Button>
+      )}
 
-        {isSuccess ? (
-          <p className="text-success mb-6 text-sm">Verification email resent.</p>
-        ) : (
-          <>
-            {error && (
-              <p className="text-destructive mb-4 text-xs">
-                {(error as any)?.response?.data?.message ?? 'Failed to resend'}
-              </p>
-            )}
-            <Button
-              variant="link"
-              onClick={() => resend()}
-              disabled={isPending}
-              className="mx-auto mb-6"
-            >
-              {isPending ? 'Sending…' : "Didn't receive it? Resend"}
-            </Button>
-          </>
-        )}
-
-        <div>
-          <Link href="/auth/login" className="text-muted-foreground text-xs hover:underline">
-            Back to login
-          </Link>
-        </div>
-      </Card>
+      <p className="mt-8 text-sm">
+        <Link href="/auth/login" className={authLinkClass}>
+          Back to sign in
+        </Link>
+      </p>
     </div>
   );
 }
