@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { ApplicationService } from '@adonisjs/core/types';
 import { assert } from '@japa/assert';
 import { pluginAdonisJS } from '@japa/plugin-adonisjs';
@@ -33,6 +34,9 @@ export const configureSuite: Config['configureSuite'] = (suite) => {
       const { ensureTestDatabase } = await import('./helpers/test_database.js');
       await ensureTestDatabase();
       await testUtils.db().migrate();
+      // Redis connects in the background: whichever spec runs first should find it ready.
+      const cache = await import('#services/cache_service');
+      for (let i = 0; i < 20 && !(await cache.isConnected()); i += 1) await sleep(100);
     });
   }
 };

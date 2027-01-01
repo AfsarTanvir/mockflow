@@ -90,6 +90,62 @@ export function findConflict(
   return query.first();
 }
 
+/** What an import replaces in an endpoint that is there already. */
+const IMPORTED = [
+  'status_code',
+  'response_body',
+  'response_headers',
+  'delay_ms',
+  'delay_max_ms',
+  'is_active',
+  'updated_at',
+];
+
+/**
+ * Write many endpoints in few statements. Where the project already has the method and path, that
+ * endpoint is replaced or left alone. Returns how many were new and how many were replaced.
+ */
+export async function insertMany(
+  endpoints: Endpoint[],
+  onConflict: 'replace' | 'leave',
+  client: TransactionClientContract
+): Promise<{ created: number; replaced: number }> {
+  const count = { created: 0, replaced: 0 };
+  // Endpoints are listed in the order they were made, so no two get the same time.
+  const start = Date.now();
+  const rows = endpoints.map((e, i) => {
+    const at = new Date(start + Math.floor(i / 1000)).toISOString();
+    const time = at.replace('Z', `${String(i % 1000).padStart(3, '0')}Z`);
+    return {
+      project_id: e.projectId,
+      method: e.method,
+      path: e.path,
+      status_code: e.statusCode,
+      response_body: e.responseBody === null ? null : JSON.stringify(e.responseBody),
+      response_headers: JSON.stringify(e.responseHeaders),
+      delay_ms: e.delayMs,
+      delay_max_ms: e.delayMaxMs,
+      is_active: e.isActive,
+      created_by: e.createdBy,
+      created_at: time,
+      updated_at: time,
+    };
+  });
+  for (let i = 0; i < rows.length; i += 500) {
+    const insert = client
+      .insertQuery()
+      .table('endpoints')
+      .multiInsert(rows.slice(i, i + 500))
+      .onConflict(['project_id', 'method', 'path']);
+    // xmax is 0 in a row this statement made, and not in one it changed.
+    const saved: { xmax: string }[] = await (
+      onConflict === 'replace' ? insert.merge(IMPORTED) : insert.ignore()
+    ).returning(['id', 'xmax']);
+    for (const row of saved) count[row.xmax === '0' ? 'created' : 'replaced'] += 1;
+  }
+  return count;
+}
+
 /** Remove every endpoint for a project (used when restoring a version snapshot). */
 export function deleteForProject(projectId: string, client?: TransactionClientContract) {
   return Endpoint.query({ client }).where('project_id', projectId).delete();

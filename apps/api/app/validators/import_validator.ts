@@ -6,11 +6,11 @@ import { endpointPath } from './path_rules.js';
 const parsedEndpointSchema = vine.object({
   method: vine.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const),
   path: endpointPath(),
-  statusCode: vine.number().min(100).max(599),
+  statusCode: vine.number().withoutDecimals().min(100).max(599),
   responseBody: vine.any().nullable().optional(),
   responseHeaders: headersRecord().optional(),
-  delayMs: vine.number().min(0).max(5000).optional(),
-  delayMaxMs: vine.number().min(0).max(5000).nullable().optional(),
+  delayMs: vine.number().withoutDecimals().min(0).max(5000).optional(),
+  delayMaxMs: vine.number().withoutDecimals().min(0).max(5000).nullable().optional(),
   isActive: vine.boolean().optional(),
 });
 

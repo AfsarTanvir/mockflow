@@ -5,12 +5,12 @@ export const createScenarioValidator = vine.compile(
   vine.object({
     name: vine.string().trim().minLength(1).maxLength(80),
     description: vine.string().trim().maxLength(500).optional(),
-    statusCode: vine.number().min(100).max(599).optional(),
+    statusCode: vine.number().withoutDecimals().min(100).max(599).optional(),
     responseBody: vine.any().optional(),
     responseHeaders: headersRecord().optional(),
-    delayMs: vine.number().min(0).max(5000).optional(),
-    delayMaxMs: vine.number().min(0).max(5000).optional(),
-    priority: vine.number().min(0).optional(),
+    delayMs: vine.number().withoutDecimals().min(0).max(5000).optional(),
+    delayMaxMs: vine.number().withoutDecimals().min(0).max(5000).optional(),
+    priority: vine.number().withoutDecimals().min(0).max(1_000_000).optional(),
   })
 );
 
@@ -18,12 +18,12 @@ export const updateScenarioValidator = vine.compile(
   vine.object({
     name: vine.string().trim().minLength(1).maxLength(80).optional(),
     description: vine.string().trim().maxLength(500).nullable().optional(),
-    statusCode: vine.number().min(100).max(599).nullable().optional(),
+    statusCode: vine.number().withoutDecimals().min(100).max(599).nullable().optional(),
     responseBody: vine.any().optional(),
     responseHeaders: headersRecord().nullable().optional(),
-    delayMs: vine.number().min(0).max(5000).nullable().optional(),
-    delayMaxMs: vine.number().min(0).max(5000).nullable().optional(),
-    priority: vine.number().min(0).optional(),
+    delayMs: vine.number().withoutDecimals().min(0).max(5000).nullable().optional(),
+    delayMaxMs: vine.number().withoutDecimals().min(0).max(5000).nullable().optional(),
+    priority: vine.number().withoutDecimals().min(0).max(1_000_000).optional(),
   })
 );
 
