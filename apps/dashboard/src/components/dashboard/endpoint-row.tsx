@@ -77,8 +77,8 @@ export function EndpointRow({
         <MethodBadge method={ep.method} />
 
         <div className="min-w-0 flex-1 basis-48">
-          <p className="text-foreground truncate font-mono text-sm">{ep.path}</p>
-          <p className="text-muted-foreground mt-0.5 truncate font-mono text-xs">
+          <p className="text-foreground font-mono text-sm break-all">{ep.path}</p>
+          <p className="text-muted-foreground mt-0.5 font-mono text-xs break-all">
             {mockBaseUrl}
             {ep.path}
           </p>
