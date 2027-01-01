@@ -69,7 +69,9 @@ router
     router
       .post('/login', [AuthController, 'login'])
       .use(middleware.throttle({ max: 10, windowMs: 60_000 }));
-    router.post('/refresh', [AuthController, 'refresh']);
+    router
+      .post('/refresh', [AuthController, 'refresh'])
+      .use(middleware.throttle({ max: 10, windowMs: 60_000 }));
     router.post('/verify/:token', [AuthController, 'verifyEmail']);
     router
       .post('/forgot-password', [AuthController, 'forgotPassword'])
