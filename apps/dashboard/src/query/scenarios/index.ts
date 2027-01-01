@@ -27,6 +27,7 @@ export const useCreateScenario = (endpointId: string) => {
     mutationFn: (body: ScenarioInput) => createScenario(endpointId, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS, endpointId] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINT_STATUS] });
     },
   });
 };
@@ -39,6 +40,7 @@ export const useUpdateScenario = (id: string, endpointId: string) => {
     mutationFn: (body: Partial<ScenarioInput>) => updateScenario(id, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS, endpointId] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINT_STATUS] });
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIO, id] });
     },
   });
@@ -51,6 +53,7 @@ export const useDeleteScenario = (endpointId: string) => {
     mutationFn: (id: string) => deleteScenario(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS, endpointId] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINT_STATUS] });
     },
   });
 };
@@ -62,6 +65,7 @@ export const useActivateScenario = (endpointId: string) => {
     mutationFn: (id: string) => activateScenario(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS, endpointId] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINT_STATUS] });
     },
   });
 };
@@ -73,6 +77,7 @@ export const useDeactivateAllScenarios = (endpointId: string) => {
     mutationFn: () => deactivateAllScenarios(endpointId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS, endpointId] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINT_STATUS] });
     },
   });
 };

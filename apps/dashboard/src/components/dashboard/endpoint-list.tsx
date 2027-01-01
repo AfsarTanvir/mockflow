@@ -2,6 +2,7 @@ import { Plus, Upload, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { useEndpointStatus } from '@/query/endpoints';
 import type { Endpoint } from '@/types';
 import { EndpointRow, type SchedulerAvailability } from './endpoint-row';
 import type { EndpointFormPayload } from './endpoint-form';
@@ -50,6 +51,8 @@ export function EndpointList({
   onCreateFirst,
   onImport,
 }: EndpointListProps) {
+  const { data: statuses } = useEndpointStatus(projectId);
+
   if (isLoading) return <ListSkeleton rows={4} rowClassName="h-[76px]" />;
 
   if (endpoints.length === 0) {
@@ -88,6 +91,7 @@ export function EndpointList({
         <EndpointRow
           key={ep.id}
           endpoint={ep}
+          status={statuses?.find((s) => s.endpointId === ep.id)}
           projectId={projectId}
           mockBaseUrl={mockBaseUrl}
           canWrite={canWrite}

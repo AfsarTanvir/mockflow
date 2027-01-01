@@ -14,6 +14,7 @@ export enum QueryKey {
   // Endpoints
   ENDPOINTS = 'ENDPOINTS',
   MY_ENDPOINTS = 'MY_ENDPOINTS',
+  ENDPOINT_STATUS = 'ENDPOINT_STATUS',
   ENDPOINT = 'ENDPOINT',
 
   // Team

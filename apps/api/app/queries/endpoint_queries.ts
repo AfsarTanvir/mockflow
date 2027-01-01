@@ -14,6 +14,47 @@ export function listForProject(projectId: string, client?: TransactionClientCont
   return Endpoint.query({ client }).where('project_id', projectId).orderBy('created_at', 'asc');
 }
 
+export interface EndpointStatus {
+  endpointId: string;
+  activeScenario: { id: string; name: string } | null;
+  lastHitAt: string | null;
+  activeScheduledCalls: number;
+}
+
+/**
+ * What each endpoint of a project is doing right now. Finding the last call reads one entry of
+ * request_logs_endpoint_id_created_at_idx per endpoint, however many calls there are.
+ */
+export async function statusForProject(projectId: string): Promise<EndpointStatus[]> {
+  const { rows } = await db.rawQuery(
+    `SELECT e.id, s.id AS scenario_id, s.name AS scenario_name, l.created_at AS last_hit_at,
+            (SELECT count(*)::int FROM scheduled_calls c
+              WHERE c.endpoint_id = e.id AND c.is_active
+                AND (c.mode = 'repeat' OR c.run_at > now())) AS scheduled
+       FROM endpoints e
+       LEFT JOIN endpoint_scenarios s ON s.endpoint_id = e.id AND s.is_active
+       LEFT JOIN LATERAL (
+         SELECT created_at FROM request_logs
+          WHERE endpoint_id = e.id ORDER BY created_at DESC LIMIT 1) l ON true
+      WHERE e.project_id = ?`,
+    [projectId]
+  );
+  return rows.map(
+    (r: {
+      id: string;
+      scenario_id: string | null;
+      scenario_name: string;
+      last_hit_at: Date | null;
+      scheduled: number;
+    }) => ({
+      endpointId: r.id,
+      activeScenario: r.scenario_id ? { id: r.scenario_id, name: r.scenario_name } : null,
+      lastHitAt: r.last_hit_at?.toISOString() ?? null,
+      activeScheduledCalls: r.scheduled,
+    })
+  );
+}
+
 /** What a row of the Endpoints page shows: no response body or headers, which can be large. */
 const SUMMARY_COLUMNS = [
   'id',
