@@ -14,6 +14,9 @@ import * as CompanyService from '../../app/services/company_service.js';
 const MASTER_COMPANY_SLUG = 'mockflow-ops';
 
 export default class extends BaseSeeder {
+  // Accounts with a known password: never in production.
+  static environment = ['development', 'test'];
+
   async run() {
     const email = 'dev@mockflow.test';
 
