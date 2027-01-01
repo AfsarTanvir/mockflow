@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { getAuthUser } from '@/services/auth';
+import { requireUser } from '@/lib/require-user';
+import { orNull } from '@/http-client/api-error';
 import { getProject } from '@/services/projects';
 import ProjectDetailClient from './client';
 
@@ -13,7 +14,7 @@ export default async function ProjectDetailPage({
 }) {
   const [{ id }, { tab }] = await Promise.all([params, searchParams]);
 
-  const [user, project] = await Promise.all([getAuthUser(), getProject(id).catch(() => null)]);
+  const [user, project] = await Promise.all([requireUser(), getProject(id).catch(orNull)]);
 
   if (!project) redirect('/dashboard/projects');
 

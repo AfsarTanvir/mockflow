@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
-import { getAuthUser } from '@/services/auth';
+import { requireUser } from '@/lib/require-user';
 import { getMyCompanies } from '@/services/companies';
+import { orNull } from '@/http-client/api-error';
 import { getProject } from '@/services/projects';
 // Reuse the full project-detail UI (endpoints, history, logs, settings).
 // Access is enforced server-side by getProject → assertProjectAccess.
@@ -20,8 +21,8 @@ export default async function TeamProjectDetailPage({
   const [{ slug, teamSlug, id }, { from }] = await Promise.all([params, searchParams]);
 
   const [user, project, companies] = await Promise.all([
-    getAuthUser(),
-    getProject(id).catch(() => null),
+    requireUser(),
+    getProject(id).catch(orNull),
     from === 'company' ? getMyCompanies().catch(() => []) : [],
   ]);
   // The link may have been shared with someone who can't open the company's list.

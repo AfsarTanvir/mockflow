@@ -11,11 +11,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/field';
 import { PasswordInput } from '@/components/ui/password-input';
+import { safeNext } from '@/lib/login-path';
 import { Alert } from '@/components/ui/alert';
 
 export default function LoginForm() {
   const searchParams = useSearchParams();
-  const next = searchParams.get('next') ?? '/dashboard';
+  const next = safeNext(searchParams.get('next'));
 
   const { mutate: signIn, isPending, error } = useSignIn(next);
 
