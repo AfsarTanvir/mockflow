@@ -97,7 +97,8 @@ export const anthropicAdapter: ProviderAdapter = {
         name: b.name,
         input: (b.input ?? {}) as Record<string, unknown>,
       })),
-      raw: message.content,
+      // Claude may end a turn with no content, and refuses to get an empty one back.
+      raw: message.content.length > 0 ? message.content : null,
       stop:
         message.stop_reason === 'tool_use'
           ? 'tools'

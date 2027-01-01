@@ -116,6 +116,7 @@ export function ApprovalCard({
                 {call.target && <> · {call.target}</>}
               </p>
             </div>
+            {call.warning && <p className="text-destructive text-xs">{call.warning}</p>}
             <Json title="Details" text={JSON.stringify(call.input, null, 2)} />
             {decision === undefined ? (
               <div className="flex justify-end gap-2">

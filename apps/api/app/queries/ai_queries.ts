@@ -66,6 +66,8 @@ export async function extendLock(conversationId: string, seconds: number): Promi
   await db
     .from('ai_conversations')
     .where('id', conversationId)
+    // A refresh that arrives after the run ended must not lock the chat again.
+    .whereNotNull('locked_until')
     .update({ locked_until: DateTime.now().plus({ seconds }).toSQL() });
 }
 

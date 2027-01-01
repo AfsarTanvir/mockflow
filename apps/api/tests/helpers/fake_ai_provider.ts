@@ -20,6 +20,12 @@ export interface FakeTurn {
   text?: string;
   calls?: FakeCall[];
   stop?: 'length' | 'refusal';
+  /** Ids for the calls, for providers that make up unusual ones. */
+  ids?: string[];
+  /** Claude: end the turn without any content. */
+  empty?: boolean;
+  /** OpenAI: start the reply, then report it as failed. */
+  failed?: string;
   /** Answer with this HTTP error instead. */
   error?: { status: number; message: string };
   /** Wait between text pieces, to have time to stop the run. */
@@ -96,7 +102,10 @@ export class FakeAiProvider {
     }
     if (url.pathname.endsWith('/key')) return sendJson(res, 200, { data: {} });
 
-    const body = JSON.parse(await readBody(req));
+    const text = await readBody(req);
+    // JSON.stringify writes half an emoji as an escape, which the real APIs refuse.
+    if (/\\ud[89a-f][0-9a-f]{2}/i.test(text)) throw new BadRequest('no low surrogate in string');
+    const body = JSON.parse(text);
     const request = { format, body, headers: req.headers };
     this.requests.push(request);
     CHECKS[format](body);
@@ -152,9 +161,11 @@ export class FakeAiProvider {
         usage: { input_tokens: 10, output_tokens: 1, cache_read_input_tokens: 90 },
       },
     });
-    block({ type: 'thinking', thinking: '', signature: '' }, [
-      { type: 'signature_delta', signature: `sig_${n}` },
-    ]);
+    if (!turn.empty) {
+      block({ type: 'thinking', thinking: '', signature: '' }, [
+        { type: 'signature_delta', signature: `sig_${n}` },
+      ]);
+    }
     if (turn.text) {
       send('content_block_start', { index, content_block: { type: 'text', text: '' } });
       await this.pieces(turn, res, (text) =>
@@ -204,6 +215,11 @@ export class FakeAiProvider {
       top_p: 1,
     };
     send('response.created', { response: { ...base, status: 'in_progress', output: [] } });
+    if (turn.failed) {
+      const error = { code: turn.failed, message: 'The model failed.' };
+      send('response.failed', { response: { ...base, status: 'failed', output: [], error } });
+      return;
+    }
     const output: any[] = [];
     const add = (item: any, during?: () => void) => {
       const output_index = output.length;
@@ -282,7 +298,7 @@ export class FakeAiProvider {
         tool_calls: [
           {
             index,
-            id: `${format}_${n}_${index}`,
+            id: turn.ids?.[index] ?? `${format}_${n}_${index}`,
             type: 'function',
             function: { name: call.name, arguments: json.slice(0, half) },
             // Like Gemini: only the first call of a step carries the signature.
@@ -332,6 +348,9 @@ function checkAnthropic(body: any) {
       if (b.type === 'text' && !b.text) throw new BadRequest('text blocks must be non-empty');
       if (b.type === 'thinking' && !/^sig_\d+$/.test(b.signature)) {
         throw new BadRequest('thinking block was edited');
+      }
+      if (b.type === 'tool_use' && !/^[a-zA-Z0-9_-]+$/.test(b.id)) {
+        throw new BadRequest('tool_use.id must match ^[a-zA-Z0-9_-]+$');
       }
       if (b.type === 'tool_result' && !open.delete(b.tool_use_id)) {
         throw new BadRequest(`unexpected tool_result ${b.tool_use_id}`);

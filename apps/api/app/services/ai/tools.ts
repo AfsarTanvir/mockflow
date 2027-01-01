@@ -27,6 +27,10 @@ export interface ToolDefinition {
   inputSchema: JsonSchema;
   /** Keep only these fields of each item in a list response (saves tokens, hides secrets). */
   pick?: readonly string[];
+  /** The list can be long: take a `search` text and match it against these fields. */
+  searchIn?: readonly string[];
+  /** Shown to the user before they approve it. */
+  warning?: string;
   /** Where to look up what the call is about, shown to the user when they approve it. */
   target?: { path: string; label: (data: any, input: any) => string | undefined };
 }
@@ -47,6 +51,16 @@ const object = (properties: JsonSchema, required: string[] = []): JsonSchema => 
   required,
 });
 
+/** Changing one of these changes who can see something, so the call always asks. */
+const ACCESS_FIELDS = ['isPublic', 'visibility'];
+
+/** What this call does, which can depend on its input. */
+export function accessOf(tool: ToolDefinition, input: Record<string, unknown>): ToolAccess {
+  const changesAccess = ACCESS_FIELDS.some((field) => input[field] !== undefined);
+  return tool.access === 'write' && changesAccess ? 'destructive' : tool.access;
+}
+
+const search = str('Only rows with this text in the method, path or project name');
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 // No `type`: a body can be an object, a list, a string, a number or null.
 const body = { description: 'Any JSON. Strings may hold {{faker.*}} and {{param.*}} templates' };
@@ -165,6 +179,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   {
     name: 'delete_project',
     description: 'Delete a project with all its endpoints, history and logs. Cannot be undone.',
+    warning: 'Its endpoints, history and logs are deleted too. This cannot be undone.',
     access: 'destructive',
     method: 'DELETE',
     path: '/api/projects/:projectId',
@@ -179,8 +194,9 @@ export const TOOLS: readonly ToolDefinition[] = [
     access: 'read',
     method: 'GET',
     path: '/api/endpoints',
-    inputSchema: object({}),
+    inputSchema: object({ search }),
     pick: [...ENDPOINT, 'project'],
+    searchIn: ['method', 'path', 'project'],
   },
   {
     name: 'list_endpoints',
@@ -188,8 +204,9 @@ export const TOOLS: readonly ToolDefinition[] = [
     access: 'read',
     method: 'GET',
     path: '/api/projects/:projectId/endpoints',
-    inputSchema: object({ projectId }, ['projectId']),
+    inputSchema: object({ projectId, search }, ['projectId']),
     pick: ENDPOINT,
+    searchIn: ['method', 'path'],
   },
   {
     name: 'get_endpoint',
@@ -599,7 +616,9 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: 'delete_team',
-    description: 'Delete a team.',
+    description:
+      'Delete a team with all its projects and their endpoints, history and logs. Cannot be undone.',
+    warning: 'All projects of this team are deleted too. This cannot be undone.',
     access: 'destructive',
     method: 'DELETE',
     path: '/api/teams/:teamId',

@@ -125,6 +125,11 @@ export default class AiController {
     { request, response }: HttpContext,
     start: (authorization: string) => Promise<ChatService.Run>
   ) {
+    // Listen before the work starts, or a quick Stop is missed.
+    const abort = new AbortController();
+    response.response.on('close', () => abort.abort());
+    if (request.request.socket.destroyed) abort.abort();
+
     let run: ChatService.Run;
     try {
       run = await start(request.header('authorization')!);
@@ -133,12 +138,10 @@ export default class AiController {
     }
 
     const body = new PassThrough();
-    const abort = new AbortController();
     const write = (text: string) => {
       if (body.writable) body.write(text);
     };
     const keepAlive = setInterval(() => write(': keep-alive\n\n'), KEEP_ALIVE_MS);
-    response.response.on('close', () => abort.abort());
 
     response.header('Content-Type', 'text/event-stream');
     response.header('Cache-Control', 'no-cache, no-transform');

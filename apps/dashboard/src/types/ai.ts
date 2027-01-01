@@ -30,6 +30,8 @@ export interface AiToolCall {
   access?: 'read' | 'write' | 'destructive';
   /** What the call is about, in names ("GET /users"). */
   target?: string;
+  /** What else the change does ("All projects of this team are deleted too"). */
+  warning?: string;
   result?: string;
 }
 

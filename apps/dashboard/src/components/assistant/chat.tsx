@@ -40,6 +40,8 @@ export function Chat({
   const run = useAssistantRun(chatId);
   const { mutate: updateChat, isPending: updating } = useUpdateAiConversation();
   const [draft, setDraft] = useState('');
+  // Until the chat is here there is nothing to add the new messages to.
+  const ready = !chatId || !!chat;
   const input = useRef<HTMLTextAreaElement>(null);
 
   const messages = chat?.messages ?? [];
@@ -49,7 +51,7 @@ export function Chat({
 
   async function send(content: string) {
     const text = content.trim();
-    if (!text || run.running) return;
+    if (!text || run.running || !ready) return;
     setDraft('');
     const started = await startRun({ queryClient, chatId, body: { content: text }, onCreated });
     // Nothing was saved: give the text back instead of losing it.
@@ -170,7 +172,7 @@ export function Chat({
                 type="submit"
                 size="icon"
                 aria-label="Send"
-                disabled={!draft.trim()}
+                disabled={!draft.trim() || !ready}
               >
                 <ArrowUp />
               </Button>

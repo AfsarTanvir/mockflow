@@ -18,6 +18,8 @@ export interface ToolCall {
   access?: ToolAccess;
   /** What the call is about ("GET /users"), looked up when approval is needed. */
   target?: string;
+  /** What else the change does, for the approval card. */
+  warning?: string;
   result?: string;
 }
 

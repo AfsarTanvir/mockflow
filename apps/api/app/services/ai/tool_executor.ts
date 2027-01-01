@@ -53,7 +53,7 @@ function fillPath(path: string, input: Record<string, unknown>): string {
 interface HttpCall {
   method: string;
   url: string;
-  headers: Record<string, string>;
+  headers?: Headers;
   body?: unknown;
 }
 
@@ -62,13 +62,15 @@ function apiCall(tool: ToolDefinition, input: Record<string, unknown>): HttpCall
   const url = new URL(origin() + fillPath(tool.path, input));
   const known = Object.keys(tool.inputSchema.properties as object);
   const rest = Object.fromEntries(
-    Object.entries(input).filter(([key]) => known.includes(key) && !inPath.has(key))
+    Object.entries(input).filter(
+      ([key]) => known.includes(key) && !inPath.has(key) && !(key === 'search' && tool.searchIn)
+    )
   );
   if (tool.method === 'GET') {
     for (const [key, value] of Object.entries(rest)) url.searchParams.set(key, String(value));
-    return { method: 'GET', url: url.href, headers: {} };
+    return { method: 'GET', url: url.href };
   }
-  return { method: tool.method, url: url.href, headers: {}, body: rest };
+  return { method: tool.method, url: url.href, body: rest };
 }
 
 function mockCall(input: Record<string, unknown>): HttpCall {
@@ -84,9 +86,14 @@ function mockCall(input: Record<string, unknown>): HttpCall {
   if (url.origin !== origin() || !url.pathname.startsWith(`/mock/${slug}/`)) {
     throw new ToolInputError('path must stay inside the project');
   }
-  const headers: Record<string, string> = {};
+  const headers = new Headers();
   for (const [name, value] of Object.entries((requestHeaders ?? {}) as object)) {
-    if (!BLOCKED_HEADERS.test(name)) headers[name] = String(value);
+    if (BLOCKED_HEADERS.test(name)) continue;
+    try {
+      headers.set(name, String(value));
+    } catch {
+      throw new ToolInputError(`Invalid request header "${name}"`);
+    }
   }
   return {
     method: String(method),
@@ -98,14 +105,13 @@ function mockCall(input: Record<string, unknown>): HttpCall {
 
 async function send(call: HttpCall, context: ToolContext): Promise<Response> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const headers = new Headers(call.headers);
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
+  if (call.body !== undefined) headers.set('Content-Type', 'application/json');
+  headers.set('Authorization', context.authorization);
   return fetch(call.url, {
     method: call.method,
-    headers: {
-      ...call.headers,
-      Accept: 'application/json',
-      Authorization: context.authorization,
-      ...(call.body !== undefined && { 'Content-Type': 'application/json' }),
-    },
+    headers,
     body: call.body === undefined ? undefined : JSON.stringify(call.body),
     // A mock can answer with a redirect to anywhere: show it, don't follow it.
     redirect: 'manual',
@@ -137,7 +143,38 @@ function withoutInviteTokens(data: any): unknown {
 
 function cap(text: string): string {
   if (text.length <= MAX_RESULT_CHARS) return text;
-  return `${text.slice(0, MAX_RESULT_CHARS)}\n[cut: ${text.length} characters in total]`;
+  // The cut can fall inside an emoji; half of one is not valid JSON for the providers.
+  const kept = text.slice(0, MAX_RESULT_CHARS).replace(/[\uD800-\uDBFF]$/, '');
+  return `${kept}\n[cut: ${text.length} characters in total]`;
+}
+
+/** Long lists are cut between rows, so that every row shown is complete. */
+function capRows(rows: unknown[], canSearch: boolean): string {
+  const kept: string[] = [];
+  let size = 2;
+  for (const row of rows) {
+    const text = JSON.stringify(row);
+    if (size + text.length + 1 > MAX_RESULT_CHARS) break;
+    kept.push(text);
+    size += text.length + 1;
+  }
+  if (kept.length === rows.length) return `[${kept.join(',')}]`;
+  if (kept.length === 0) return cap(JSON.stringify(rows));
+  const hint = canSearch ? ' Use `search` to find the others.' : '';
+  return `[${kept.join(',')}]\n[first ${kept.length} of ${rows.length} rows.${hint}]`;
+}
+
+function searchRows(data: unknown, tool: ToolDefinition, search: unknown): unknown {
+  if (!tool.searchIn || typeof search !== 'string' || !Array.isArray(data)) return data;
+  // "GET /users" has to match too, so look at the fields as one line.
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  return data.filter((row) => {
+    const text = tool
+      .searchIn!.map((field) => (field === 'project' ? row.project?.name : row[field]))
+      .join(' ')
+      .toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
 }
 
 export async function executeTool(
@@ -175,7 +212,13 @@ export async function executeTool(
         ),
       };
     }
-    return { ok: true, content: cap(JSON.stringify(withoutInviteTokens(slim(data, tool.pick)))) };
+    const found = slim(searchRows(data, tool, input.search), tool.pick);
+    return {
+      ok: true,
+      content: Array.isArray(found)
+        ? capRows(found, !!tool.searchIn)
+        : cap(JSON.stringify(withoutInviteTokens(found))),
+    };
   } catch (error) {
     if (error instanceof ToolInputError) return { ok: false, content: error.message };
     if (context.signal?.aborted) return { ok: false, content: 'Stopped by the user.' };
@@ -197,7 +240,7 @@ export async function describeTarget(
   if (!target) return typeof input.name === 'string' ? input.name.slice(0, 200) : undefined;
   try {
     const response = await send(
-      { method: 'GET', url: origin() + fillPath(target.path, input), headers: {} },
+      { method: 'GET', url: origin() + fillPath(target.path, input) },
       context
     );
     if (!response.ok) return undefined;

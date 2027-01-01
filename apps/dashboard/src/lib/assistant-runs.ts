@@ -146,14 +146,28 @@ export async function startRun(options: StartOptions): Promise<boolean> {
     else patch(chatId, { error: error instanceof Error ? error.message : 'Something went wrong' });
   } finally {
     aborts.delete(chatId);
-    if (started && (abort.signal.aborted || getRun(chatId).error)) {
-      // The server saves what was written so far; take its version.
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      await queryClient.refetchQueries({ queryKey: chatKey() });
+    if (abort.signal.aborted || getRun(chatId).error) {
+      await takeServerVersion(queryClient, chatKey(), started);
+      // A change can have gone through without its event reaching us.
+      if (started) refreshPages(queryClient);
     }
     patch(chatId, { running: false, sending: null, text: '' });
   }
   return started;
+}
+
+/**
+ * The server saves what was written so far, and finishes a change it has already sent
+ * (at most 20 seconds). The chat is busy until then, so wait for it.
+ */
+async function takeServerVersion(queryClient: QueryClient, queryKey: string[], started: boolean) {
+  for (let i = 0; i < 25; i++) {
+    await new Promise((resolve) => setTimeout(resolve, i === 0 ? 400 : 1000));
+    await queryClient.refetchQueries({ queryKey });
+    const calls = queryClient.getQueryData<AiChat>(queryKey)?.messages.at(-1)?.toolCalls;
+    // Not started: another tab may be running this chat, and that is not ours to follow.
+    if (!started || !calls?.some((call) => call.status === 'running')) return;
+  }
 }
 
 /**

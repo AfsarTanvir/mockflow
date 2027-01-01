@@ -8,6 +8,8 @@ import Project from '#models/project';
 import Endpoint from '#models/endpoint';
 import ProjectInvite from '#models/project_invite';
 import TeamMember from '#models/team_member';
+import * as AiQueries from '#queries/ai_queries';
+import ThrottleMiddleware from '#middleware/throttle_middleware';
 import AiConnection from '#models/ai_connection';
 import AiConversation from '#models/ai_conversation';
 import AiMessage from '#models/ai_message';
@@ -41,6 +43,8 @@ test.group('AI assistant', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction());
   group.each.setup(async () => {
     fake.reset();
+    // All specs come from one address, and together they pass the limit per minute.
+    (ThrottleMiddleware as unknown as { buckets: Map<string, unknown> }).buckets.clear();
     await cache.flushAll().catch(() => {});
   });
 
@@ -645,5 +649,282 @@ test.group('AI assistant', (group) => {
     const events = await res.text();
     assert.include(events, '"reason":"stopped"');
     assert.notInclude(events, '"type":"error"');
+  });
+
+  /* ---- found in review ---- */
+
+  test('with automatic edits on, changes to who can see something still ask', async ({
+    assert,
+  }) => {
+    const me = await makeUser();
+    const project = await makeProject(me.user);
+    await connect(me);
+    const { id } = await ask(me, 'hi');
+    await call(me, 'PATCH', `/api/ai/conversations/${id}`, { autoApprove: true });
+    fake.script = [
+      { calls: [{ name: 'update_project', input: { projectId: project.id, isPublic: true } }] },
+    ];
+    assert.deepEqual((await ask(me, 'open it', id)).end, { type: 'end', reason: 'approval' });
+    assert.isFalse((await Project.findOrFail(project.id)).isPublic);
+    assert.equal((await lastMessage(id)).toolCalls![0]!.access, 'destructive');
+  });
+
+  test('turning automatic edits off works while the assistant is busy', async ({ assert }) => {
+    const me = await makeUser();
+    const project = await makeProject(me.user);
+    await connect(me);
+    const { id } = await ask(me, 'hi');
+    await call(me, 'PATCH', `/api/ai/conversations/${id}`, { autoApprove: true });
+    const rename = (name: string) => ({
+      calls: [{ name: 'update_project', input: { projectId: project.id, name } }],
+    });
+    let step = 0;
+    fake.respond = async () => {
+      if ((step += 1) === 1) return rename('One');
+      await call(me, 'PATCH', `/api/ai/conversations/${id}`, { autoApprove: false });
+      return rename('Two');
+    };
+    assert.deepEqual((await ask(me, 'rename', id)).end, { type: 'end', reason: 'approval' });
+    assert.equal((await Project.findOrFail(project.id)).name, 'One');
+  });
+
+  test('a change after a delete waits with it, and then runs in order', async ({ assert }) => {
+    const me = await makeUser();
+    const project = await makeProject(me.user);
+    await connect(me);
+    const { id } = await ask(me, 'hi');
+    await call(me, 'PATCH', `/api/ai/conversations/${id}`, { autoApprove: true });
+    const input = { projectId: project.id, method: 'GET', path: '/users' };
+    const as = { authorization: me.auth };
+    const old = JSON.parse((await executeTool('create_endpoint', input, as)).content);
+    const endpointId = (old.endpoint ?? old).id;
+    fake.script = [
+      {
+        calls: [
+          { name: 'delete_endpoint', input: { endpointId } },
+          { name: 'create_endpoint', input: { ...input, statusCode: 201 } },
+        ],
+      },
+      { text: 'Done.' },
+    ];
+    await ask(me, 'replace it', id);
+    const calls = (await lastMessage(id)).toolCalls!;
+    assert.deepEqual(
+      calls.map((c) => c.status),
+      ['pending', 'pending']
+    );
+    await answer(me, id, { [calls[0]!.id]: true, [calls[1]!.id]: true });
+    const left = await Endpoint.query().where('project_id', project.id);
+    assert.deepEqual(
+      left.map((e) => e.statusCode),
+      [201]
+    );
+  });
+
+  test('stopping right after sending is never missed', async ({ assert }) => {
+    const me = await makeUser();
+    await connect(me);
+    fake.respond = async () => {
+      await new Promise((r) => setTimeout(r, 30));
+      return { calls: [{ name: 'list_projects', input: {} }] };
+    };
+    for (const delay of [3, 8, 15, 25]) {
+      const { id } = await AiConversation.create({
+        userId: me.user.id,
+        title: 'x',
+        autoApprove: false,
+      });
+      fake.requests = [];
+      const abort = new AbortController();
+      const sent = fetch(`${api.url}/api/ai/conversations/${id}/messages`, {
+        method: 'POST',
+        headers: { Authorization: me.auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: 'go' }),
+        signal: abort.signal,
+      }).catch(() => {});
+      await new Promise((r) => setTimeout(r, delay));
+      abort.abort();
+      await sent;
+      await new Promise((r) => setTimeout(r, 250));
+      assert.isBelow(fake.requests.length, 3, `stopped after ${delay} ms`);
+      assert.isNull((await AiConversation.findOrFail(id)).lockedUntil);
+    }
+  });
+
+  test('a late lock refresh does not lock a finished chat', async ({ assert }) => {
+    const me = await makeUser();
+    await connect(me);
+    const { id } = await ask(me, 'hi');
+    await AiQueries.extendLock(id, 60);
+    assert.isNull((await AiConversation.findOrFail(id)).lockedUntil);
+  });
+
+  test('deleting a team says what goes with it', async ({ assert }) => {
+    const me = await makeUser();
+    await connect(me);
+    fake.script = [{ calls: [{ name: 'delete_team', input: { teamId: me.user.id } }] }];
+    const { id } = await ask(me, 'delete the team');
+    assert.match((await lastMessage(id)).toolCalls![0]!.warning!, /projects/);
+  });
+
+  test('an empty Claude turn does not break the chat', async ({ assert }) => {
+    const me = await makeUser();
+    await connect(me);
+    fake.script = [{ empty: true }, { text: 'Here.' }];
+    const { id } = await ask(me, 'hi');
+    assert.equal((await ask(me, 'still there?', id)).text, 'Here.');
+  });
+
+  test('call ids of one provider never reach another', async ({ assert }) => {
+    const me = await makeUser();
+    await connect(me, 'openrouter');
+    const claude = await connect(me, 'anthropic', false);
+    fake.script = [
+      { calls: [{ name: 'list_projects', input: {} }], ids: ['functions.list_projects:0'] },
+      { text: 'None.' },
+      { text: 'Hello from Claude.' },
+    ];
+    const { id } = await ask(me, 'list');
+    await call(me, 'PATCH', `/api/ai/connections/${claude.id}`, { isActive: true });
+    assert.equal((await ask(me, 'hi', id)).text, 'Hello from Claude.');
+  });
+
+  test('a result cut inside an emoji stays valid', async ({ assert }) => {
+    const me = await makeUser();
+    const project = await makeProject(me.user);
+    await connect(me);
+    const endpoint = await Endpoint.create({
+      projectId: project.id,
+      method: 'GET',
+      path: '/emoji',
+      statusCode: 200,
+      responseBody: '😀'.repeat(20_000) as any,
+      responseHeaders: {},
+      delayMs: 0,
+      isActive: true,
+      createdBy: me.user.id,
+    });
+    for (const pad of ['', 'x']) {
+      await endpoint.merge({ responseBody: (pad + '😀'.repeat(20_000)) as any }).save();
+      await cache.flushAll().catch(() => {});
+      fake.script = [
+        { calls: [{ name: 'get_endpoint', input: { endpointId: endpoint.id } }] },
+        { text: 'Long.' },
+      ];
+      assert.deepEqual((await ask(me, 'show it')).end, { type: 'end', reason: 'done' });
+    }
+  });
+
+  test('a failed OpenAI reply shows what went wrong', async ({ assert }) => {
+    const me = await makeUser();
+    await connect(me, 'openai');
+    fake.script = [{ failed: 'rate_limit_exceeded' }];
+    const { end } = await ask(me, 'hi');
+    assert.deepEqual(end, {
+      type: 'error',
+      message: 'ChatGPT rate limit or quota reached. Try again in a moment.',
+    });
+  });
+
+  test('long lists are cut between rows and can be searched', async ({ assert }) => {
+    const me = await makeUser();
+    const project = await makeProject(me.user);
+    await Endpoint.createMany(
+      Array.from({ length: 150 }, (_, i) => ({
+        projectId: project.id,
+        method: 'GET' as const,
+        path: `/things/${i}/details`,
+        statusCode: 200,
+        responseBody: {},
+        responseHeaders: {},
+        delayMs: 0,
+        isActive: true,
+        createdBy: me.user.id,
+      }))
+    );
+    const as = { authorization: me.auth };
+    for (const [name, input] of [
+      ['list_endpoints', { projectId: project.id }],
+      ['list_my_endpoints', {}],
+    ] as const) {
+      const all = await executeTool(name, input, as);
+      const [rows, note] = all.content.split('\n');
+      assert.isAbove(JSON.parse(rows!).length, 20);
+      assert.match(note!, /of 150 rows.*search/);
+      for (const i of [0, 75, 149]) {
+        const found = await executeTool(name, { ...input, search: `get /things/${i}/` }, as);
+        assert.deepEqual(
+          JSON.parse(found.content).map((e: any) => e.path),
+          [`/things/${i}/details`]
+        );
+      }
+    }
+  });
+
+  test('a first message that is refused leaves no empty chat', async ({ assert }) => {
+    const me = await makeUser();
+    await connect(me);
+    fake.respond = () => ({ text: 'word '.repeat(40), slowMs: 20 });
+    const running = [1, 2, 3].map((i) => ask(me, `chat ${i}`));
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal((await ask(me, 'one too many')).status, 429);
+    await Promise.all(running);
+    assert.lengthOf(await AiConversation.query().where('user_id', me.user.id), 3);
+  });
+
+  test('call_mock sends one content type, however the model writes it', async ({ assert }) => {
+    const me = await makeUser();
+    const project = await makeProject(me.user);
+    const as = { authorization: me.auth };
+    const run = async (name: string, input: object) =>
+      JSON.parse((await executeTool(name, input as any, as)).content);
+    const made = await run('create_endpoint', {
+      projectId: project.id,
+      method: 'POST',
+      path: '/login',
+    });
+    const scenario = await run('create_scenario', {
+      endpointId: (made.endpoint ?? made).id,
+      name: 'Bad password',
+      statusCode: 401,
+    });
+    await run('create_rule', {
+      scenarioId: (scenario.scenario ?? scenario).id,
+      source: 'body',
+      field: 'password',
+      operator: 'equals',
+      value: 'wrong',
+    });
+    const res = await run('call_mock', {
+      slug: project.slug,
+      method: 'POST',
+      path: '/login',
+      requestHeaders: { 'content-type': 'application/json' },
+      requestBody: { password: 'wrong' },
+    });
+    assert.equal(res.status, 401);
+  });
+
+  test('an impersonation session can’t be renewed into a normal one', async ({ assert }) => {
+    const me = await makeUser();
+    assert.equal((await call(me, 'POST', '/api/auth/refresh')).status, 200);
+    const admin = await makeUser(`impersonation:by:${me.user.id}`);
+    assert.equal((await call(admin, 'POST', '/api/auth/refresh')).status, 403);
+  });
+
+  test('a plain-text body can be saved, listed and returned', async ({ assert }) => {
+    const me = await makeUser();
+    const project = await makeProject(me.user);
+    const as = { authorization: me.auth };
+    for (const responseBody of ['hello 😀', '123', 7, [1], null]) {
+      const path = `/b${(n += 1)}`;
+      const input = { projectId: project.id, method: 'GET', path, responseBody };
+      assert.isTrue((await executeTool('create_endpoint', input, as)).ok);
+      const res = await executeTool('call_mock', { slug: project.slug, method: 'GET', path }, as);
+      assert.include(res.content, '"status":200');
+      if (responseBody === 'hello 😀') assert.include(res.content, 'hello 😀');
+    }
+    const list = await executeTool('list_endpoints', { projectId: project.id }, as);
+    assert.lengthOf(JSON.parse(list.content), 5);
   });
 });

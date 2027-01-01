@@ -9,7 +9,7 @@ import { configFor, describeProviderError } from '#services/ai/connection_servic
 import { SYSTEM_PROMPT } from '#services/ai/knowledge';
 import { PROVIDERS } from '#services/ai/providers';
 import { describeTarget, executeTool, type ToolContext } from '#services/ai/tool_executor';
-import { TOOLS, findTool } from '#services/ai/tools';
+import { TOOLS, accessOf, findTool } from '#services/ai/tools';
 import type { HistoryItem, ProviderConfig, RequestedCall } from '#services/ai/types';
 
 /**
@@ -97,7 +97,7 @@ export async function startMessage(
     ? await getConversation(userId, conversationId)
     : await AiConversation.create({ userId, title: titleFrom(content), autoApprove: false });
 
-  return lockedRun(conversation, async () => {
+  const prepare = async (): Promise<Run> => {
     const messages = await AiQueries.listMessages(conversation.id);
     if (historySize(messages) > MAX_HISTORY_CHARS) {
       throw fail('This chat is too long. Start a new one.', 422, 'E_AI_CHAT_TOO_LONG');
@@ -113,7 +113,14 @@ export async function startMessage(
       emit({ type: 'message', message });
       await loop({ conversation, messages, connection, config, authorization, emit, signal });
     };
-  });
+  };
+  try {
+    return await lockedRun(conversation, prepare);
+  } catch (error) {
+    // Refused before it started: don't leave an empty chat in the list.
+    if (!conversationId) await conversation.delete();
+    throw error;
+  }
 }
 
 /** Answer the calls that wait for approval, then let the model continue. */
@@ -265,10 +272,12 @@ async function loop(run: RunState): Promise<void> {
     }
 
     const complete = turn.stop === 'done' || turn.stop === 'tools';
+    // The user can turn automatic edits off while the assistant works.
+    run.conversation.autoApprove = (await currentChat(run)).autoApprove;
     const message = await addAssistant(run, {
       content: turn.text,
       // A reply that was cut off can hold half a tool call: never run or replay it.
-      toolCalls: turn.stop === 'tools' ? turn.toolCalls.map((c) => toToolCall(run, c)) : null,
+      toolCalls: turn.stop === 'tools' ? toToolCalls(run, turn.toolCalls) : null,
       providerData: complete ? turn.raw : null,
       fingerprint: complete ? print : null,
       inputTokens: turn.inputTokens,
@@ -289,6 +298,17 @@ async function loop(run: RunState): Promise<void> {
   emit({ type: 'end', reason: 'step_limit' });
 }
 
+/** Once one call has to wait, so do the changes after it: they may depend on it. */
+function toToolCalls(run: RunState, requested: RequestedCall[]): ToolCall[] {
+  let waiting = false;
+  return requested.map((request) => {
+    const call = toToolCall(run, request);
+    if (waiting && call.status === 'running' && call.access !== 'read') call.status = 'pending';
+    waiting ||= call.status === 'pending';
+    return call;
+  });
+}
+
 /** Decide what happens to a requested call: run it, ask first, or refuse it. */
 function toToolCall(run: RunState, { id, name, input }: RequestedCall): ToolCall {
   const tool = findTool(name);
@@ -298,9 +318,16 @@ function toToolCall(run: RunState, { id, name, input }: RequestedCall): ToolCall
   if (!input) {
     return { id, name, input: {}, status: 'error', result: 'The arguments were not valid JSON.' };
   }
-  const runsNow =
-    tool.access === 'read' || (tool.access === 'write' && run.conversation.autoApprove);
-  return { id, name, input, access: tool.access, status: runsNow ? 'running' : 'pending' };
+  const access = accessOf(tool, input);
+  const runsNow = access === 'read' || (access === 'write' && run.conversation.autoApprove);
+  return {
+    id,
+    name,
+    input,
+    access,
+    status: runsNow ? 'running' : 'pending',
+    ...(tool.warning && { warning: tool.warning }),
+  };
 }
 
 /**
@@ -386,6 +413,12 @@ async function saveCalls(message: AiMessage): Promise<void> {
   await message.save();
 }
 
+async function currentChat({ conversation }: RunState): Promise<AiConversation> {
+  const chat = await AiQueries.findConversation(conversation.userId, conversation.id);
+  if (!chat) throw new ChatDeletedError();
+  return chat;
+}
+
 async function addAssistant(
   run: RunState,
   data: Partial<
@@ -395,10 +428,8 @@ async function addAssistant(
     >
   >
 ): Promise<AiMessage> {
-  const { id, userId } = run.conversation;
-  if (!(await AiQueries.findConversation(userId, id))) throw new ChatDeletedError();
   const message = await AiMessage.create({
-    conversationId: id,
+    conversationId: (await currentChat(run)).id,
     role: 'assistant',
     model: run.connection.model,
     ...data,
@@ -423,16 +454,18 @@ function fingerprint(connection: AiConnection): string {
 }
 
 function toHistory(messages: AiMessage[], print: string): HistoryItem[] {
-  return messages.map((m) =>
-    m.role === 'user'
-      ? { role: 'user', content: m.content }
-      : {
-          role: 'assistant',
-          content: m.content,
-          toolCalls: m.toolCalls ?? [],
-          raw: m.fingerprint === print ? m.providerData : null,
-        }
-  );
+  return messages.map((m) => {
+    if (m.role === 'user') return { role: 'user', content: m.content };
+    const raw = m.fingerprint === print ? m.providerData : null;
+    const calls = m.toolCalls ?? [];
+    return {
+      role: 'assistant',
+      content: m.content,
+      // Each provider has its own rules for call ids: give rebuilt calls ids all accept.
+      toolCalls: raw ? calls : calls.map((c, i) => ({ ...c, id: `call_${m.id}_${i}` })),
+      raw,
+    };
+  });
 }
 
 function historySize(messages: AiMessage[]): number {

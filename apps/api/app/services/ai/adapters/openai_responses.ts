@@ -86,11 +86,18 @@ export const openaiResponsesAdapter: ProviderAdapter = {
     );
     stream.on('response.output_text.delta', (event) => onText(event.delta));
     const response = await stream.finalResponse();
+    if (response.status === 'failed') {
+      const { code, message } = response.error ?? {};
+      const status = code === 'rate_limit_exceeded' ? 429 : code === 'server_error' ? 500 : 400;
+      throw Object.assign(new Error(message ?? 'The reply failed'), { status });
+    }
 
     const calls = response.output.filter((o) => o.type === 'function_call');
-    const refused = response.output.some(
-      (o) => o.type === 'message' && o.content.some((c) => c.type === 'refusal')
-    );
+    const refused =
+      response.incomplete_details?.reason === 'content_filter' ||
+      response.output.some(
+        (o) => o.type === 'message' && o.content.some((c) => c.type === 'refusal')
+      );
     const finished = response.status === 'completed';
     return {
       text: response.output
@@ -103,8 +110,8 @@ export const openaiResponsesAdapter: ProviderAdapter = {
         input: parseArguments(c.arguments),
       })),
       // `parsed_arguments` / `parsed` are added by the SDK; the API rejects them.
-      raw: stripParsed(response.output),
-      stop: !finished ? 'length' : refused ? 'refusal' : calls.length > 0 ? 'tools' : 'done',
+      raw: response.output.length > 0 ? stripParsed(response.output) : null,
+      stop: refused ? 'refusal' : !finished ? 'length' : calls.length > 0 ? 'tools' : 'done',
       inputTokens: response.usage?.input_tokens ?? 0,
       outputTokens: response.usage?.output_tokens ?? 0,
     };
