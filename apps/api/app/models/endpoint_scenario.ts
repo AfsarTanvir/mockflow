@@ -24,7 +24,7 @@ export default class EndpointScenario extends BaseModel {
 
   @column({
     prepare: (value) => (value !== null && value !== undefined ? JSON.stringify(value) : null),
-    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+    // No `consume`: the driver has parsed the JSON already, and a body can be a string.
   })
   declare responseBody: Record<string, unknown> | null;
 
