@@ -33,7 +33,11 @@ export default function TeamDetailClient({ teamId }: { teamId: string }) {
   const companyId = team?.companyId ?? '';
 
   const { data: myProfile } = useMyProfile(companyId);
-  const { data: members = [], isLoading: membersLoading } = useTeamMembers(teamId);
+  const {
+    data: members = [],
+    isLoading: membersLoading,
+    error: membersError,
+  } = useTeamMembers(teamId);
   const { data: companyProfiles = [] } = useProfilesInCompany(companyId);
 
   const myMembership = members.find((m) => m.profileId === myProfile?.id);
@@ -41,7 +45,11 @@ export default function TeamDetailClient({ teamId }: { teamId: string }) {
   const isTeamAdmin = myMembership?.role === 'admin';
   const canManage = isCompanyAdmin || isTeamAdmin;
 
-  const { mutate: deleteTeam, isPending: deleting } = useDeleteWorkspaceTeam(companyId);
+  const {
+    mutate: deleteTeam,
+    isPending: deleting,
+    error: deleteError,
+  } = useDeleteWorkspaceTeam(companyId);
   const confirm = useConfirm();
 
   async function handleDelete() {
@@ -104,6 +112,8 @@ export default function TeamDetailClient({ teamId }: { teamId: string }) {
         }
       />
 
+      {deleteError && <Alert variant="destructive">{deleteError.message}</Alert>}
+
       {canManage && (
         <Card className="p-5">
           <h2 className="text-foreground mb-4 text-sm font-semibold">Add someone</h2>
@@ -119,6 +129,8 @@ export default function TeamDetailClient({ teamId }: { teamId: string }) {
       <Section title={`Members (${members.length})`}>
         {membersLoading ? (
           <ListSkeleton rows={3} />
+        ) : membersError && members.length === 0 ? (
+          <Alert variant="destructive">{membersError.message}</Alert>
         ) : members.length === 0 ? (
           <EmptyState icon={UsersRound} title="No members yet" />
         ) : (
@@ -231,8 +243,9 @@ function MemberRow({
   isSelf: boolean;
 }) {
   const name = membership.profile?.displayName ?? 'Unknown profile';
-  const { mutate: changeRole, isPending: changing } = useChangeTeamMemberRole(teamId, companyId);
-  const { mutate: removeMember, isPending: removing } = useRemoveTeamMember(teamId, companyId);
+  const change = useChangeTeamMemberRole(teamId, companyId);
+  const remove = useRemoveTeamMember(teamId, companyId);
+  const error = change.error ?? remove.error;
   const confirm = useConfirm();
 
   return (
@@ -257,13 +270,14 @@ function MemberRow({
           <Button
             variant="ghost"
             size="sm"
-            disabled={changing}
-            onClick={() =>
-              changeRole({
+            disabled={change.isPending}
+            onClick={() => {
+              remove.reset();
+              change.mutate({
                 profileId: membership.profileId,
                 role: membership.role === 'member' ? 'admin' : 'member',
-              })
-            }
+              });
+            }}
           >
             {membership.role === 'member' ? 'Make admin' : 'Make member'}
           </Button>
@@ -272,7 +286,7 @@ function MemberRow({
             size="icon-sm"
             aria-label={`Remove ${name}`}
             title="Remove from team"
-            disabled={removing}
+            disabled={remove.isPending}
             className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             onClick={async () => {
               const ok = await confirm({
@@ -281,12 +295,19 @@ function MemberRow({
                 confirmText: 'Remove',
                 destructive: true,
               });
-              if (ok) removeMember(membership.profileId);
+              if (!ok) return;
+              change.reset();
+              remove.mutate(membership.profileId);
             }}
           >
             <Trash2 />
           </Button>
         </div>
+      )}
+      {error && (
+        <Alert variant="destructive" className="basis-full">
+          {error.message}
+        </Alert>
       )}
     </li>
   );
