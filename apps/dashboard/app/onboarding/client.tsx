@@ -24,7 +24,7 @@ export default function OnboardingClient({ email }: { email: string }) {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<CreateCompanyInput>({
+  } = useForm({
     resolver: zodResolver(createCompanySchema),
     defaultValues: { name: '', visibility: 'private' },
   });

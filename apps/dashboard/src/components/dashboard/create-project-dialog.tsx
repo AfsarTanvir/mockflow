@@ -42,7 +42,7 @@ function ProjectForm({ onOpenChange, onCreate, isPending, error }: Props) {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<CreateProjectInput>({
+  } = useForm({
     resolver: zodResolver(createProjectSchema),
     defaultValues: { basePath: '/', isPublic: false },
   });
