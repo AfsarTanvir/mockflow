@@ -90,7 +90,9 @@ router
     router.get('/me', [AuthController, 'me']);
     router.patch('/profile', [AuthController, 'updateProfile']);
     router.post('/avatar', [AuthController, 'uploadAvatar']).use(middleware.upload());
-    router.post('/resend-verification', [AuthController, 'resendVerification']);
+    router
+      .post('/resend-verification', [AuthController, 'resendVerification'])
+      .use(middleware.throttle({ max: 5, windowMs: 10 * 60_000 }));
     router.post('/logout', [AuthController, 'logout']);
   })
   .prefix('/api/auth')
@@ -162,7 +164,10 @@ router
 router
   .group(() => {
     router.get('/:projectId/team', [TeamController, 'index']);
-    router.post('/:projectId/team/invite', [TeamController, 'invite']);
+    // Each one sends an email.
+    router
+      .post('/:projectId/team/invite', [TeamController, 'invite'])
+      .use(middleware.throttle({ max: 30, windowMs: 10 * 60_000 }));
     router.put('/:projectId/team/:memberId/role', [TeamController, 'updateRole']);
     router.delete('/:projectId/team/:memberId', [TeamController, 'removeMember']);
     router.delete('/:projectId/invites/:inviteId', [TeamController, 'revokeInvite']);

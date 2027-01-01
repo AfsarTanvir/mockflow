@@ -1,5 +1,12 @@
 import { test } from '@japa/runner';
-import { hasEmailTransport, getFromAddress } from '#app/services/email_service';
+import nodemailer from 'nodemailer';
+import {
+  getFromAddress,
+  hasEmailTransport,
+  sendInviteEmail,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from '#app/services/email_service';
 
 /**
  * Both helpers read from process.env. Each test snapshots and restores the
@@ -111,5 +118,50 @@ test.group('email_service / getFromAddress', (group) => {
     const from = getFromAddress();
     assert.equal(from.name, 'Spaces');
     assert.equal(from.address, 'hello@example.com');
+  });
+});
+
+test.group('email_service / content', (group) => {
+  let snap: Record<string, string | undefined>;
+  let sent: { subject: string; html: string; text: string }[];
+  const { createTransport } = nodemailer;
+
+  group.each.setup(() => {
+    snap = snapshotEnv();
+    clearEnv();
+    Object.assign(process.env, { SMTP_USER: 'u', SMTP_PASS: 'p' });
+    sent = [];
+    const fake = { sendMail: async (mail: (typeof sent)[number]) => sent.push(mail) && {} };
+    nodemailer.createTransport = (() => fake) as unknown as typeof createTransport;
+    return () => {
+      nodemailer.createTransport = createTransport;
+      restoreEnv(snap);
+    };
+  });
+
+  test('names are shown as typed and never as HTML', async ({ assert }) => {
+    const name = `<a href="https://example.com">Ann & Bo's</a>`;
+    const shown = '&lt;a href=&quot;https://example.com&quot;&gt;Ann &amp; Bo&#x27;s&lt;/a&gt;';
+    const toEmail = '"<b>x</b>"@example.com';
+    await sendVerificationEmail({ toEmail, userName: name, verificationToken: 'tok1' });
+    await sendPasswordResetEmail({ toEmail, userName: name, resetToken: 'tok2' });
+    await sendInviteEmail({
+      toEmail,
+      inviterName: name,
+      projectName: name,
+      role: 'viewer',
+      inviteToken: 'tok3',
+    });
+
+    assert.lengthOf(sent, 3);
+    for (const [i, mail] of sent.entries()) {
+      assert.include(mail.html, shown);
+      assert.notInclude(mail.html, 'example.com">Ann');
+      assert.notInclude(mail.html, '<b>x');
+      assert.include(mail.text, name);
+      const link = mail.html.match(/<a href="([^"]+)"/)![1];
+      assert.match(link, new RegExp(`^http.*tok${i + 1}$`));
+      assert.lengthOf(mail.html.match(/<a /g)!, 1);
+    }
   });
 });

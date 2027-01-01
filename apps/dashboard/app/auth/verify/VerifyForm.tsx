@@ -30,8 +30,7 @@ export default function VerifyForm() {
       <div>
         <AuthHeading icon={CircleX} tone="destructive" title="This link doesn't work">
           {token
-            ? ((error as any)?.response?.data?.message ??
-              'It may have expired, or been used already.')
+            ? (error?.message ?? 'It may have expired, or been used already.')
             : 'Part of it is missing. Open the link from your email again.'}
         </AuthHeading>
         <Link href="/auth/login" className={`text-sm ${authLinkClass}`}>

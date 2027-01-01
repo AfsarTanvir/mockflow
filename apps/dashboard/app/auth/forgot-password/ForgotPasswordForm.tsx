@@ -61,22 +61,7 @@ export default function ForgotPasswordForm() {
           />
         </Field>
 
-        {error && (
-          <Alert variant="destructive" className="flex-col">
-            <p>
-              {(error as any)?.response?.data?.message ??
-                "We couldn't send the reset link. Try again in a moment."}
-            </p>
-            {(error as any)?.response?.status === 404 && (
-              <p>
-                <Link href="/auth/register" className="font-medium underline">
-                  Create an account
-                </Link>{' '}
-                instead.
-              </p>
-            )}
-          </Alert>
-        )}
+        {error && <Alert variant="destructive">{error.message}</Alert>}
 
         <Button type="submit" size="lg" className="w-full" disabled={isPending || !email.trim()}>
           {isPending ? 'Sending…' : 'Send reset link'}
