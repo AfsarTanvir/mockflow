@@ -6,6 +6,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   // localhost). Keep API_URL in step with PORT so exported mock URLs resolve.
   PORT: Env.schema.number.optional(),
   HOST: Env.schema.string.optional(),
+  // Reverse proxies whose X-Forwarded-* headers count, see config/app.ts.
+  TRUST_PROXY: Env.schema.string.optional(),
   APP_SECRET: Env.schema.string(),
 
   DB_CONNECTION: Env.schema.string(),
