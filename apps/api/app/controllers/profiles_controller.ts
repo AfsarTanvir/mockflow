@@ -3,6 +3,7 @@ import { Exception } from '@adonisjs/core/exceptions';
 import { respondError } from '#app/exceptions/respond_error';
 import type Profile from '#models/profile';
 import type ProfileMetadata from '#models/profile_metadata';
+import * as CompanyQueries from '#queries/company_queries';
 import * as ProfileQueries from '#queries/profile_queries';
 import * as ProfileService from '#services/profile_service';
 import { AVATAR_EXTNAMES, AVATAR_MAX_SIZE } from '#services/avatar_service';
@@ -89,15 +90,19 @@ export default class ProfilesController {
       return response.ok(fullView(profile, metadata));
     }
 
-    // Public profile — anyone gets the safe card.
-    if (profile.visibility === 'public') {
-      return response.ok(publicCardView(profile, metadata));
-    }
-
-    // company_member_only — must be active in the same company.
     const actor = userId
       ? await ProfileQueries.findActiveByUserAndCompany(userId, profile.companyId)
       : null;
+
+    // Public profile — anyone gets the safe card, unless it would reveal a private company.
+    if (profile.visibility === 'public') {
+      const company = actor ? null : await CompanyQueries.findById(profile.companyId);
+      if (actor || (company && company.visibility !== 'private')) {
+        return response.ok(publicCardView(profile, metadata));
+      }
+    }
+
+    // company_member_only — must be active in the same company.
     if (!actor) return response.notFound({ message: 'Profile not found' });
     return response.ok(fullView(profile, metadata));
   }

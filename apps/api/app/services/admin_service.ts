@@ -1,9 +1,11 @@
 import { DateTime } from 'luxon';
 import db from '@adonisjs/lucid/services/db';
 import { Exception } from '@adonisjs/core/exceptions';
+import ImpersonationLog from '#models/impersonation_log';
 import User from '#models/user';
 import Profile from '#models/profile';
 import type { ProfileRole } from '#models/profile';
+import * as AdminAccessService from '#services/admin_access_service';
 import * as AdminQueries from '#queries/admin_queries';
 import * as CompanyService from '#services/company_service';
 import { cleanupForInactiveProfile } from '#services/team_membership_service';
@@ -106,7 +108,8 @@ export async function changeProfileRole(
 /* ---- impersonation ---- */
 export const IMPERSONATION_TOKEN_PREFIX = 'impersonation:by:';
 
-export async function impersonate(targetUserId: string, actingUser: User) {
+/** Sign in as someone else for an hour. Not as another super-admin. Every use is written down. */
+export async function impersonate(targetUserId: string, actingUser: User, ip: string) {
   const target = await AdminQueries.findUser(targetUserId);
   if (!target) {
     throw new Exception('User not found', { status: 404, code: 'E_USER_NOT_FOUND' });
@@ -115,15 +118,24 @@ export async function impersonate(targetUserId: string, actingUser: User) {
     throw new Exception('Cannot impersonate yourself', { status: 422, code: 'E_SELF_IMPERSONATE' });
   }
 
+  if (await AdminAccessService.isSuperAdmin(target)) {
+    throw new Exception('Cannot impersonate another platform admin', {
+      status: 403,
+      code: 'E_ADMIN_IMPERSONATE',
+    });
+  }
+
+  // First the record: without it there is no token.
+  await ImpersonationLog.create({
+    adminId: actingUser.id,
+    adminEmail: actingUser.email,
+    targetId: target.id,
+    targetEmail: target.email,
+    ip,
+  });
   const token = await User.accessTokens.create(target, ['*'], {
     name: `${IMPERSONATION_TOKEN_PREFIX}${actingUser.id}`,
     expiresIn: '1 hour',
-  });
-
-  console.info('[MockFlow][AUDIT] impersonation', {
-    admin: actingUser.id,
-    target: target.id,
-    at: new Date().toISOString(),
   });
 
   return { token, target };

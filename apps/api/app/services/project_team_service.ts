@@ -79,7 +79,7 @@ export async function invite(
   }
 
   const email = input.email.toLowerCase();
-  const existingUser = await UserQueries.findByEmailInsensitive(email);
+  const existingUser = await UserQueries.findByEmail(email);
   if (existingUser) {
     const alreadyMember = await TeamMemberQueries.findForProjectUser(project.id, existingUser.id);
     if (alreadyMember) {

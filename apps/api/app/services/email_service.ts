@@ -91,7 +91,7 @@ export async function sendVerificationEmail({
                 <p style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;">Verify your email</p>
                 <p style="margin:0 0 24px;font-size:15px;color:#6b7280;">
                   Hi <strong style="color:#111827;">${userName}</strong>, click the button below to verify your email address.
-                  This link expires in <strong style="color:#111827;">10 minutes</strong>.
+                  This link expires in <strong style="color:#111827;">24 hours</strong>.
                 </p>
 
                 <table cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
@@ -124,7 +124,7 @@ export async function sendVerificationEmail({
     </table>
   </body>
 </html>`,
-    text: `Hi ${userName},\n\nVerify your MockFlow email: ${verifyUrl}\n\nThis link expires in 10 minutes.\n\nIf you didn't create a MockFlow account, ignore this email.`,
+    text: `Hi ${userName},\n\nVerify your MockFlow email: ${verifyUrl}\n\nThis link expires in 24 hours.\n\nIf you didn't create a MockFlow account, ignore this email.`,
   });
 
   const transportInfo = info as unknown as Record<string, unknown>;

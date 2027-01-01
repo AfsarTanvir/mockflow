@@ -7,15 +7,11 @@ export function findById(id: string, client?: TransactionClientContract) {
   return User.find(id, { client });
 }
 
-export function findByEmail(email: string, client?: TransactionClientContract) {
-  return User.findBy('email', email, { client });
-}
-
 /**
- * Look a user up by email for admin-facing flows. Emails aren't normalised at
- * signup, so prefer an exact match and fall back to a case-insensitive one.
+ * The user with this email address, whatever its case. New accounts are stored in lower case;
+ * an older pair that differs only in case keeps both, and then the exact spelling decides.
  */
-export async function findByEmailInsensitive(email: string, client?: TransactionClientContract) {
+export async function findByEmail(email: string, client?: TransactionClientContract) {
   const exact = await User.findBy('email', email, { client });
   if (exact) return exact;
   return User.query({ client })

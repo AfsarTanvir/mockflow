@@ -4,7 +4,13 @@ import { msg } from './messages.js';
 export const registerValidator = vine.compile(
   vine.object({
     name: vine.string().trim().minLength(2).maxLength(100),
-    email: vine.string().trim().email().unique({ table: 'users', column: 'email' }),
+    // Stored in lower case: A@x.com and a@x.com are one person.
+    email: vine
+      .string()
+      .trim()
+      .email()
+      .toLowerCase()
+      .unique({ table: 'users', column: 'email', caseInsensitive: true }),
     password: vine.string().minLength(8).maxLength(64),
   })
 );

@@ -246,9 +246,13 @@ export default class AdminController {
   }
 
   /* ---- impersonation ---- */
-  async impersonate({ auth, params, response }: HttpContext) {
+  async impersonate({ auth, params, request, response }: HttpContext) {
     try {
-      const { token, target } = await AdminService.impersonate(params.userId, auth.user!);
+      const { token, target } = await AdminService.impersonate(
+        params.userId,
+        auth.user!,
+        request.ip()
+      );
       return response.ok({
         token: token.value!.release(),
         user: userView(target),
