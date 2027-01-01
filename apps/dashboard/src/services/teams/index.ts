@@ -1,11 +1,5 @@
 import httpClient from '@/http-client';
-import type {
-  TeamResponse,
-  ProjectInvite,
-  Membership,
-  PendingInvite,
-  Team as WorkspaceTeam,
-} from '@/types';
+import type { TeamResponse, ProjectInvite, PendingInvite, Team as WorkspaceTeam } from '@/types';
 import type {
   InviteMemberInput,
   UpdateRoleInput,
@@ -47,11 +41,6 @@ export async function removeMember(projectId: string, memberId: string): Promise
 
 export async function revokeInvite(projectId: string, inviteId: string): Promise<void> {
   await httpClient.delete(`/api/projects/${projectId}/invites/${inviteId}`);
-}
-
-export async function getMyMemberships(): Promise<Membership[]> {
-  const { data } = await httpClient.get<Membership[]>('/api/team');
-  return data;
 }
 
 /** What they joined: a project or a company. */

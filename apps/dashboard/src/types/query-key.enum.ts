@@ -19,7 +19,6 @@ export enum QueryKey {
   // Team
   TEAM_MEMBERS = 'TEAM_MEMBERS',
   TEAM_INVITES = 'TEAM_INVITES',
-  MY_MEMBERSHIPS = 'MY_MEMBERSHIPS',
 
   // Versions
   VERSIONS = 'VERSIONS',
@@ -59,7 +58,6 @@ export enum QueryKey {
 
   // Workspace teams
   TEAMS_IN_COMPANY = 'TEAMS_IN_COMPANY',
-  WORKSPACE_TEAM = 'WORKSPACE_TEAM',
   WORKSPACE_TEAM_MEMBERS = 'WORKSPACE_TEAM_MEMBERS',
 
   // Platform admin (master agency)

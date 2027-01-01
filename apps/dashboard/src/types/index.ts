@@ -286,18 +286,6 @@ export type TeamResponse = {
   currentUserRole: TeamRole;
 };
 
-export type Membership = {
-  id: string;
-  role: TeamRole;
-  invitedAt: string;
-  project: {
-    id: string;
-    name: string;
-    slug: string;
-    ownerId: string;
-  };
-};
-
 type InviteTarget = { id: string; name: string; slug: string };
 
 /** An invite as the invited person sees it: to a project or to a company. */

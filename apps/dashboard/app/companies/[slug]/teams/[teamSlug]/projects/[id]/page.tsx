@@ -23,16 +23,21 @@ export default async function TeamProjectDetailPage({
   const [user, project, companies] = await Promise.all([
     requireUser(),
     getProject(id).catch(orNull),
-    from === 'company' ? getMyCompanies().catch(() => []) : [],
+    getMyCompanies().catch(() => []),
   ]);
-  // The link may have been shared with someone who can't open the company's list.
-  const role = companies.find((m) => m.company.slug === slug)?.profile.role;
+  const me = companies.find((m) => m.company.slug === slug);
+  const company = { href: `/companies/${slug}`, label: me?.company.name ?? 'Company' };
 
-  const back =
-    role === 'owner' || role === 'admin'
-      ? { href: `/companies/${slug}/projects`, label: 'Company projects' }
-      : { href: `/companies/${slug}/teams/${teamSlug}/projects`, label: 'Team projects' };
-  if (!project) redirect(back.href);
+  // The link may have been shared with someone who can't open the company's list.
+  const viaCompany =
+    from === 'company' && (me?.profile.role === 'owner' || me?.profile.role === 'admin');
+  const list = viaCompany
+    ? { href: `/companies/${slug}/projects`, label: 'Projects' }
+    : { href: `/companies/${slug}/teams/${teamSlug}/projects`, label: 'Team projects' };
+  if (!project) redirect(list.href);
+  const back = viaCompany
+    ? [company, list]
+    : [company, { href: `/companies/${slug}/teams`, label: 'Teams' }, list];
 
   return (
     <ProjectDetailClient initialUser={user} initialProject={project} initialTab={tab} back={back} />

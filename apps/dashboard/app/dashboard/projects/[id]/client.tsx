@@ -32,7 +32,7 @@ import { ExportPanel } from '@/components/dashboard/export-panel';
 import { ImportPanel } from '@/components/dashboard/import-panel';
 import { LogsPanel } from '@/components/dashboard/logs-panel';
 import { EntityIcon } from '@/components/layout/entity-icon';
-import { Page, PageHeader } from '@/components/layout/page';
+import { Page, PageHeader, type Crumb } from '@/components/layout/page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -64,7 +64,7 @@ export default function ProjectDetailClient({
   initialUser: User;
   initialProject: Project;
   initialTab?: string;
-  back?: { href: string; label: string };
+  back?: Crumb | Crumb[];
 }) {
   const { data: user } = useUser({ initialData: initialUser });
   const { data: project } = useProject(initialProject.id);
