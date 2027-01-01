@@ -5,6 +5,7 @@ import User from '#models/user';
 import Profile from '#models/profile';
 import CompanyMetadata from '#models/company_metadata';
 import * as CompanyService from '#services/company_service';
+import * as AdminService from '#services/admin_service';
 import * as ProfileService from '#services/profile_service';
 
 /**
@@ -73,5 +74,23 @@ test.group('company total_member counter', (group) => {
 
     await ProfileService.suspendProfile(member.id, ownerProfile);
     assert.equal(await total(company.id), before);
+  });
+
+  test('a platform admin moves the count the same way, and only once', async ({ assert }) => {
+    const { company } = await seedCompany();
+    const member = await addActiveMember(company.id);
+    const before = await total(company.id);
+
+    await AdminService.deactivateProfile(member.id);
+    await AdminService.deactivateProfile(member.id);
+    assert.equal(await total(company.id), before - 1);
+
+    await AdminService.reactivateProfile(member.id);
+    await AdminService.reactivateProfile(member.id);
+    assert.equal(await total(company.id), before);
+
+    await AdminService.suspendProfile(member.id);
+    await AdminService.reactivateProfile(member.id);
+    assert.equal(await total(company.id), before, 'a suspended member was counted all along');
   });
 });

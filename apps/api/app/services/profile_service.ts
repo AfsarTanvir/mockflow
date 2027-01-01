@@ -169,9 +169,7 @@ export async function join(
     throw error;
   }
 
-  // The public company view carries total_member — drop it after commit.
-  const company = await Company.find(companyId);
-  if (company) await cache.invalidateCompany(company.slug);
+  await dropCompanyView(companyId);
 
   return profile;
 }
@@ -254,28 +252,55 @@ export async function reactivateProfile(targetProfileId: string, actor: Profile)
     throw new Exception('Profile is in a different company', { status: 403 });
   }
 
-  // Reactivation flips status to 'active'.
-  // Profile.displayName + avatarUrl are NOT re-snapshotted — prior customisation
-  // is preserved. See COMPANY-WORKSPACE-MODEL.md "Policy decisions".
-  const wasInactive = target.status === 'inactive';
-  await db.transaction(async (trx) => {
-    target.useTransaction(trx);
-    target.status = 'active';
-    target.leftAt = null;
-    if (!target.joinedAt) target.joinedAt = DateTime.now();
-    await target.save();
+  return rejoin(target);
+}
 
-    // total_member counts current members (anyone not 'inactive'). Only a
-    // rejoin from 'inactive' grows the roster; reactivating a suspended member
-    // doesn't (they were already counted).
-    if (wasInactive) {
+/**
+ * Write a new status together with the company's member count: everyone who isn't
+ * 'inactive' counts, so a suspended member still does. The row is locked, so two requests
+ * at once can't count the same person twice. Who may do this is the caller's business.
+ */
+async function setMembership(target: Profile, status: 'active' | 'inactive'): Promise<Profile> {
+  await db.transaction(async (trx) => {
+    const now = await Profile.query({ client: trx })
+      .where('id', target.id)
+      .forUpdate()
+      .firstOrFail();
+    const counted = now.status !== 'inactive';
+
+    target.useTransaction(trx);
+    target.status = status;
+    if (status === 'inactive') {
+      target.leftAt = DateTime.now();
+    } else {
+      target.leftAt = null;
+      target.joinedAt ??= DateTime.now();
+    }
+    await target.save();
+    // Out of every team too, with those teams' counts.
+    if (status === 'inactive') await cleanupForInactiveProfile(target.id, trx);
+
+    const change = Number(status !== 'inactive') - Number(counted);
+    if (change) {
       await CompanyMetadata.query({ client: trx })
         .where('company_id', target.companyId)
-        .increment('total_member', 1);
+        .increment('total_member', change);
     }
   });
+  await dropCompanyView(target.companyId);
   return target;
 }
+
+/** The cached company carries total_member: drop it once the change is committed. */
+async function dropCompanyView(companyId: string) {
+  const company = await Company.find(companyId);
+  if (company) await cache.invalidateCompany(company.slug);
+}
+
+/** Back in the company. Name and picture stay as the person left them. */
+export const rejoin = (target: Profile) => setMembership(target, 'active');
+/** Out of the company and its teams. */
+export const leave = (target: Profile) => setMembership(target, 'inactive');
 
 /**
  * Self-leave OR admin-remove. Both flip status to 'inactive', stamp left_at and take the
@@ -313,24 +338,5 @@ export async function setInactive(
     }
   }
 
-  // Only decrement the company roster if they were still a member (guards
-  // against a repeated remove double-counting).
-  const wasMember = target.status !== 'inactive';
-  await db.transaction(async (trx) => {
-    target.useTransaction(trx);
-    target.status = 'inactive';
-    target.leftAt = DateTime.now();
-    await target.save();
-
-    // Cascade: drop every team_membership and decrement each affected team's counter
-    await cleanupForInactiveProfile(target.id, trx);
-
-    if (wasMember) {
-      await CompanyMetadata.query({ client: trx })
-        .where('company_id', target.companyId)
-        .decrement('total_member', 1);
-    }
-  });
-
-  return target;
+  return leave(target);
 }
