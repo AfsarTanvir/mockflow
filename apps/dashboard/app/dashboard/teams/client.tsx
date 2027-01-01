@@ -26,11 +26,12 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
 export default function TeamsListClient() {
-  const { data: memberships = [] } = useMyCompanies();
+  const { data: memberships = [], error: companiesError } = useMyCompanies();
   const activeSlug = useActiveCompanySlug();
   const active = memberships.find((m) => m.company.slug === activeSlug) ?? memberships[0];
   const companyId = active?.company.id ?? '';
-  const { data: teams } = useWorkspaceTeams(companyId);
+  const { data: teams, error: teamsError } = useWorkspaceTeams(companyId);
+  const error = companiesError ?? teamsError;
   const [creating, setCreating] = useState(false);
 
   // The company's "members can create teams" setting is checked by the API.
@@ -46,7 +47,9 @@ export default function TeamsListClient() {
       <PageHeader
         title="Teams"
         description={
-          active ? `Groups of people in ${active.company.name} who share projects.` : 'Loading…'
+          active
+            ? `Groups of people in ${active.company.name} who share projects.`
+            : 'Groups of people who share projects.'
         }
         actions={newTeam}
       />
@@ -61,8 +64,12 @@ export default function TeamsListClient() {
         </DialogContent>
       </Dialog>
 
+      {error && <Alert variant="destructive">{error.message}</Alert>}
+
       {!teams ? (
-        <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
+        !error && (
+          <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
+        )
       ) : teams.length === 0 ? (
         <EmptyState
           icon={UsersRound}

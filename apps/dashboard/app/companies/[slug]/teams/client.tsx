@@ -6,17 +6,22 @@ import { useWorkspaceTeams } from '@/query/teams';
 import { CompanyPage } from '@/components/dashboard/company-page';
 import { TeamCard } from '@/components/dashboard/team-card';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Alert } from '@/components/ui/alert';
 import { EmptyState } from '@/components/ui/empty-state';
 
 export default function CompanyTeamsClient({ slug }: { slug: string }) {
   const { data: memberships = [] } = useMyCompanies();
   const companyId = memberships.find((m) => m.company.slug === slug)?.company.id ?? '';
-  const { data: teams } = useWorkspaceTeams(companyId);
+  const { data: teams, error } = useWorkspaceTeams(companyId);
 
   return (
     <CompanyPage slug={slug}>
+      {error && <Alert variant="destructive">{error.message}</Alert>}
+
       {!teams ? (
-        <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
+        !error && (
+          <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
+        )
       ) : teams.length === 0 ? (
         <EmptyState
           icon={UsersRound}

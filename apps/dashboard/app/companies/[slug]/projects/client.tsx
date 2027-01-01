@@ -7,6 +7,7 @@ import { useCompanyProjects } from '@/query/projects';
 import { CompanyPage } from '@/components/dashboard/company-page';
 import { ProjectCard } from '@/components/dashboard/project-card';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
+import { Alert } from '@/components/ui/alert';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 
@@ -18,7 +19,7 @@ export default function CompanyProjectsClient({ slug }: { slug: string }) {
   const isAdmin = companyRole === 'owner' || companyRole === 'admin';
 
   // Only owners/admins can read the company-wide list (backend enforces too).
-  const { data: projects = [], isLoading } = useCompanyProjects(isAdmin ? companyId : '');
+  const { data: projects = [], isLoading, error } = useCompanyProjects(isAdmin ? companyId : '');
   const [teamFilter, setTeamFilter] = useState<string>('all');
 
   // Distinct teams present in the list, for the filter bar.
@@ -39,6 +40,8 @@ export default function CompanyProjectsClient({ slug }: { slug: string }) {
         />
       ) : !me || isLoading ? (
         <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
+      ) : error && projects.length === 0 ? (
+        <Alert variant="destructive">{error.message}</Alert>
       ) : projects.length === 0 ? (
         <EmptyState
           icon={FolderOpen}

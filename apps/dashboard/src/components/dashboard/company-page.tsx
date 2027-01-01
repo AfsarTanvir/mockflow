@@ -15,6 +15,7 @@ import { useMyCompanies } from '@/query/companies';
 import { Page, PageHeader } from '@/components/layout/page';
 import { PersonAvatar } from '@/components/layout/person-avatar';
 import { RoleBadge } from '@/components/layout/role-badge';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LinkTabs } from '@/components/ui/link-tabs';
@@ -30,10 +31,18 @@ export function CompanyPage({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const { data: memberships = [], isLoading } = useMyCompanies();
-  const me = memberships.find((m) => m.company.slug === slug);
+  const { data: memberships, error } = useMyCompanies();
+  const me = memberships?.find((m) => m.company.slug === slug);
 
-  if (!isLoading && !me) {
+  if (error && !memberships) {
+    return (
+      <Page>
+        <Alert variant="destructive">{error.message}</Alert>
+      </Page>
+    );
+  }
+
+  if (memberships && !me) {
     return (
       <Page>
         <EmptyState

@@ -13,6 +13,7 @@ import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { Section } from '@/components/layout/page';
 import { PersonAvatar } from '@/components/layout/person-avatar';
 import { StatCard } from '@/components/layout/stat-card';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
@@ -35,11 +36,14 @@ export default function CompanyOverviewClient({ slug }: { slug: string }) {
   const companyId = me?.company.id ?? '';
   const base = `/companies/${slug}`;
 
-  const { data: profiles } = useProfilesInCompany(companyId);
-  const { data: teams } = useWorkspaceTeams(companyId);
+  const { data: profiles, error: profilesError } = useProfilesInCompany(companyId);
+  const { data: teams, error: teamsError } = useWorkspaceTeams(companyId);
   // Only owners and admins may read the company-wide list.
-  const { data: projects } = useCompanyProjects(isAdmin ? companyId : '');
+  const { data: projects, error: projectsError } = useCompanyProjects(isAdmin ? companyId : '');
   const members = profiles?.filter((p) => p.status !== 'inactive');
+  const error = profilesError ?? teamsError ?? projectsError;
+  const count = (list: unknown[] | undefined, failed: unknown) =>
+    list?.length.toLocaleString() ?? (failed ? '–' : undefined);
 
   return (
     <CompanyPage
@@ -56,25 +60,27 @@ export default function CompanyOverviewClient({ slug }: { slug: string }) {
         )
       }
     >
+      {error && <Alert variant="destructive">{error.message}</Alert>}
+
       <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label="Members"
           icon={Users}
           href={`${base}/members`}
-          value={members?.length.toLocaleString()}
+          value={count(members, profilesError)}
         />
         <StatCard
           label="Teams"
           icon={UsersRound}
           href={`${base}/teams`}
-          value={teams?.length.toLocaleString()}
+          value={count(teams, teamsError)}
         />
         {isAdmin && (
           <StatCard
             label="Team projects"
             icon={FolderOpen}
             href={`${base}/projects`}
-            value={projects?.length.toLocaleString()}
+            value={count(projects, projectsError)}
           />
         )}
         <Link href={`${base}/me`} className="rounded-xl outline-hidden">
@@ -94,22 +100,24 @@ export default function CompanyOverviewClient({ slug }: { slug: string }) {
         </Link>
       </div>
 
-      <Section title="People" action={<SeeAll href={`${base}/members`} />}>
-        {members ? (
-          <MemberGrid
-            slug={slug}
-            members={members.slice(0, 6).map((p) => ({
-              profileId: p.id,
-              displayName: p.displayName,
-              avatarUrl: p.avatarUrl,
-              role: p.role,
-              subtitle: p.jobTitle,
-            }))}
-          />
-        ) : (
-          <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" />
-        )}
-      </Section>
+      {(members || !profilesError) && (
+        <Section title="People" action={<SeeAll href={`${base}/members`} />}>
+          {members ? (
+            <MemberGrid
+              slug={slug}
+              members={members.slice(0, 6).map((p) => ({
+                profileId: p.id,
+                displayName: p.displayName,
+                avatarUrl: p.avatarUrl,
+                role: p.role,
+                subtitle: p.jobTitle,
+              }))}
+            />
+          ) : (
+            <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" />
+          )}
+        </Section>
+      )}
 
       {teams && teams.length > 0 && (
         <Section title="Teams" action={<SeeAll href={`${base}/teams`} />}>
