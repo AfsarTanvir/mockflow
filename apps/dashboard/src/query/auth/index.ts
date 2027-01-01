@@ -16,19 +16,6 @@ import { stopAllRuns } from '@/lib/assistant-runs';
 import { QueryKey } from '@/types/query-key.enum';
 import type { User } from '@/types';
 
-const TOKEN_KEY = 'token';
-const COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7 days
-
-function setToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
-  document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
-}
-
-function clearToken() {
-  localStorage.removeItem(TOKEN_KEY);
-  document.cookie = `${TOKEN_KEY}=; path=/; max-age=0`;
-}
-
 export const useUser = (options?: { initialData?: User }) => {
   return useQuery({
     queryKey: [QueryKey.AUTH_USER],
@@ -46,7 +33,6 @@ export const useSignIn = (redirectTo = '/dashboard') => {
   return useMutation({
     mutationFn: signIn,
     onSuccess: (data) => {
-      setToken(data.token);
       queryClient.setQueryData([QueryKey.AUTH_USER], data.user);
       router.push(redirectTo);
     },
@@ -60,7 +46,6 @@ export const useSignUp = (redirectTo = '/dashboard') => {
   return useMutation({
     mutationFn: signUp,
     onSuccess: (data) => {
-      setToken(data.token);
       queryClient.setQueryData([QueryKey.AUTH_USER], data.user);
       router.push(redirectTo);
     },
@@ -122,7 +107,6 @@ export const useSignOut = () => {
     mutationFn: signOut,
     onSettled: () => {
       stopAllRuns();
-      clearToken();
       queryClient.clear();
       router.replace('/auth/login');
     },

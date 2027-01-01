@@ -1,20 +1,19 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
+import { API_URL } from '@/lib/api-url';
 
 /**
  * The reference of MockFlow's own API, for platform admins. The API hands the
  * document only to them; this route asks for it with the visitor's own token.
  */
 
-// Runs where the sign-in token can be read, so the exact file is fixed: change
+// Runs signed in as the admin who opens it, so the exact file is fixed: change
 // the version and the hash together.
 // curl -s <url> | openssl dgst -sha384 -binary | base64 -w0
 const VIEWER =
   'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js';
 const VIEWER_HASH = 'sha384-xe2T/vWpnA8/GyHv6E94/qAF/Ajwj9UzVI2Q5fRon0voFzu5RRIIc+3+XDsFp5zB';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333';
 
 const page = (config: object) => `<!doctype html>
 <html lang="en">

@@ -4,6 +4,7 @@ import TanstackProvider from '@/providers/TanstackProvider';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/theme';
 import { ConfirmProvider } from '@/providers/ConfirmProvider';
+import { HideOldSession } from '@/components/auth/hide-old-session';
 import { ImpersonationBanner } from '@/components/admin/impersonation-banner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../styles/globals.css';
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
+        <HideOldSession />
         <ThemeProvider>
           <TanstackProvider>
             <TooltipProvider>

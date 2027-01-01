@@ -11,7 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/providers/ConfirmProvider';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { startImpersonation } from '@/lib/impersonation';
 import { formatDate } from '@/lib/format';
 import type { AdminUser } from '@/types/admin';
 
@@ -36,8 +35,7 @@ export function AdminUsersClient() {
       confirmText: 'Impersonate',
     });
     if (!ok) return;
-    const result = await impersonate.mutateAsync(user.id);
-    startImpersonation(result.user.name, result.token);
+    await impersonate.mutateAsync(user.id);
     // Full load so every client cache and the root layout restart as the new
     // user; replace() keeps Back from landing on admin pages as them.
     window.location.replace('/dashboard');

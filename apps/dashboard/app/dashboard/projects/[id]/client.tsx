@@ -15,6 +15,7 @@ import { EndpointForm, type EndpointFormPayload } from '@/components/dashboard/e
 import { EndpointList } from '@/components/dashboard/endpoint-list';
 import { TeamPanel } from '@/components/dashboard/team-panel';
 import { VersionPanel } from '@/components/dashboard/version-panel';
+import { API_URL } from '@/lib/api-url';
 import { ProjectSettingsPanel } from '@/components/dashboard/project-settings-panel';
 import { LogsPanel } from '@/components/dashboard/logs-panel';
 import { EntityIcon } from '@/components/layout/entity-icon';
@@ -30,8 +31,6 @@ import { useTeam } from '@/query/teams';
 import { useSchedulerStatus } from '@/query/scheduled-calls';
 import { unavailableMessage } from '@/lib/scheduler-status';
 import type { User, Project, Endpoint } from '@/types';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333';
 
 const TABS = [
   { value: 'endpoints', label: 'Endpoints', icon: Zap },

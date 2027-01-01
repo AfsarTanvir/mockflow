@@ -4,10 +4,9 @@ import { redirect } from 'next/navigation';
 import { CloudOff, Unlink } from 'lucide-react';
 import { AuthFrame } from '@/components/auth/auth-frame';
 import { AuthHeading, authLinkClass } from '@/components/auth/auth-heading';
+import { API_URL } from '@/lib/api-url';
 import type { User } from '@/types';
 import AcceptInviteClient from './client';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333';
 
 type InviteInfo = {
   email: string;

@@ -13,7 +13,6 @@ import type {
   AdminTeam,
   AdminUser,
   CursorPaginated,
-  ImpersonationResult,
   Paginated,
   PlatformStats,
 } from '@/types/admin';
@@ -117,11 +116,5 @@ export async function changeProfileRole(
   role: Exclude<ProfileRole, 'owner'>
 ): Promise<AdminProfile> {
   const { data } = await httpClient.patch<AdminProfile>(`/api/admin/profiles/${id}/role`, { role });
-  return data;
-}
-
-/* ---- impersonation ---- */
-export async function impersonate(userId: string): Promise<ImpersonationResult> {
-  const { data } = await httpClient.post<ImpersonationResult>(`/api/admin/impersonate/${userId}`);
   return data;
 }

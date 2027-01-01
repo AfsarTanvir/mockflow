@@ -19,8 +19,8 @@ export function ImpersonationBanner() {
 
   if (!name) return null;
 
-  function handleExit() {
-    stopImpersonation();
+  async function handleExit() {
+    await stopImpersonation();
     // A full load resets every client cache built with the impersonated token;
     // replace() keeps Back from returning to that user's pages.
     window.location.replace('/admin/users');
