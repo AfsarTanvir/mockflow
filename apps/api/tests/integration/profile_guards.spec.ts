@@ -118,4 +118,27 @@ test.group('profile escalation guards', (group) => {
       /suspend the owner/i
     );
   });
+
+  test('an admin cannot bring back another admin; the owner can', async ({ assert }) => {
+    const { company, ownerProfile } = await seedCompany();
+    const admin = await addProfile(company.id, 'admin');
+    const target = await addProfile(company.id, 'admin');
+    await ProfileService.suspendProfile(target.id, ownerProfile);
+    await assert.rejects(
+      () => ProfileService.reactivateProfile(target.id, admin),
+      /at or above your role/i
+    );
+    const back = await ProfileService.reactivateProfile(target.id, ownerProfile);
+    assert.equal(back.status, 'active');
+  });
+
+  test('someone who was removed cannot be suspended', async ({ assert }) => {
+    const { company, ownerProfile } = await seedCompany();
+    const target = await addProfile(company.id, 'member');
+    await ProfileService.setInactive(target.id, ownerProfile, 'removed');
+    await assert.rejects(
+      () => ProfileService.suspendProfile(target.id, ownerProfile),
+      /not in the company/i
+    );
+  });
 });

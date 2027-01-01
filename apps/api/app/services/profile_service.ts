@@ -237,6 +237,9 @@ export async function suspendProfile(targetProfileId: string, actor: Profile): P
   if (ROLE_RANK[actor.role] <= ROLE_RANK[target.role]) {
     throw new Exception('Cannot suspend a profile at or above your role', { status: 403 });
   }
+  if (target.status === 'inactive') {
+    throw new Exception('This person is not in the company any more', { status: 422 });
+  }
   target.status = 'suspended';
   await target.save();
   return target;
@@ -250,6 +253,9 @@ export async function reactivateProfile(targetProfileId: string, actor: Profile)
   if (!target) throw new Exception('Profile not found', { status: 404 });
   if (target.companyId !== actor.companyId) {
     throw new Exception('Profile is in a different company', { status: 403 });
+  }
+  if (ROLE_RANK[actor.role] <= ROLE_RANK[target.role]) {
+    throw new Exception('Cannot reactivate a profile at or above your role', { status: 403 });
   }
 
   return rejoin(target);
