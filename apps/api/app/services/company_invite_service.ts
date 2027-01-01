@@ -68,7 +68,7 @@ export async function invite(
   const company = await CompanyQueries.findById(companyId);
   if (!company) throw new Exception('Company not found', { status: 404 });
 
-  const user = await UserQueries.findByEmailInsensitive(email);
+  const user = await UserQueries.findByEmail(email);
   const profile =
     user && (await ProfileQueries.findByUserAndCompanyWithMetadata(user.id, companyId));
   if (profile && profile.status !== 'inactive') {

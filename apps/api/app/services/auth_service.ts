@@ -1,11 +1,9 @@
-import { randomBytes } from 'node:crypto';
 import { DateTime } from 'luxon';
 import db from '@adonisjs/lucid/services/db';
 import hash from '@adonisjs/core/services/hash';
 import { Exception } from '@adonisjs/core/exceptions';
 import type { Infer } from '@vinejs/vine/types';
 import User from '#models/user';
-import UserToken from '#models/user_token';
 import * as UserQueries from '#queries/user_queries';
 import * as UserTokenQueries from '#queries/user_token_queries';
 import { sendVerificationEmail, sendPasswordResetEmail } from '#services/email_service';
@@ -16,7 +14,7 @@ import type { registerValidator, updateProfileValidator } from '#validators/auth
 export type RegisterInput = Infer<typeof registerValidator>;
 export type UpdateProfileInput = Infer<typeof updateProfileValidator>;
 
-const VERIFY_TTL = { minutes: 10 };
+const VERIFY_TTL = { hours: 24 };
 const RESET_TTL = { hours: 1 };
 
 export interface AuthResult {
@@ -66,13 +64,7 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
     emailVerified: false,
   });
 
-  const verificationToken = randomBytes(32).toString('hex');
-  await UserToken.create({
-    userId: user.id,
-    type: 'verify_email',
-    token: verificationToken,
-    expiresAt: DateTime.now().plus(VERIFY_TTL),
-  });
+  const verificationToken = await UserTokenQueries.issue(user.id, 'verify_email', VERIFY_TTL);
 
   sendVerificationEmail({ toEmail: user.email, userName: user.name, verificationToken }).catch(
     (err) => console.error('[MockFlow] Failed to send verification email on register:', err)
@@ -108,24 +100,16 @@ export async function resendVerification(user: User): Promise<void> {
     throw new Exception('Email is already verified', { status: 422, code: 'E_ALREADY_VERIFIED' });
   }
 
-  await UserTokenQueries.deleteForUserAndType(user.id, 'verify_email');
-
-  const verificationToken = randomBytes(32).toString('hex');
-  await UserToken.create({
-    userId: user.id,
-    type: 'verify_email',
-    token: verificationToken,
-    expiresAt: DateTime.now().plus(VERIFY_TTL),
-  });
+  const verificationToken = await UserTokenQueries.issue(user.id, 'verify_email', VERIFY_TTL);
 
   try {
     await sendVerificationEmail({ toEmail: user.email, userName: user.name, verificationToken });
   } catch (err: unknown) {
     console.error('[MockFlow] Failed to resend verification email:', err);
-    const message =
-      (err instanceof Error && err.message) ||
-      'Failed to send verification email. Check server logs.';
-    throw new Exception(message, { status: 500, code: 'E_EMAIL_SEND_FAILED' });
+    throw new Exception('The email could not be sent. Try again in a few minutes.', {
+      status: 502,
+      code: 'E_EMAIL_SEND_FAILED',
+    });
   }
 }
 
@@ -136,15 +120,7 @@ export async function forgotPassword(email: string): Promise<void> {
   // "check your email" response either way. Silently no-op for unknown emails.
   if (!user) return;
 
-  await UserTokenQueries.deleteForUserAndType(user.id, 'reset_password');
-
-  const resetToken = randomBytes(32).toString('hex');
-  await UserToken.create({
-    userId: user.id,
-    type: 'reset_password',
-    token: resetToken,
-    expiresAt: DateTime.now().plus(RESET_TTL),
-  });
+  const resetToken = await UserTokenQueries.issue(user.id, 'reset_password', RESET_TTL);
 
   sendPasswordResetEmail({ toEmail: user.email, userName: user.name, resetToken }).catch((err) =>
     console.error('[MockFlow] Failed to send password reset email:', err)
@@ -183,7 +159,8 @@ export async function resetPassword(token: string, newPassword: string): Promise
 
 /** Verify credentials and issue an access token. */
 export async function login(email: string, password: string): Promise<AuthResult> {
-  const user = await User.verifyCredentials(email, password);
+  const found = await UserQueries.findByEmail(email);
+  const user = await User.verifyCredentials(found?.email ?? email, password);
   return { user, token: await issueAccessToken(user) };
 }
 
