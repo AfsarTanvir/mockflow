@@ -10,6 +10,22 @@ export default class MockController {
     const incomingPath = '/' + (Array.isArray(wildcard) ? wildcard.join('/') : (wildcard ?? ''));
     const method = request.method().toUpperCase();
 
+    const wait = MockService.overLimit(request.ip(), params.projectSlug);
+    if (wait !== null) {
+      // Readable from any site, so a web page sees the limit and not a CORS error.
+      response.header('Access-Control-Allow-Origin', '*').header('Retry-After', String(wait));
+      return response.tooManyRequests({ message: `Too many requests. Try again in ${wait}s.` });
+    }
+
+    if (method === 'OPTIONS' && request.header('Access-Control-Request-Method')) {
+      const headers = await MockService.preflight(
+        params.projectSlug,
+        request.header('Access-Control-Request-Headers')
+      );
+      for (const [key, value] of Object.entries(headers)) response.header(key, value);
+      return response.noContent();
+    }
+
     // Best-effort identity so members can reach their own private mocks; the
     // route is public, so an absent/invalid token just means "anonymous".
     let userId: string | undefined;
