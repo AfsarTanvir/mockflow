@@ -4,12 +4,12 @@ import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { previewOpenApi, applyOpenApi, previewPostman, applyPostman } from '@/services/import';
 import type { PreviewResult } from '@/services/import';
-import { QueryKey } from '@/types/query-key.enum';
+import { refreshProjectContents } from '@/query/project-contents';
 import type { HttpMethod } from '@/types';
 import { SettingsSection } from '@/components/layout/page';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/ui/segmented';
 import { MethodBadge } from './method-badge';
 
 type ImportFormat = 'openapi' | 'postman';
@@ -88,7 +88,7 @@ export function ImportPanel({ projectId }: Props) {
       setSuccess(
         `Imported successfully — created ${result.created}, overwrote ${result.overwritten}, skipped ${result.skipped}.`
       );
-      queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINTS, projectId] });
+      refreshProjectContents(queryClient, projectId);
       setPreview(null);
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -107,28 +107,12 @@ export function ImportPanel({ projectId }: Props) {
       description="Bring in endpoints from an OpenAPI 3.0 or Postman v2.1 JSON file. You see what will change before anything is saved."
     >
       <div className="space-y-4">
-        <div
-          className="bg-muted inline-flex gap-1 rounded-lg p-1"
-          role="group"
-          aria-label="File format"
-        >
-          {FORMATS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={format === f.value}
-              onClick={() => handleFormatChange(f.value)}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-                format === f.value
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="File format"
+          options={FORMATS}
+          value={format}
+          onChange={handleFormatChange}
+        />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <input

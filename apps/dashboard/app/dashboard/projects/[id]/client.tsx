@@ -1,7 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Globe, History, Lock, Plus, ScrollText, Settings, Users, X, Zap } from 'lucide-react';
+import {
+  ArrowDownUp,
+  Globe,
+  History,
+  Lock,
+  Plus,
+  ScrollText,
+  Settings,
+  Users,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useUser } from '@/query/auth';
 import { useProject } from '@/query/projects';
 import {
@@ -17,6 +28,8 @@ import { TeamPanel } from '@/components/dashboard/team-panel';
 import { VersionPanel } from '@/components/dashboard/version-panel';
 import { API_URL } from '@/lib/api-url';
 import { ProjectSettingsPanel } from '@/components/dashboard/project-settings-panel';
+import { ExportPanel } from '@/components/dashboard/export-panel';
+import { ImportPanel } from '@/components/dashboard/import-panel';
 import { LogsPanel } from '@/components/dashboard/logs-panel';
 import { EntityIcon } from '@/components/layout/entity-icon';
 import { Page, PageHeader } from '@/components/layout/page';
@@ -24,7 +37,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CopyButton } from '@/components/ui/copy-button';
-import { Tabs } from '@/components/ui/tabs';
+import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useConfirm } from '@/providers/ConfirmProvider';
 import { useTeam } from '@/query/teams';
@@ -37,6 +50,7 @@ const TABS = [
   { value: 'team', label: 'Team', icon: Users },
   { value: 'history', label: 'History', icon: History },
   { value: 'logs', label: 'Logs', icon: ScrollText },
+  { value: 'transfer', label: 'Import & export', icon: ArrowDownUp },
   { value: 'settings', label: 'Settings', icon: Settings },
 ] as const;
 type ActiveTab = (typeof TABS)[number]['value'];
@@ -93,6 +107,7 @@ export default function ProjectDetailClient({
   const currentProject = project ?? initialProject;
   const currentUserRole = team?.currentUserRole ?? initialProject.userRole ?? 'viewer';
   const canWrite = currentUserRole !== 'viewer';
+  const canManage = currentUserRole === 'owner' || currentUserRole === 'admin';
   // Endpoint paths sit under the project's base path ("/" = none), same as the API matcher.
   const basePath = (currentProject.basePath ?? '/').replace(/\/+$/, '');
   const mockBaseUrl = `${API_URL}/mock/${currentProject.slug}${basePath}`;
@@ -138,6 +153,11 @@ export default function ProjectDetailClient({
 
   function handleTabChange(tab: ActiveTab) {
     setActiveTab(tab);
+    // Kept in the address, so a reload or a shared link opens the same tab.
+    const url = new URL(window.location.href);
+    if (tab === 'endpoints') url.searchParams.delete('tab');
+    else url.searchParams.set('tab', tab);
+    window.history.replaceState(null, '', url);
     setShowCreateForm(false);
     setEditingId(null);
     setScenariosOpenId(null);
@@ -204,6 +224,7 @@ export default function ProjectDetailClient({
       />
 
       <Tabs
+        id="project"
         label="Project sections"
         value={activeTab}
         onChange={handleTabChange}
@@ -214,8 +235,10 @@ export default function ProjectDetailClient({
       />
 
       {/* Keyed by tab, so each tab's content eases in when it opens. */}
-      <div
+      <TabPanel
+        id="project"
         key={activeTab}
+        value={activeTab}
         className="animate-in fade-in slide-in-from-bottom-1 duration-200 ease-out motion-reduce:animate-none"
       >
         {activeTab === 'endpoints' && (
@@ -266,6 +289,13 @@ export default function ProjectDetailClient({
 
         {activeTab === 'logs' && <LogsPanel project={currentProject} />}
 
+        {activeTab === 'transfer' && (
+          <div className="space-y-6">
+            <ExportPanel projectId={currentProject.id} />
+            {canManage && <ImportPanel projectId={currentProject.id} />}
+          </div>
+        )}
+
         {activeTab === 'settings' && (
           <ProjectSettingsPanel
             key={currentProject.id}
@@ -273,7 +303,7 @@ export default function ProjectDetailClient({
             currentUserRole={currentUserRole}
           />
         )}
-      </div>
+      </TabPanel>
     </Page>
   );
 }
