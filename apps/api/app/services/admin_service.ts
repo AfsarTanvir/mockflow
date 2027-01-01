@@ -1,5 +1,3 @@
-import { DateTime } from 'luxon';
-import db from '@adonisjs/lucid/services/db';
 import { Exception } from '@adonisjs/core/exceptions';
 import ImpersonationLog from '#models/impersonation_log';
 import User from '#models/user';
@@ -8,7 +6,7 @@ import type { ProfileRole } from '#models/profile';
 import * as AdminAccessService from '#services/admin_access_service';
 import * as AdminQueries from '#queries/admin_queries';
 import * as CompanyService from '#services/company_service';
-import { cleanupForInactiveProfile } from '#services/team_membership_service';
+import * as ProfileService from '#services/profile_service';
 
 /**
  * Platform-admin orchestration. Reads funnel to admin_queries; company
@@ -63,12 +61,7 @@ export async function suspendProfile(id: string): Promise<Profile> {
 }
 
 export async function reactivateProfile(id: string): Promise<Profile> {
-  const profile = await loadProfile(id);
-  profile.status = 'active';
-  profile.leftAt = null;
-  if (!profile.joinedAt) profile.joinedAt = DateTime.now();
-  await profile.save();
-  return profile;
+  return ProfileService.rejoin(await loadProfile(id));
 }
 
 export async function deactivateProfile(id: string): Promise<Profile> {
@@ -79,14 +72,7 @@ export async function deactivateProfile(id: string): Promise<Profile> {
       code: 'E_OWNER_LOCKED',
     });
   }
-  await db.transaction(async (trx) => {
-    profile.useTransaction(trx);
-    profile.status = 'inactive';
-    profile.leftAt = DateTime.now();
-    await profile.save();
-    await cleanupForInactiveProfile(profile.id, trx);
-  });
-  return profile;
+  return ProfileService.leave(profile);
 }
 
 export async function changeProfileRole(
