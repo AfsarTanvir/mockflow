@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { settleDeletes } from '@/lib/pending-deletes';
 import { streamAi } from '@/services/ai';
 import { QueryKey } from '@/types/query-key.enum';
 import type { AiChat, AiConversation, AiEvent, AiMessage, AiStopReason } from '@/types/ai';
@@ -133,6 +134,7 @@ export async function startRun(options: StartOptions): Promise<boolean> {
   };
 
   try {
+    await settleDeletes();
     await streamAi(
       options.chatId ? `/${options.chatId}/${'content' in body ? 'messages' : 'approvals'}` : '',
       body,

@@ -79,7 +79,7 @@ export default function ProjectDetailClient({
     isPending: updating,
     error: updateError,
   } = useUpdateEndpoint(initialProject.id);
-  const { mutate: deleteEndpoint } = useDeleteEndpoint(initialProject.id);
+  const deleteEndpoint = useDeleteEndpoint(initialProject.id);
   const { mutate: toggleEndpoint } = useToggleEndpoint(initialProject.id);
 
   const confirm = useConfirm();
@@ -142,11 +142,11 @@ export default function ProjectDetailClient({
   async function handleDelete(endpoint: Endpoint) {
     const ok = await confirm({
       title: 'Delete endpoint?',
-      description: `${endpoint.method} ${endpoint.path} will be permanently removed.`,
+      description: `${endpoint.method} ${endpoint.path} goes, with its scenarios and schedules.`,
       confirmText: 'Delete',
       destructive: true,
     });
-    if (ok) deleteEndpoint(endpoint.id);
+    if (ok) deleteEndpoint(endpoint);
   }
 
   function handleTabChange(tab: ActiveTab) {

@@ -87,6 +87,21 @@ test('from a new account to a mock that answers', async ({ page, request }, info
     .innerText();
   expect((await request.get(address.trim())).status()).toBe(200);
 
+  // A delete can be taken back; until then the mock still answers.
+  const row = page.getByRole('button', { name: 'Edit GET /hello' });
+  const remove = async () => {
+    await page.getByRole('button', { name: 'Delete GET /hello' }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(row).toBeHidden();
+  };
+  await remove();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(row).toBeVisible();
+  await remove();
+  await page.reload(); // leaving the page doesn't undo it
+  await expect(page.getByText('No endpoints yet')).toBeVisible();
+  await expect.poll(async () => (await request.get(address.trim())).status()).toBe(404);
+
   expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
   expect(found).toEqual([]);
 });

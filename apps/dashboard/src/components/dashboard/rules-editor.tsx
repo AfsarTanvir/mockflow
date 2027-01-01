@@ -28,7 +28,7 @@ const OPERATOR_OPTIONS: { value: RuleOperator; label: string }[] = [
 export function RulesEditor({ scenarioId, canWrite }: Props) {
   const { data: rules = [], isLoading } = useRules(scenarioId);
   const { mutate: createRule, isPending: creating } = useCreateRule(scenarioId);
-  const { mutate: deleteRule } = useDeleteRule(scenarioId);
+  const deleteRule = useDeleteRule(scenarioId);
 
   const [source, setSource] = useState<RuleSource>('header');
   const [field, setField] = useState('');
@@ -95,7 +95,7 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
                   size="icon-xs"
                   aria-label={`Delete the rule on ${r.source} ${r.field}`}
                   title="Delete rule"
-                  onClick={() => deleteRule(r.id)}
+                  onClick={() => deleteRule(r)}
                   className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 >
                   <X />

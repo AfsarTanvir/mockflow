@@ -15,6 +15,7 @@ import {
   toggleEndpoint,
   type MyEndpointFilters,
 } from '@/services/endpoints';
+import { deleteWithUndo, useWithoutDeleted } from '@/lib/pending-deletes';
 import { QueryKey } from '@/types/query-key.enum';
 import type { Endpoint } from '@/types';
 
@@ -22,6 +23,7 @@ export const useEndpoints = (projectId: string) => {
   return useQuery({
     queryKey: [QueryKey.ENDPOINTS, projectId],
     queryFn: () => getEndpoints(projectId),
+    select: useWithoutDeleted<Endpoint>(),
     staleTime: 2 * 60 * 1000,
     enabled: !!projectId,
   });
@@ -89,10 +91,11 @@ export const useUpdateEndpoint = (projectId: string) => {
   });
 };
 
+/** Can be undone for a few seconds, see `deleteWithUndo`. */
 export const useDeleteEndpoint = (projectId: string) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: (id: string) => deleteEndpoint(id),
     onSuccess: (_, id) => {
       queryClient.setQueryData<Endpoint[]>([QueryKey.ENDPOINTS, projectId], (old = []) =>
@@ -103,6 +106,14 @@ export const useDeleteEndpoint = (projectId: string) => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.MY_ENDPOINTS] });
     },
   });
+
+  return ({ id, method, path }: Endpoint) =>
+    deleteWithUndo({
+      id,
+      path: `/api/endpoints/${id}`,
+      message: `Deleted ${method} ${path}`,
+      send: () => mutateAsync(id),
+    });
 };
 
 export const useToggleEndpoint = (projectId: string) => {
