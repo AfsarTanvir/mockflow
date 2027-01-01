@@ -13,16 +13,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { ROLE_RANK } from '@/constants/roles';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { MethodBadge } from './method-badge';
-
-const ROLE_RANK: Record<TeamRole, number> = {
-  viewer: 0,
-  member: 1,
-  admin: 2,
-  owner: 3,
-};
 
 function SnapshotPreview({ projectId, versionId }: { projectId: string; versionId: string }) {
   const { data, isLoading } = useVersion(projectId, versionId);

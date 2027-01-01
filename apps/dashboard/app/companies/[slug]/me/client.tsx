@@ -1,10 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { LogOut, Plus, Trash2 } from 'lucide-react';
 
 import { useMyCompanies } from '@/query/companies';
-import { useMyProfile, useUpdateProfile, useUploadProfileAvatar } from '@/query/profiles';
+import {
+  useLeaveProfile,
+  useMyProfile,
+  useUpdateProfile,
+  useUploadProfileAvatar,
+} from '@/query/profiles';
+import { notify } from '@/lib/notify';
+import { useConfirm } from '@/providers/ConfirmProvider';
 import { AvatarUploader } from '@/components/dashboard/avatar-uploader';
 import { CompanyPage } from '@/components/dashboard/company-page';
 import { SettingsSection } from '@/components/layout/page';
@@ -14,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { ProfileLink, ProfileVisibility } from '@/types';
+import type { MyCompanyMembership, ProfileLink, ProfileVisibility } from '@/types';
 
 export default function CompanyProfileClient({ slug }: { slug: string }) {
   const { data: memberships = [], isLoading: membershipsLoading } = useMyCompanies();
@@ -256,7 +265,58 @@ export default function CompanyProfileClient({ slug }: { slug: string }) {
             </form>
           )}
         </SettingsSection>
+
+        {membership && <LeaveCompany membership={membership} />}
       </div>
     </CompanyPage>
+  );
+}
+
+function LeaveCompany({ membership: { company, profile } }: { membership: MyCompanyMembership }) {
+  const router = useRouter();
+  const confirm = useConfirm();
+  const { mutate: leave, isPending, isSuccess } = useLeaveProfile();
+
+  async function handleLeave() {
+    const ok = await confirm({
+      title: `Leave ${company.name}?`,
+      description:
+        'You lose access to the company and are taken out of all its teams. To come back you need a new invite.',
+      confirmText: 'Leave',
+      destructive: true,
+    });
+    if (!ok) return;
+    leave(profile.id, {
+      onSuccess: () => {
+        notify(`You left ${company.name}`);
+        router.push('/dashboard');
+      },
+    });
+  }
+
+  return (
+    <SettingsSection
+      tone="danger"
+      title="Leave this company"
+      description="Projects of your own stay yours. Team projects stay with their team."
+    >
+      {profile.role === 'owner' ? (
+        <p className="text-muted-foreground text-sm">
+          A company always has an owner. To leave, first choose “Make owner” next to someone else on
+          the{' '}
+          <Link
+            href={`/companies/${company.slug}/members`}
+            className="text-primary font-medium hover:underline"
+          >
+            Members page
+          </Link>
+          .
+        </p>
+      ) : (
+        <Button variant="destructive" onClick={handleLeave} disabled={isPending || isSuccess}>
+          <LogOut /> {isPending || isSuccess ? 'Leaving…' : 'Leave company'}
+        </Button>
+      )}
+    </SettingsSection>
   );
 }
