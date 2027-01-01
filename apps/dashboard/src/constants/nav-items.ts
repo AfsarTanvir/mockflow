@@ -3,8 +3,8 @@ import {
   FolderOpen,
   LayoutDashboard,
   Settings,
-  Share2,
   Sparkles,
+  Users,
   UsersRound,
   Zap,
   type LucideIcon,
@@ -25,7 +25,7 @@ export type NavGroup = {
   items: NavItem[];
 };
 
-/** The dashboard's sidebar. `companySlug` is null until the active company is known. */
+/** The one sidebar of the dashboard and the company pages. `companySlug` is null until it is known. */
 export function dashboardNavGroups(companySlug: string | null): NavGroup[] {
   return [
     {
@@ -45,10 +45,12 @@ export function dashboardNavGroups(companySlug: string | null): NavGroup[] {
       label: 'People',
       items: [
         ...(companySlug
-          ? [{ label: 'Company', icon: Building2, href: `/companies/${companySlug}` }]
+          ? [
+              { label: 'Company', icon: Building2, href: `/companies/${companySlug}` },
+              { label: 'Members', icon: Users, href: `/companies/${companySlug}/members` },
+              { label: 'Teams', icon: UsersRound, href: `/companies/${companySlug}/teams` },
+            ]
           : []),
-        { label: 'Teams', icon: UsersRound, href: '/dashboard/teams' },
-        { label: 'Memberships', icon: Share2, href: '/dashboard/team' },
       ],
     },
     {

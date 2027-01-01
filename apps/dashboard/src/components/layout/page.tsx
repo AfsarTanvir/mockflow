@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +15,30 @@ export function Page({ children, className }: { children: ReactNode; className?:
   );
 }
 
+export type Crumb = { href: string; label: string };
+
+function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
+  return (
+    <nav aria-label="Breadcrumb">
+      <ol className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+        {crumbs.map((c, i) => (
+          <li key={c.href} className="flex min-w-0 items-center gap-1.5">
+            <Link
+              href={c.href}
+              className="hover:text-foreground max-w-56 truncate transition-colors"
+            >
+              {c.label}
+            </Link>
+            {i < crumbs.length - 1 && (
+              <ChevronRight aria-hidden className="size-3.5 shrink-0 opacity-60" />
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
 export function PageHeader({
   title,
   description,
@@ -24,15 +48,16 @@ export function PageHeader({
 }: {
   title: ReactNode;
   description?: ReactNode;
-  /** Link to the page above this one. */
-  back?: { href: string; label: string };
+  /** The page above this one, or the whole way down to it (shown as breadcrumbs). */
+  back?: Crumb | Crumb[];
   /** Avatar or icon left of the title. */
   media?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <header className="space-y-3">
-      {back && (
+      {Array.isArray(back) && <Breadcrumbs crumbs={back} />}
+      {back && !Array.isArray(back) && (
         <Link
           href={back.href}
           className="group text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"

@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { getActiveCompanyServer } from '@/lib/active-company';
 import type { User } from '@/types';
 
 /** Sidebar, header and content area shared by the dashboard, company and admin sections. */
@@ -22,7 +23,11 @@ export async function AppShell({
       defaultOpen={sidebarOpen}
       style={{ '--app-header-h': '3.5rem', '--sidebar-width': '15rem' } as CSSProperties}
     >
-      <AppSidebar section={section} showAdmin={!!user.isSuperAdmin} />
+      <AppSidebar
+        section={section}
+        initialCompany={await getActiveCompanyServer()}
+        showAdmin={!!user.isSuperAdmin}
+      />
       <SidebarInset className="min-w-0">
         {/* A soft light behind the top of every page. */}
         <div

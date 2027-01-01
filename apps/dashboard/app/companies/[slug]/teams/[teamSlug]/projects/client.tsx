@@ -2,17 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FolderOpen, Plus, Trash2, UsersRound } from 'lucide-react';
-import { useMyCompanies } from '@/query/companies';
-import { useWorkspaceTeams } from '@/query/teams';
-import { useTeamMembers } from '@/query/team-memberships';
+import { FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { useTeamProjects, useCreateTeamProject, useDeleteTeamProject } from '@/query/projects';
 import { CreateProjectDialog } from '@/components/dashboard/create-project-dialog';
 import { ProjectCard } from '@/components/dashboard/project-card';
-import { TeamSubnav } from '@/components/dashboard/team-subnav';
-import { EntityIcon } from '@/components/layout/entity-icon';
+import { TeamPage, type TeamView } from '@/components/dashboard/team-page';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
-import { Page, PageHeader } from '@/components/layout/page';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -20,30 +15,51 @@ import { useConfirm } from '@/providers/ConfirmProvider';
 import type { Project } from '@/types';
 
 export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; teamSlug: string }) {
-  const { data: memberships, error: companiesError } = useMyCompanies();
-  const me = memberships?.find((m) => m.company.slug === slug);
-  const companyId = me?.company.id ?? '';
-  const myProfileId = me?.profile.id;
-  const companyRole = me?.profile.role;
+  const [creating, setCreating] = useState(false);
 
-  const { data: teams, error: teamsError } = useWorkspaceTeams(companyId);
-  const team = teams?.find((t) => t.slug === teamSlug);
-  const teamId = team?.id ?? '';
+  return (
+    <TeamPage
+      slug={slug}
+      teamSlug={teamSlug}
+      actions={({ canManage }) =>
+        canManage && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus /> New project
+          </Button>
+        )
+      }
+    >
+      {(view) => (
+        <TeamProjects
+          slug={slug}
+          teamSlug={teamSlug}
+          view={view}
+          creating={creating}
+          setDialog={setCreating}
+        />
+      )}
+    </TeamPage>
+  );
+}
 
-  const { data: members = [] } = useTeamMembers(teamId);
-  const { data: projects, error: projectsError } = useTeamProjects(teamId);
-  const error = companiesError ?? teamsError ?? projectsError;
-
-  const create = useCreateTeamProject(teamId);
-  const remove = useDeleteTeamProject(teamId);
+function TeamProjects({
+  slug,
+  teamSlug,
+  view: { team, canManage },
+  creating,
+  setDialog,
+}: {
+  slug: string;
+  teamSlug: string;
+  view: TeamView;
+  creating: boolean;
+  setDialog: (open: boolean) => void;
+}) {
+  const { data: projects, error } = useTeamProjects(team.id);
+  const create = useCreateTeamProject(team.id);
+  const remove = useDeleteTeamProject(team.id);
   const confirm = useConfirm();
   const router = useRouter();
-  const [showForm, setShowForm] = useState(false);
-
-  // Create/delete is allowed for company owner/admin or a team admin.
-  const isCompanyAdmin = companyRole === 'owner' || companyRole === 'admin';
-  const isTeamAdmin = members.find((mm) => mm.profileId === myProfileId)?.role === 'admin';
-  const canManage = isCompanyAdmin || isTeamAdmin;
 
   async function handleDelete(project: Project) {
     const ok = await confirm({
@@ -55,38 +71,11 @@ export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; t
     if (ok) remove.mutate(project.id);
   }
 
-  function openForm() {
-    create.reset();
-    setShowForm(true);
-  }
-
   return (
-    <Page>
-      <PageHeader
-        back={{ href: `/companies/${slug}/teams`, label: 'Teams' }}
-        media={
-          <EntityIcon
-            name={team?.name ?? 'Team'}
-            color={team?.color}
-            className="size-12 rounded-2xl text-sm"
-          />
-        }
-        title={team?.name ?? 'Team'}
-        description={team?.description}
-        actions={
-          team &&
-          canManage && (
-            <Button onClick={openForm}>
-              <Plus /> New project
-            </Button>
-          )
-        }
-      />
-      <TeamSubnav slug={slug} teamSlug={teamSlug} />
-
+    <>
       <CreateProjectDialog
-        open={showForm}
-        onOpenChange={setShowForm}
+        open={creating}
+        onOpenChange={setDialog}
         isPending={create.isPending}
         error={create.error}
         onCreate={(data) =>
@@ -99,13 +88,7 @@ export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; t
 
       {remove.error && <Alert variant="destructive">{remove.error.message}</Alert>}
 
-      {(memberships && !companyId) || (teams && !team) ? (
-        <EmptyState
-          icon={UsersRound}
-          title="You can't open this team"
-          description="It doesn't exist, or you're not a member of it."
-        />
-      ) : error && !projects ? (
+      {error && !projects ? (
         <Alert variant="destructive">{error.message}</Alert>
       ) : !projects ? (
         <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
@@ -118,7 +101,7 @@ export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; t
           }
           action={
             canManage && (
-              <Button onClick={openForm}>
+              <Button onClick={() => setDialog(true)}>
                 <Plus /> New project
               </Button>
             )
@@ -150,6 +133,6 @@ export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; t
           ))}
         </div>
       )}
-    </Page>
+    </>
   );
 }

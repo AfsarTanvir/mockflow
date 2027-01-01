@@ -21,22 +21,32 @@ import { dashboardNavGroups, type NavGroup, type NavItem } from '@/constants/nav
 import { useActiveCompanySlug } from '@/hooks/use-active-company';
 import { cn } from '@/lib/utils';
 
-/** "/dashboard/team" must not light up on "/dashboard/teams", so match whole path segments. */
-function isActive(item: NavItem, pathname: string) {
-  return pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
+/**
+ * The item for this page: the closest one above it, so a team's page lights up Teams and not also
+ * Company. Whole path segments only.
+ */
+function activeHref(groups: NavGroup[], pathname: string) {
+  const above = (item: NavItem) =>
+    pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
+  return groups
+    .flatMap((g) => g.items.filter(above))
+    .reduce((best, item) => (item.href.length > best.length ? item.href : best), '');
 }
 
 /** The app's sidebar: the dashboard's links, or the admin console's. */
 export function AppSidebar({
   section,
+  initialCompany = null,
   showAdmin = false,
 }: {
   section: 'dashboard' | 'admin';
+  /** The active company as the server sees it, so its links are there from the start. */
+  initialCompany?: string | null;
   /** Super-admins get a way into the admin console. */
   showAdmin?: boolean;
 }) {
   const pathname = usePathname();
-  const companySlug = useActiveCompanySlug();
+  const companySlug = useActiveCompanySlug() ?? initialCompany;
   const { setOpenMobile } = useSidebar();
 
   const groups: NavGroup[] =
@@ -51,6 +61,8 @@ export function AppSidebar({
             ? [{ label: 'Platform', items: [{ label: 'Admin', icon: Shield, href: '/admin' }] }]
             : []),
         ];
+
+  const current = activeHref(groups, pathname);
 
   return (
     <Sidebar collapsible="icon">
@@ -80,7 +92,7 @@ export function AppSidebar({
             )}
             <SidebarMenu className="gap-0.5">
               {group.items.map((item) => {
-                const active = isActive(item, pathname);
+                const active = item.href === current;
                 return (
                   <SidebarMenuItem key={item.label}>
                     <SidebarMenuButton

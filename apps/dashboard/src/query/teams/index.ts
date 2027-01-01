@@ -5,12 +5,10 @@ import {
   updateMemberRole,
   removeMember,
   revokeInvite,
-  getMyMemberships,
   acceptInvite,
   declineInvite,
   getPendingInvites,
   getWorkspaceTeamsInCompany,
-  getWorkspaceTeam,
   createWorkspaceTeam,
   updateWorkspaceTeam,
   deleteWorkspaceTeam,
@@ -93,20 +91,11 @@ export const useRevokeInvite = (projectId: string) => {
   });
 };
 
-export const useMyMemberships = () => {
-  return useQuery({
-    queryKey: [QueryKey.MY_MEMBERSHIPS],
-    queryFn: getMyMemberships,
-    staleTime: 2 * 60 * 1000,
-  });
-};
-
 export const useAcceptInvite = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (token: string) => acceptInvite(token),
     onSuccess: (_, token) => {
-      queryClient.invalidateQueries({ queryKey: [QueryKey.MY_MEMBERSHIPS] });
       queryClient.invalidateQueries({ queryKey: [QueryKey.PROJECTS] });
       queryClient.invalidateQueries({ queryKey: [QueryKey.MY_COMPANIES] });
       // Remove the accepted invite from the bell immediately
@@ -150,15 +139,6 @@ export const useWorkspaceTeams = (companyId: string) => {
   });
 };
 
-export const useWorkspaceTeam = (id: string) => {
-  return useQuery({
-    queryKey: [QueryKey.WORKSPACE_TEAM, id],
-    queryFn: () => getWorkspaceTeam(id),
-    enabled: !!id,
-    staleTime: 30 * 1000,
-  });
-};
-
 export const useCreateWorkspaceTeam = (companyId: string) => {
   const queryClient = useQueryClient();
 
@@ -176,9 +156,9 @@ export const useUpdateWorkspaceTeam = (id: string, companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: UpdateTeamInput) => updateWorkspaceTeam(id, body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [QueryKey.WORKSPACE_TEAM, id] });
       queryClient.invalidateQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY, companyId] });
     },
   });

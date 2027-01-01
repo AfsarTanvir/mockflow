@@ -6,7 +6,7 @@ import {
   removeTeamMember,
 } from '@/services/team-memberships';
 import { QueryKey } from '@/types/query-key.enum';
-import type { WorkspaceTeamRole } from '@/types';
+import type { TeamMembership, WorkspaceTeamRole } from '@/types';
 
 export const useTeamMembers = (teamId: string) => {
   return useQuery({
@@ -23,7 +23,6 @@ function invalidate(
   companyId?: string
 ) {
   queryClient.invalidateQueries({ queryKey: [QueryKey.WORKSPACE_TEAM_MEMBERS, teamId] });
-  queryClient.invalidateQueries({ queryKey: [QueryKey.WORKSPACE_TEAM, teamId] });
   if (companyId)
     queryClient.invalidateQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY, companyId] });
 }
@@ -56,6 +55,13 @@ export const useRemoveTeamMember = (teamId: string, companyId?: string) => {
   return useMutation({
     meta: { showsError: true },
     mutationFn: (profileId: string) => removeTeamMember(teamId, profileId),
-    onSuccess: () => invalidate(queryClient, teamId, companyId),
+    onSuccess: (_, profileId) => {
+      // Not asked for again: someone who just left may not see the team any more.
+      queryClient.setQueryData<TeamMembership[]>([QueryKey.WORKSPACE_TEAM_MEMBERS, teamId], (old) =>
+        old?.filter((m) => m.profileId !== profileId)
+      );
+      if (companyId)
+        queryClient.invalidateQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY, companyId] });
+    },
   });
 };
