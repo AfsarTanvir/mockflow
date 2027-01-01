@@ -278,9 +278,8 @@ export async function reactivateProfile(targetProfileId: string, actor: Profile)
 }
 
 /**
- * Self-leave OR admin-remove. Both flip status to 'inactive' and stamp left_at.
- * On Week 6 this will also delete the profile's team_memberships in the same tx
- * (the team_memberships table doesn't exist yet, so the cleanup is a no-op TODO).
+ * Self-leave OR admin-remove. Both flip status to 'inactive', stamp left_at and take the
+ * profile out of its teams.
  */
 export async function setInactive(
   targetProfileId: string,
