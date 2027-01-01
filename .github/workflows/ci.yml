@@ -56,3 +56,25 @@ jobs:
       # The settings of a new developer; .env.test puts the test database on top.
       - run: cp apps/api/.env.example apps/api/.env
       - run: npm test --workspace @mockflow/api
+
+  browser-tests:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Also proves that a fresh clone works: packages, settings, Postgres, Redis, database.
+      - run: npm run setup
+      - run: npm run test:browser
+        env:
+          DB_DATABASE: mockflow
+          BROWSER_CHANNEL: chrome # comes with the runner
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-tests
+          path: apps/dashboard/test-results
+          retention-days: 7
