@@ -1,10 +1,7 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { getAuthUser } from '@/services/auth';
-import { DashboardHeader } from '@/components/dashboard/dashboard-header';
-import { AdminSidebar } from '@/components/admin/admin-sidebar';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { AppShell } from '@/components/layout/app-shell';
 import type { User } from '@/types';
 
 // Reads the auth cookie on every render → must not be statically prerendered.
@@ -26,21 +23,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (!user?.isSuperAdmin) redirect('/dashboard');
 
-  const cookieStore = await cookies();
-  const sidebarOpen = cookieStore.get('sidebar_state')?.value !== 'false';
-
   return (
-    <SidebarProvider
-      defaultOpen={sidebarOpen}
-      style={{ '--app-header-h': '3.5rem' } as React.CSSProperties}
-    >
-      <div className="flex min-h-screen w-full flex-col">
-        <DashboardHeader user={user} />
-        <div className="flex flex-1">
-          <AdminSidebar />
-          <SidebarInset className="bg-muted/30 min-w-0">{children}</SidebarInset>
-        </div>
-      </div>
-    </SidebarProvider>
+    <AppShell user={user} section="admin">
+      {children}
+    </AppShell>
   );
 }
