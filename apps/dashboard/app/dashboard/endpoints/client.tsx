@@ -13,14 +13,18 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { FilterChips } from '@/components/ui/filter-chips';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadMore } from '@/components/ui/pagination';
 import { SearchInput } from '@/components/ui/search-input';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { cn } from '@/lib/utils';
 import type { EndpointWithProject, HttpMethod, User } from '@/types';
 
 const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+const METHOD_OPTIONS = [
+  { value: null, label: 'All' },
+  ...METHODS.map((m) => ({ value: m, label: m })),
+];
 
 /** The path a mock request uses: /mock/<slug><basePath><path> ("/" = no base path). */
 function mockPath(e: EndpointWithProject) {
@@ -56,24 +60,12 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
             onChange={setSearch}
             placeholder="Search by method, path or project…"
           />
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by method">
-            {[null, ...METHODS].map((m) => (
-              <button
-                key={m ?? 'all'}
-                type="button"
-                aria-pressed={method === m}
-                onClick={() => setMethod(m)}
-                className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                  method === m
-                    ? 'border-primary/40 bg-primary/10 text-foreground'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                )}
-              >
-                {m ?? 'All'}
-              </button>
-            ))}
-          </div>
+          <FilterChips
+            label="Filter by method"
+            options={METHOD_OPTIONS}
+            value={method}
+            onChange={setMethod}
+          />
         </div>
       )}
 

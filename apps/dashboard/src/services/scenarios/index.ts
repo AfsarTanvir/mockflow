@@ -6,11 +6,6 @@ export async function getScenarios(endpointId: string): Promise<Scenario[]> {
   return data;
 }
 
-export async function getScenario(id: string): Promise<Scenario> {
-  const { data } = await httpClient.get<Scenario>(`/api/scenarios/${id}`);
-  return data;
-}
-
 export async function createScenario(endpointId: string, body: ScenarioInput): Promise<Scenario> {
   const { data } = await httpClient.post<Scenario>(`/api/endpoints/${endpointId}/scenarios`, body);
   return data;

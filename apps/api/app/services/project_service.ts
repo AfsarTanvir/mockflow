@@ -215,9 +215,8 @@ export async function updateProject(
     ...(input.settings !== undefined && { settings: input.settings }),
   });
   await project.save();
-  // Settings / isPublic feed the mock blueprint; refresh it + the project entity.
+  // Settings / isPublic feed the mock blueprint.
   await cache.invalidateMock(project.id);
-  await cache.invalidateProjectEntity(project.id);
 
   return project;
 }

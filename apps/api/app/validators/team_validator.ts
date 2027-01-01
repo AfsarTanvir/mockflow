@@ -2,7 +2,7 @@ import vine, { SimpleMessagesProvider } from '@vinejs/vine';
 import { msg } from './messages.js';
 
 /* ----------------------------------------------------------------- */
-/* Legacy per-project team invites (will be removed in Week 7)        */
+/* People in one project (not the same as a company's teams)            */
 /* ----------------------------------------------------------------- */
 
 const INVITE_ROLES = ['admin', 'member', 'viewer'] as const;
@@ -31,7 +31,7 @@ inviteValidator.messagesProvider = teamMessages;
 updateRoleValidator.messagesProvider = teamMessages;
 
 /* ----------------------------------------------------------------- */
-/* Workspace teams (Week 6+)                                          */
+/* A company's teams                                                  */
 /* ----------------------------------------------------------------- */
 
 const TEAM_VISIBILITY = ['private', 'company_member_only', 'public'] as const;

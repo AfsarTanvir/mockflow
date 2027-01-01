@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { LogoMark } from '@/components/layout/logo';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const NAV = [
@@ -72,15 +72,17 @@ export function LandingHeader({ signedIn }: { signedIn: boolean }) {
         <div className="ml-auto flex items-center gap-1 md:ml-0">
           <ThemeToggle />
           <div className="hidden items-center gap-1 md:flex">{cta}</div>
-          <button
+          <Button
             type="button"
-            className="text-muted-foreground hover:text-foreground p-2 md:hidden"
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground md:hidden"
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </Button>
         </div>
       </div>
 

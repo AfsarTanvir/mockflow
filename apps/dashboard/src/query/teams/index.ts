@@ -127,7 +127,7 @@ export const usePendingInvites = () => {
 };
 
 /* ----------------------------------------------------------------- */
-/* Workspace teams (Week 6+)                                          */
+/* A company's teams                                                  */
 /* ----------------------------------------------------------------- */
 
 export const useWorkspaceTeams = (companyId: string) => {

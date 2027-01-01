@@ -8,7 +8,6 @@ import * as CompanyService from '#services/company_service';
 import * as TeamService from '#services/team_service';
 import * as TeamMembershipService from '#services/team_membership_service';
 import * as AccessService from '#services/access_service';
-import * as ProjectTeamService from '#services/project_team_service';
 import * as ProjectService from '#services/project_service';
 import type { CreateProjectInput } from '#services/project_service';
 
@@ -135,7 +134,7 @@ test.group('team-project authorization', (group) => {
     const project = await ProjectService.createTeamProject(user.id, team.id, input('Theirs'));
     const role = () => AccessService.resolveProjectRole(project, user.id);
     const listed = async () =>
-      (await ProjectTeamService.listMembershipsForUser(user.id)).map((m) => m.project.id);
+      ((await ProjectService.listForUser(user.id)) as unknown as { id: string }[]).map((p) => p.id);
     assert.equal(await role(), 'owner');
 
     // Suspended in the company

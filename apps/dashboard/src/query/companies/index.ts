@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getMyCompanies,
-  getCompany,
   createCompany,
   updateCompany,
   uploadCompanyAvatar,
@@ -19,15 +18,6 @@ export const useMyCompanies = () => {
   return useQuery({
     queryKey: [QueryKey.MY_COMPANIES],
     queryFn: getMyCompanies,
-    staleTime: 60 * 1000,
-  });
-};
-
-export const useCompany = (slug: string) => {
-  return useQuery({
-    queryKey: [QueryKey.COMPANY, slug],
-    queryFn: () => getCompany(slug),
-    enabled: !!slug,
     staleTime: 60 * 1000,
   });
 };

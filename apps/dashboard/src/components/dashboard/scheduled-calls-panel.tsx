@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -269,7 +271,7 @@ function CreateScheduleForm({
 function RunHistory({ callId }: { callId: string }) {
   const { data: runs = [], isLoading, error } = useScheduledCallRuns(callId);
 
-  if (isLoading) return <p className="text-muted-foreground py-2 text-xs">Loading runs…</p>;
+  if (isLoading) return <ListSkeleton rows={2} rowClassName="h-6 rounded-md" />;
   if (error) return <p className="text-destructive py-2 text-xs">{error.message}</p>;
   if (runs.length === 0) return <p className="text-muted-foreground py-2 text-xs">No runs yet.</p>;
 
@@ -359,7 +361,7 @@ export function ScheduledCallsPanel({
             disabled={!schedulerAvailable}
             onClick={() => setShowCreate(true)}
           >
-            + New schedule
+            <Plus /> New schedule
           </Button>
         )}
       </div>
@@ -379,7 +381,7 @@ export function ScheduledCallsPanel({
       {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
       {isLoading ? (
-        <p className="text-muted-foreground py-4 text-center text-xs">Loading schedules…</p>
+        <ListSkeleton rows={2} rowClassName="h-14" />
       ) : error ? (
         <Alert variant="destructive">{error.message}</Alert>
       ) : mine.length === 0 ? (

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { initialsOf } from '@/components/layout/person-avatar';
 import { useMyCompanies } from '@/query/companies';
 import { setActiveCompanyClient } from '@/lib/active-company';
 import { useActiveCompanySlug } from '@/hooks/use-active-company';
@@ -14,15 +15,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-
-function initials(name: string): string {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
 
 /**
  * The switcher represents the COMPANY, so it shows the company logo/avatar
@@ -84,7 +76,7 @@ export function CompanySwitcher() {
         <Avatar className="h-7 w-7 rounded-md">
           <AvatarImage src={companyImage(active)} />
           <AvatarFallback className="rounded-md bg-primary/10 text-primary text-[10px] font-semibold">
-            {initials(active.company.name)}
+            {initialsOf(active.company.name)}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 text-left">
@@ -111,7 +103,7 @@ export function CompanySwitcher() {
             <Avatar className="h-6 w-6 rounded-md shrink-0">
               <AvatarImage src={companyImage(m)} />
               <AvatarFallback className="rounded-md bg-muted text-muted-foreground text-[10px] font-semibold">
-                {initials(m.company.name)}
+                {initialsOf(m.company.name)}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">

@@ -5,9 +5,7 @@ import {
   FolderOpen,
   IdCard,
   LayoutDashboard,
-  Receipt,
   ScrollText,
-  ShoppingCart,
   Users,
   UsersRound,
   Zap,
@@ -46,13 +44,6 @@ export const adminNavGroups: NavGroup[] = [
         href: '/admin/api-reference',
         newTab: true,
       },
-    ],
-  },
-  {
-    label: 'Commerce',
-    items: [
-      { label: 'Orders', icon: ShoppingCart, href: '/admin/orders' },
-      { label: 'Sells', icon: Receipt, href: '/admin/sells' },
     ],
   },
 ];

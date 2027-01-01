@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { Eye, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 import { getImpersonatedName, stopImpersonation } from '@/lib/impersonation';
 
@@ -33,13 +34,9 @@ export function ImpersonationBanner() {
         <span className="text-foreground min-w-0 truncate">
           Viewing as <span className="font-semibold">{name}</span>
         </span>
-        <button
-          onClick={handleExit}
-          className="text-warning hover:text-warning/80 inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
-        >
-          <X className="size-3.5" />
-          Exit
-        </button>
+        <Button variant="link" size="sm" className="text-warning px-1" onClick={handleExit}>
+          <X /> Exit
+        </Button>
       </div>
     </div>
   );
