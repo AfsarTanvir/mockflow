@@ -74,11 +74,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             )}
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => settle(false)}>
+            {/* Enter must not delete anything by accident. */}
+            <Button variant="outline" autoFocus={options.destructive} onClick={() => settle(false)}>
               {options.cancelText ?? 'Cancel'}
             </Button>
             <Button
-              autoFocus
+              autoFocus={!options.destructive}
               className={cn(
                 options.destructive &&
                   'bg-destructive text-destructive-foreground hover:bg-destructive/90'

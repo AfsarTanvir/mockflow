@@ -128,6 +128,7 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
                   variant="ghost"
                   size="sm"
                   aria-expanded={rulesOpenId === s.id}
+                  aria-label={`${rulesOpenId === s.id ? 'Close rules' : 'Rules'} of ${s.name}`}
                   onClick={() => {
                     setShowCreate(false);
                     setEditingId(null);
@@ -143,6 +144,7 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
                       <Button
                         variant="outline"
                         size="sm"
+                        aria-label={`Activate ${s.name}`}
                         onClick={() => activateScenario(s.id)}
                         disabled={activating}
                       >
@@ -153,6 +155,7 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
                       variant="ghost"
                       size="sm"
                       aria-expanded={editingId === s.id}
+                      aria-label={`${editingId === s.id ? 'Close' : 'Edit'} ${s.name}`}
                       onClick={() => {
                         setShowCreate(false);
                         setRulesOpenId(null);
@@ -164,6 +167,7 @@ export function ScenariosManager({ endpointId, canWrite }: Props) {
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label={`Delete ${s.name}`}
                       onClick={async () => {
                         const ok = await confirm({
                           title: 'Delete scenario?',

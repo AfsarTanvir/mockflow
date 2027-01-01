@@ -20,6 +20,7 @@ import {
 } from '@/query/scheduled-calls';
 import type { Endpoint, ScheduledCall, ScheduleMode } from '@/types';
 import { HeadersEditor } from './headers-editor';
+import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -37,6 +38,11 @@ const UNITS = [
   { value: 60, label: 'minutes' },
   { value: 3600, label: 'hours' },
   { value: 86_400, label: 'days' },
+] as const;
+
+const MODES = [
+  { value: 'repeat', label: 'Repeat' },
+  { value: 'once', label: 'Once' },
 ] as const;
 
 const MIN_INTERVAL_SECONDS = 60;
@@ -173,23 +179,9 @@ function CreateScheduleForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label>When</Label>
-        <div className="bg-muted inline-flex gap-1 rounded-lg p-1">
-          {(['repeat', 'once'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              className={cn(
-                'rounded-md px-3 py-1 text-xs font-medium transition-colors',
-                mode === m
-                  ? 'bg-background text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {m === 'repeat' ? 'Repeat' : 'Once'}
-            </button>
-          ))}
+        <p className="text-foreground text-sm leading-none font-medium">When</p>
+        <div>
+          <Segmented label="When" options={MODES} value={mode} onChange={setMode} />
         </div>
 
         {mode === 'repeat' ? (
@@ -236,7 +228,7 @@ function CreateScheduleForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label>Headers (optional)</Label>
+        <p className="text-foreground text-sm leading-none font-medium">Headers (optional)</p>
         <HeadersEditor value={headers} onChange={setHeaders} />
       </div>
 

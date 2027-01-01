@@ -17,6 +17,8 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
 });
 
 type JsonEditorProps = {
+  /** What is being edited, for screen readers. */
+  name?: string;
   value: string;
   onChange: (value: string) => void;
   height?: number;
@@ -34,7 +36,13 @@ export function isValidJson(str: string): boolean {
   }
 }
 
-export function JsonEditor({ value, onChange, height = 240, readOnly = false }: JsonEditorProps) {
+export function JsonEditor({
+  name = 'JSON',
+  value,
+  onChange,
+  height = 240,
+  readOnly = false,
+}: JsonEditorProps) {
   const { resolvedTheme } = useTheme();
   const valid = useMemo(() => isValidJson(value), [value]);
 
@@ -48,6 +56,7 @@ export function JsonEditor({ value, onChange, height = 240, readOnly = false }: 
           onChange={(v) => onChange(v ?? '')}
           theme={resolvedTheme === 'dark' ? 'vs-dark' : 'light'}
           options={{
+            ariaLabel: name,
             minimap: { enabled: false },
             fontSize: 13,
             lineNumbers: 'on',
@@ -63,7 +72,10 @@ export function JsonEditor({ value, onChange, height = 240, readOnly = false }: 
           }}
         />
       </div>
-      <p className={`mt-1 text-xs font-medium ${valid ? 'text-success' : 'text-destructive'}`}>
+      <p
+        role="status"
+        className={`mt-1 text-xs font-medium ${valid ? 'text-success' : 'text-destructive'}`}
+      >
         {valid ? 'Valid JSON' : 'Not valid JSON yet'}
       </p>
     </div>
