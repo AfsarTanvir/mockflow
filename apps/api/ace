@@ -1,8 +1,17 @@
 #!/usr/bin/env node --import tsx/esm
 
+import { existsSync, readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import { Ignitor, prettyPrintError } from '@adonisjs/core'
 
 const APP_ROOT = new URL('./', import.meta.url)
+
+// Adonis settles its environment before it reads .env, and `db:seed` skips seeders without one.
+const dotEnv = new URL('.env', APP_ROOT)
+if (!process.env.NODE_ENV && existsSync(dotEnv)) {
+  const { NODE_ENV } = parseEnv(readFileSync(dotEnv, 'utf8'))
+  if (NODE_ENV) process.env.NODE_ENV = NODE_ENV
+}
 
 const IMPORTER = (filePath) => {
   if (filePath.startsWith('./') || filePath.startsWith('../')) {
