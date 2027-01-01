@@ -843,14 +843,14 @@ test.group('AI assistant', (group) => {
       }))
     );
     const as = { authorization: me.auth };
-    for (const [name, input] of [
-      ['list_endpoints', { projectId: project.id }],
-      ['list_my_endpoints', {}],
+    for (const [name, input, hint] of [
+      ['list_endpoints', { projectId: project.id }, /of 150 rows.*search/],
+      ['list_my_endpoints', {}, /there are more: cursor /],
     ] as const) {
       const all = await executeTool(name, input, as);
       const [rows, note] = all.content.split('\n');
       assert.isAbove(JSON.parse(rows!).length, 20);
-      assert.match(note!, /of 150 rows.*search/);
+      assert.match(note!, hint);
       for (const i of [0, 75, 149]) {
         const found = await executeTool(name, { ...input, search: `get /things/${i}/` }, as);
         assert.deepEqual(

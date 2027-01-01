@@ -217,7 +217,10 @@ export type Endpoint = {
 };
 
 /** GET /api/endpoints: an endpoint plus the project it belongs to. */
-export type EndpointWithProject = Endpoint & {
+export type EndpointWithProject = Omit<
+  Endpoint,
+  'responseBody' | 'responseHeaders' | 'createdBy'
+> & {
   project: { id: string; name: string; slug: string; basePath: string; userRole: string };
 };
 

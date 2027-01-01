@@ -1,13 +1,18 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import { respondError } from '#app/exceptions/respond_error';
 import * as EndpointService from '#services/endpoint_service';
-import { createEndpointValidator, updateEndpointValidator } from '#validators/endpoint_validator';
+import {
+  createEndpointValidator,
+  listMyEndpointsValidator,
+  updateEndpointValidator,
+} from '#validators/endpoint_validator';
 
 export default class EndpointsController {
-  /** GET /api/endpoints — every endpoint in the user's personal projects */
-  async mine({ auth, response }: HttpContext) {
+  /** GET /api/endpoints — the endpoints in the user's personal projects, one page at a time */
+  async mine({ auth, request, response }: HttpContext) {
+    const input = await request.validateUsing(listMyEndpointsValidator);
     try {
-      return response.ok(await EndpointService.listForUser(auth.user!.id));
+      return response.ok(await EndpointService.listForUser(auth.user!.id, input));
     } catch (error) {
       return respondError(error, response);
     }

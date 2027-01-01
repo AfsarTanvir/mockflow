@@ -2,8 +2,18 @@ import vine, { SimpleMessagesProvider } from '@vinejs/vine';
 import { msg } from './messages.js';
 import { headersRecord } from './header_rules.js';
 import { endpointPath } from './path_rules.js';
+import { cursorList } from './pagination_validator.js';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
+
+/** GET /api/endpoints: one page, optionally only some of them. */
+export const listMyEndpointsValidator = vine.compile(
+  vine.object({
+    ...cursorList(),
+    search: vine.string().trim().maxLength(200).optional(),
+    method: vine.enum(HTTP_METHODS).optional(),
+  })
+);
 
 export const createEndpointValidator = vine.compile(
   vine.object({
