@@ -168,13 +168,10 @@ export default class CompaniesController {
     if (!data) return response.notFound({ message: 'Company not found' });
 
     // Best-effort authenticate; stay anonymous on missing/invalid token.
-    let userId: string | null = null;
-    try {
-      await auth.check();
-      userId = auth.user?.id ?? null;
-    } catch {
-      userId = null;
-    }
+    const userId = await auth.check().then(
+      () => auth.user?.id,
+      () => undefined
+    );
 
     // Per-viewer membership is resolved fresh (not cached) and drives the shape.
     const actor = userId

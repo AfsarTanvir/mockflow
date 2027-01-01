@@ -4,9 +4,9 @@ import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 /**
- * ESLint 9 flat config with the same rules the API used under ESLint 8 (the old
- * root .eslintrc.json): eslint:recommended, parsed by @typescript-eslint/parser,
- * with formatting left to Prettier.
+ * ESLint's recommended rules, parsed by @typescript-eslint/parser, with formatting left
+ * to Prettier. The dashboard is still on ESLint 9: the plugins of Next's preset
+ * (react, jsx-a11y, import) don't support 10 yet.
  */
 export default [
   { ignores: ['build/**', '.adonisjs/**', 'uploads/**'] },

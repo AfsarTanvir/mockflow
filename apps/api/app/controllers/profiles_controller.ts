@@ -75,13 +75,11 @@ export default class ProfilesController {
     const profile = await ProfileQueries.findById(params.id);
     if (!profile) return response.notFound({ message: 'Profile not found' });
 
-    let userId: string | null = null;
-    try {
-      await auth.check();
-      userId = auth.user?.id ?? null;
-    } catch {
-      userId = null;
-    }
+    // Anonymous when the token is missing or invalid.
+    const userId = await auth.check().then(
+      () => auth.user?.id,
+      () => undefined
+    );
 
     const metadata = await ProfileQueries.findMetadata(profile.id);
 
