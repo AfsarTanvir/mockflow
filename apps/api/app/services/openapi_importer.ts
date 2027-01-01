@@ -1,3 +1,4 @@
+import { sendableHeaders } from '#services/mock_headers';
 const OPERATION_KEYS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
 export interface ParsedEndpoint {
@@ -33,7 +34,7 @@ function parseResponseHeaders(headersObj: unknown): Record<string, string> {
       if (typeof ex === 'string') result[key] = ex;
     }
   }
-  return result;
+  return sendableHeaders(result);
 }
 
 export function parseOpenApiSpec(raw: unknown): ParseResult | { error: string } {

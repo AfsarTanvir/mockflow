@@ -14,6 +14,7 @@ import {
   scopeTags,
   type BlueprintEndpoint,
 } from '#services/mock_blueprint';
+import { mockHeaders } from '#services/mock_headers';
 import { pickScenario } from '#services/scenario_resolver';
 import { stripBasePath } from '#services/base_path';
 import { evaluateBody } from '#services/faker_evaluator';
@@ -154,23 +155,24 @@ export async function resolveMock(
 
   // project globals first; endpoint/scenario headers win on collision.
   const globalHeaders = blueprint.settings.global_headers ?? {};
-  const headers: Record<string, string> = { ...globalHeaders, ...(responseHeaders ?? {}) };
+  const own: Record<string, string> = {};
 
   if (blueprint.settings.cors) {
-    headers['Access-Control-Allow-Origin'] = '*';
-    headers['Access-Control-Allow-Methods'] = 'GET,POST,PUT,PATCH,DELETE,OPTIONS';
-    headers['Access-Control-Allow-Headers'] = '*';
+    own['Access-Control-Allow-Origin'] = '*';
+    own['Access-Control-Allow-Methods'] = 'GET,POST,PUT,PATCH,DELETE,OPTIONS';
+    own['Access-Control-Allow-Headers'] = '*';
   }
 
-  headers['X-MockFlow-Project'] = projectSlug;
-  headers['X-MockFlow-Endpoint'] = `${matched.method} ${matched.path}`;
-  headers['X-MockFlow-Delay'] = `${finalDelay}ms`;
-  headers['X-MockFlow-Elapsed'] = `${elapsed}ms`;
-  headers['X-MockFlow-Cache'] = cacheStatus;
+  own['X-MockFlow-Project'] = projectSlug;
+  own['X-MockFlow-Endpoint'] = `${matched.method} ${matched.path}`;
+  own['X-MockFlow-Delay'] = `${finalDelay}ms`;
+  own['X-MockFlow-Elapsed'] = `${elapsed}ms`;
+  own['X-MockFlow-Cache'] = cacheStatus;
   if (scenario) {
-    headers['X-MockFlow-Scenario'] = scenario.name;
+    own['X-MockFlow-Scenario'] = scenario.name;
   }
 
+  const headers = mockHeaders({ ...globalHeaders, ...(responseHeaders ?? {}) }, own);
   const body = evaluateBody(responseBody, pathParams);
 
   if (blueprint.settings.log_requests) {
