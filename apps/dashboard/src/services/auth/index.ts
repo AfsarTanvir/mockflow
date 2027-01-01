@@ -54,7 +54,11 @@ export async function uploadUserAvatar(file: File): Promise<User> {
 }
 
 export async function verifyEmail(token: string): Promise<{ message: string }> {
-  const { data } = await httpClient.post(`/api/auth/verify/${token}`, undefined, direct);
+  const { data } = await httpClient.post(
+    `/api/auth/verify/${encodeURIComponent(token)}`,
+    undefined,
+    direct
+  );
   return data;
 }
 
@@ -73,7 +77,7 @@ export async function resetPassword(
   newPassword: string
 ): Promise<{ message: string }> {
   const { data } = await httpClient.post(
-    `/api/auth/reset-password/${token}`,
+    `/api/auth/reset-password/${encodeURIComponent(token)}`,
     { newPassword },
     direct
   );

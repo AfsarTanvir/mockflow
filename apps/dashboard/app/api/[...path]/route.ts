@@ -5,12 +5,14 @@ import { isOwnRequest, refuse, TOKEN } from '@/lib/session';
 
 /**
  * The browser's way to the API: same path, same answer, with the visitor's token added
- * here so that no script ever holds it. Bodies are streamed both ways (uploads, exports,
- * the assistant's events).
+ * here so that no script ever holds it. Answers are streamed (exports, the assistant's events).
  */
 
 /** These answer with a token. Sign-in calls the API itself, see `services/auth`. */
 const GIVES_TOKEN = /^\/api\/(auth\/(login|register|refresh)|admin\/impersonate\/.*)$/i;
+
+/** As much as the API takes, for uploads. */
+const MAX_BODY = 20 * 1024 * 1024;
 
 const REQUEST_HEADERS = ['accept', 'content-type'];
 const RESPONSE_HEADERS = [
@@ -49,16 +51,20 @@ async function forward(request: NextRequest) {
   const token = (await cookies()).get(TOKEN)?.value;
   if (token) headers.set('authorization', `Bearer ${token}`);
 
-  const init: RequestInit & { duplex: 'half' } = {
+  // Read first, not streamed: fetch throws away a 401 that answers a streamed body.
+  const size = request.headers.get('content-length');
+  if (request.body && !size) return refuse(411, 'The size of the request is missing');
+  if (Number(size) > MAX_BODY) return refuse(413, 'That is too large');
+  const body = request.body ? await request.arrayBuffer() : undefined;
+
+  const res = await fetch(API_URL + pathname + search, {
     method: request.method,
     headers,
-    body: request.body,
-    duplex: 'half',
+    body,
     cache: 'no-store',
     redirect: 'manual',
     signal: request.signal,
-  };
-  const res = await fetch(API_URL + pathname + search, init).catch(() => null);
+  }).catch(() => null);
   if (!res) return refuse(502, "We couldn't reach the server. Try again in a moment.");
 
   const answer = pick(res.headers, RESPONSE_HEADERS);
