@@ -4,7 +4,8 @@ import { useState } from 'react';
 
 import { useAdminProjects } from '@/query/admin';
 import { AdminListView, type Column } from '@/components/admin/admin-list-view';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { EntityCell } from '@/components/admin/entity-cell';
+import { Page, PageHeader } from '@/components/layout/page';
 import { ClearCacheButton } from '@/components/admin/clear-cache-button';
 import { PersonCell } from '@/components/admin/person-cell';
 import { Badge } from '@/components/ui/badge';
@@ -26,12 +27,7 @@ export function AdminProjectsClient() {
   const columns: Column<AdminProject>[] = [
     {
       header: 'Project',
-      cell: (p) => (
-        <div className="min-w-0">
-          <p className="text-foreground truncate font-medium">{p.name}</p>
-          <p className="text-muted-foreground truncate text-xs">/{p.slug}</p>
-        </div>
-      ),
+      cell: (p) => <EntityCell name={p.name} slug={p.slug} />,
     },
     { header: 'Owner', cell: (p) => <PersonCell name={p.owner?.name} email={p.owner?.email} /> },
     {
@@ -49,8 +45,8 @@ export function AdminProjectsClient() {
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <AdminPageHeader title="Projects" description="Every mock-API project on the platform." />
+    <Page>
+      <PageHeader title="Projects" description="Every mock-API project on the platform." />
       <AdminListView
         columns={columns}
         rows={data?.data}
@@ -69,6 +65,6 @@ export function AdminProjectsClient() {
         emptyTitle="No projects found"
         renderActions={(p) => <ClearCacheButton scope="project" id={p.id} />}
       />
-    </div>
+    </Page>
   );
 }

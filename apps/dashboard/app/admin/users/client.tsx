@@ -5,7 +5,7 @@ import { CheckCircle2, UserCog } from 'lucide-react';
 
 import { useAdminImpersonate, useAdminUsers } from '@/query/admin';
 import { AdminListView, type Column } from '@/components/admin/admin-list-view';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { Page, PageHeader } from '@/components/layout/page';
 import { PersonCell } from '@/components/admin/person-cell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -65,8 +65,8 @@ export function AdminUsersClient() {
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title="Users"
         description="Every account on the platform. Impersonate to debug as a specific user."
       />
@@ -99,6 +99,6 @@ export function AdminUsersClient() {
           </Button>
         )}
       />
-    </div>
+    </Page>
   );
 }

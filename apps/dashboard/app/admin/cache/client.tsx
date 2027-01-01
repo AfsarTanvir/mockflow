@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Database, Eye, Trash2 } from 'lucide-react';
+import { Database, Eye, Gauge, KeyRound, Trash2, X } from 'lucide-react';
 
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { StatCard } from '@/components/layout/stat-card';
+import { Page, PageHeader, Section } from '@/components/layout/page';
 import { AdminListView, type Column } from '@/components/admin/admin-list-view';
 import { CacheScopeCard } from '@/components/admin/cache-scope-card';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useConfirm } from '@/providers/ConfirmProvider';
+import { cn } from '@/lib/utils';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import {
   useAdminCacheEntry,
@@ -53,6 +54,7 @@ export function AdminCacheClient() {
   const [viewKey, setViewKey] = useState<string | null>(null);
 
   const { data: overview, isLoading: overviewLoading } = useAdminCacheOverview();
+  const loaded = overviewLoading ? undefined : true;
   const { data, isLoading, isError } = useAdminCacheKeys({
     section: section === 'all' ? undefined : section,
     search: search || undefined,
@@ -121,66 +123,72 @@ export function AdminCacheClient() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6">
-      <AdminPageHeader
+    <Page>
+      <PageHeader
         title="Cache"
-        description="Inspect and clear the Redis cache."
-        action={
+        description="Stored copies of answers that make mocks fast. Clearing them is safe: they are rebuilt on the next request."
+        actions={
           <Button variant="outline" onClick={handleFlush} disabled={flush.isPending}>
-            <Trash2 className="mr-2 size-4" />
-            Flush all
+            <Trash2 className="size-4" />
+            Clear everything
           </Button>
         }
       />
 
-      {/* Metrics */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        {overviewLoading ? (
-          Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)
-        ) : (
-          <>
-            <MetricCard
-              label="Hit rate (24h)"
-              value={`${Math.round((overview?.hitRate ?? 0) * 100)}%`}
-              hint={`${overview?.hits ?? 0} hits · ${overview?.misses ?? 0} misses`}
-            />
-            <MetricCard label="Keys" value={String(overview?.totalKeys ?? 0)} />
-            <MetricCard
-              label="Memory"
-              value={formatBytes(overview?.totalMemory ?? 0)}
-              hint={
-                overview?.connected ? (
-                  <Badge variant="success">Redis connected</Badge>
-                ) : (
-                  <Badge variant="destructive">Redis offline</Badge>
-                )
-              }
-            />
-          </>
-        )}
+      <div className="stagger grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatCard
+          label="Answered from cache, 24 h"
+          icon={Gauge}
+          value={loaded && `${Math.round((overview?.hitRate ?? 0) * 100)}%`}
+          note={loaded && `${overview?.hits ?? 0} hits, ${overview?.misses ?? 0} misses`}
+        />
+        <StatCard
+          label="Keys"
+          icon={KeyRound}
+          value={loaded && (overview?.totalKeys ?? 0).toLocaleString()}
+          note={loaded && `in ${overview?.sections.length ?? 0} sections`}
+        />
+        <StatCard
+          label="Memory"
+          icon={Database}
+          value={loaded && formatBytes(overview?.totalMemory ?? 0)}
+          note={
+            loaded && (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className={cn(
+                    'size-1.5 rounded-full',
+                    overview?.connected ? 'bg-success' : 'bg-destructive'
+                  )}
+                />
+                {overview?.connected ? 'Connected' : 'Offline: answers come from the database'}
+              </span>
+            )
+          }
+        />
       </div>
 
       <CacheScopeCard />
 
-      {/* Sections */}
-      <div className="space-y-2">
-        <h2 className="text-foreground text-sm font-semibold">Sections</h2>
-        <div className="bg-card divide-y rounded-xl border">
-          {(overview?.sections ?? []).map((s) => (
-            <div key={s.name} className="flex items-center justify-between px-4 py-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSection(s.name);
-                  setPage(1);
-                }}
-                className="hover:text-primary text-left font-mono text-xs"
-              >
-                {s.name}
-              </button>
-              <div className="flex items-center gap-4">
-                <span className="text-muted-foreground text-xs">
-                  {s.keys} keys · {formatBytes(s.memory)}
+      {!!overview?.sections.length && (
+        <Section title="Sections">
+          <ul className="bg-card divide-y overflow-hidden rounded-xl border shadow-xs">
+            {overview.sections.map((s) => (
+              <li key={s.name} className="hover:bg-muted/50 flex items-center gap-3 px-4 py-2">
+                <button
+                  type="button"
+                  aria-pressed={section === s.name}
+                  onClick={() => {
+                    setSection(s.name);
+                    setPage(1);
+                  }}
+                  className="hover:text-primary aria-pressed:text-primary min-w-0 flex-1 truncate text-left font-mono text-[13px] transition-colors"
+                >
+                  {s.name}
+                </button>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {s.keys} {s.keys === 1 ? 'key' : 'keys'} · {formatBytes(s.memory)}
                 </span>
                 <Button
                   variant="ghost"
@@ -191,17 +199,17 @@ export function AdminCacheClient() {
                 >
                   Clear
                 </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {/* Key browser */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-foreground text-sm font-semibold">Keys</h2>
-          {section !== 'all' && (
+      <Section
+        title="Keys"
+        action={
+          section !== 'all' && (
             <Button
               variant="ghost"
               size="sm"
@@ -210,10 +218,12 @@ export function AdminCacheClient() {
                 setPage(1);
               }}
             >
-              Clear filter ({section})
+              <X className="size-3.5" />
+              Only {section}
             </Button>
-          )}
-        </div>
+          )
+        }
+      >
         {data?.meta.truncated && (
           <p className="text-muted-foreground text-xs">
             Showing the first {data.meta.total} keys (scan capped) — narrow with search or a
@@ -258,7 +268,7 @@ export function AdminCacheClient() {
             </div>
           )}
         />
-      </div>
+      </Section>
 
       {/* Value drawer */}
       <Dialog open={!!viewKey} onOpenChange={(open) => !open && setViewKey(null)}>
@@ -280,27 +290,7 @@ export function AdminCacheClient() {
           )}
         </DialogContent>
       </Dialog>
-    </main>
-  );
-}
-
-function MetricCard({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: React.ReactNode;
-}) {
-  return (
-    <Card>
-      <CardContent className="space-y-1">
-        <p className="text-muted-foreground text-xs">{label}</p>
-        <p className="text-foreground text-2xl font-semibold">{value}</p>
-        {hint && <div className="text-muted-foreground text-xs">{hint}</div>}
-      </CardContent>
-    </Card>
+    </Page>
   );
 }
 

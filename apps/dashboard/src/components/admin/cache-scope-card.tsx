@@ -5,7 +5,8 @@ import { useState, type FormEvent } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
 import { Alert } from '@/components/ui/alert';
 import { useAdminCacheScopeKeys, useAdminPurgeCacheScope } from '@/query/admin/cache';
 import type { CacheScope } from '@/types/admin';
@@ -58,9 +59,8 @@ export function CacheScopeCard() {
       </CardHeader>
       <CardContent className="space-y-3">
         <form onSubmit={handleLookup} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="space-y-1.5">
-            <Label htmlFor="cacheScope">Scope</Label>
-            <select
+          <Field label="Kind" htmlFor="cacheScope">
+            <Select
               id="cacheScope"
               value={scope}
               onChange={(e) => {
@@ -68,17 +68,16 @@ export function CacheScopeCard() {
                 setLookup(null);
                 setResult(null);
               }}
-              className="border-input bg-background focus:ring-ring h-9 w-full rounded-lg border px-3 text-sm capitalize focus:outline-hidden focus:ring-2 sm:w-36"
+              className="w-full sm:w-36"
             >
               {SCOPES.map((s) => (
-                <option key={s} value={s} className="capitalize">
-                  {s}
+                <option key={s} value={s}>
+                  {s[0].toUpperCase() + s.slice(1)}
                 </option>
               ))}
-            </select>
-          </div>
-          <div className="flex-1 space-y-1.5">
-            <Label htmlFor="cacheScopeId">ID</Label>
+            </Select>
+          </Field>
+          <Field label="ID" htmlFor="cacheScopeId" className="flex-1">
             <Input
               id="cacheScopeId"
               placeholder="00000000-0000-0000-0000-000000000000"
@@ -90,7 +89,7 @@ export function CacheScopeCard() {
               }}
               className="font-mono text-xs"
             />
-          </div>
+          </Field>
           <div className="flex gap-2">
             <Button type="submit" variant="outline" disabled={!validId}>
               Show keys
