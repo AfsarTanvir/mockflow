@@ -4,6 +4,8 @@ import type { Infer } from '@vinejs/vine/types';
 import type Project from '#models/project';
 import ProjectInvite from '#models/project_invite';
 import * as AccessService from '#services/access_service';
+import type { ProjectRole } from '#services/access_service';
+import { ROLE_RANK, type RoleName } from '#services/role_rank';
 import * as TeamMemberQueries from '#queries/team_member_queries';
 import * as ProjectInviteQueries from '#queries/project_invite_queries';
 import * as UserQueries from '#queries/user_queries';
@@ -26,6 +28,13 @@ function assertNotTeamOwned(project: Project): void {
       'This project belongs to a team — manage access through the team’s members, not project invites.',
       { status: 409, code: 'E_TEAM_OWNED_PROJECT' }
     );
+  }
+}
+
+/** Admins manage members and viewers; admins are the owner's to manage. */
+function assertOutranks(actor: ProjectRole, role: RoleName, message: string): void {
+  if (ROLE_RANK[actor] <= ROLE_RANK[role]) {
+    throw new Exception(message, { status: 403, code: 'E_FORBIDDEN' });
   }
 }
 
@@ -54,7 +63,10 @@ export async function listTeam(projectId: string, userId: string) {
       email: i.email,
       role: i.role,
       // Whoever has the token can open the invite: only for those who could have sent it.
-      token: AccessService.hasRank(role, 'admin') ? i.token : null,
+      token:
+        AccessService.hasRank(role, 'admin') && ROLE_RANK[role] > ROLE_RANK[i.role]
+          ? i.token
+          : null,
       createdAt: i.createdAt,
       expiresAt: i.expiresAt,
     })),
@@ -71,12 +83,7 @@ export async function invite(
 ): Promise<ProjectInvite> {
   const { project, role } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
   assertNotTeamOwned(project);
-  if (role !== 'owner' && input.role === 'admin') {
-    throw new Exception('Only the owner can invite an admin', {
-      status: 403,
-      code: 'E_FORBIDDEN',
-    });
-  }
+  assertOutranks(role, input.role, 'Only the owner can invite an admin');
 
   const email = input.email.toLowerCase();
   const existingUser = await UserQueries.findByEmail(email);
@@ -120,18 +127,14 @@ export async function invite(
   return invite;
 }
 
-/** Change a member's role. Owner can set any role; admin can only set member/viewer. */
+/** Change a member's role. An admin can only move people between member and viewer. */
 export async function changeRole(
   projectId: string,
   userId: string,
   memberId: string,
   input: UpdateRoleInput
 ) {
-  const { project, role: actorRole } = await AccessService.assertProjectAccess(
-    projectId,
-    userId,
-    'admin'
-  );
+  const { project, role } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
   assertNotTeamOwned(project);
 
   const target = await TeamMemberQueries.findInProjectById(project.id, memberId);
@@ -141,21 +144,17 @@ export async function changeRole(
   if (target.role === 'owner') {
     throw new Exception('Cannot change the owner role', { status: 403, code: 'E_OWNER_LOCKED' });
   }
-  if (actorRole !== 'owner' && AccessService.hasRank(input.role, 'admin')) {
-    throw new Exception('Only the owner can assign the admin role', {
-      status: 403,
-      code: 'E_FORBIDDEN',
-    });
-  }
+  assertOutranks(role, target.role, 'Only the owner can change the role of an admin');
+  assertOutranks(role, input.role, 'Only the owner can assign the admin role');
 
   target.role = input.role;
   await target.save();
   return target;
 }
 
-/** Remove a member. Owner/admin only. The owner cannot be removed. */
+/** Remove a member. Owner/admin only, admins by the owner only. The owner cannot be removed. */
 export async function removeMember(projectId: string, userId: string, memberId: string) {
-  const { project } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
+  const { project, role } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
   assertNotTeamOwned(project);
 
   const target = await TeamMemberQueries.findInProjectById(project.id, memberId);
@@ -165,19 +164,21 @@ export async function removeMember(projectId: string, userId: string, memberId: 
   if (target.role === 'owner') {
     throw new Exception('Cannot remove the project owner', { status: 403, code: 'E_OWNER_LOCKED' });
   }
+  assertOutranks(role, target.role, 'Only the owner can remove an admin');
 
   await target.delete();
 }
 
-/** Revoke a pending invite. Owner/admin only. */
+/** Revoke a pending invite. Owner/admin only, an admin's invite by the owner only. */
 export async function revokeInvite(projectId: string, userId: string, inviteId: string) {
-  const { project } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
+  const { project, role } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
   assertNotTeamOwned(project);
 
   const invite = await ProjectInviteQueries.findPendingByIdInProject(project.id, inviteId);
   if (!invite) {
     throw new Exception('Invite not found', { status: 404, code: 'E_INVITE_NOT_FOUND' });
   }
+  assertOutranks(role, invite.role, 'Only the owner can revoke the invite of an admin');
 
   await invite.delete();
 }

@@ -145,6 +145,24 @@ test.group('company invites', (group) => {
     await assert.rejects(() => invite(user.email), /already pending/);
   });
 
+  test("only the owner revokes an admin's invite and sees its link", async ({ assert }) => {
+    const { company, owner, invite } = await seedCompany();
+    const admin = await addProfile(company.id, 'admin');
+    const forAdmin = await invite('next-admin@test.local', 'admin');
+    const forMember = await invite('next-member@test.local');
+    const links = async (by: Profile) =>
+      (await CompanyInviteService.list(company.id, by)).filter((i) => i.token).map((i) => i.id);
+
+    assert.sameMembers(await links(owner), [forAdmin.id, forMember.id]);
+    assert.deepEqual(await links(admin), [forMember.id]);
+    await assert.rejects(
+      () => CompanyInviteService.revoke(company.id, admin, forAdmin.id),
+      /below your own/
+    );
+    await CompanyInviteService.revoke(company.id, admin, forMember.id);
+    await CompanyInviteService.revoke(company.id, owner, forAdmin.id);
+  });
+
   test('someone who left gets their old profile back', async ({ assert }) => {
     const { company, invite } = await seedCompany();
     const profile = await addProfile(company.id, 'admin');

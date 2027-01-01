@@ -117,7 +117,8 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
         <Card className="stagger divide-y overflow-hidden">
           {team.members.map((member) => {
             const isSelf = member.user.id === currentUserId;
-            const canAct = canManage && member.role !== 'owner' && !isSelf;
+            const canAct =
+              canManage && !isSelf && ROLE_RANK[team.currentUserRole] > ROLE_RANK[member.role];
             const saving = role.isPending && role.variables.memberId === member.id;
             return (
               <div
@@ -149,12 +150,6 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
                       }}
                     >
                       {roleOptions}
-                      {/* Only the owner can make someone an admin, but an admin's role still has to read right. */}
-                      {member.role === 'admin' && team.currentUserRole !== 'owner' && (
-                        <option value="admin" disabled>
-                          Admin
-                        </option>
-                      )}
                     </Select>
                     <Button
                       variant="ghost"
@@ -189,15 +184,12 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
 
       <OpenInvites
         invites={team.invites}
-        onRevoke={
-          canManage
-            ? (id) => {
-                role.reset();
-                remove.reset();
-                revoke.mutate(id);
-              }
-            : undefined
-        }
+        actorRole={team.currentUserRole}
+        onRevoke={(id) => {
+          role.reset();
+          remove.reset();
+          revoke.mutate(id);
+        }}
       />
     </div>
   );

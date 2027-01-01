@@ -38,10 +38,14 @@ function assertAdmin(companyId: string, actor: Profile): void {
   }
 }
 
-/** Open invites of a company. Admin+. */
+/** Open invites of a company. Admin+, with the links only for roles below the actor's own. */
 export async function list(companyId: string, actor: Profile) {
   assertAdmin(companyId, actor);
-  return (await CompanyInviteQueries.listOpenForCompany(companyId)).map(view);
+  const invites = await CompanyInviteQueries.listOpenForCompany(companyId);
+  return invites.map((i) => ({
+    ...view(i),
+    token: ROLE_RANK[actor.role] > ROLE_RANK[i.role] ? i.token : null,
+  }));
 }
 
 /**
@@ -117,6 +121,12 @@ export async function revoke(companyId: string, actor: Profile, inviteId: string
   const invite = await CompanyInviteQueries.findOpenByIdInCompany(companyId, inviteId);
   if (!invite) {
     throw new Exception('Invite not found', { status: 404, code: 'E_INVITE_NOT_FOUND' });
+  }
+  if (ROLE_RANK[actor.role] <= ROLE_RANK[invite.role]) {
+    throw new Exception('You can only revoke invites to a role below your own', {
+      status: 403,
+      code: 'E_FORBIDDEN',
+    });
   }
   await invite.delete();
 }
