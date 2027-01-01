@@ -170,9 +170,13 @@ export async function revokeInvite(projectId: string, userId: string, inviteId: 
   await invite.delete();
 }
 
-/** All projects the user is a member of (their personal membership list). */
+/**
+ * All projects the user is a member of (their personal membership list). Team projects are listed
+ * under their team, to the people it lets in.
+ */
 export async function listMembershipsForUser(userId: string) {
-  const memberships = await TeamMemberQueries.listForUser(userId);
+  const all = await TeamMemberQueries.listForUser(userId);
+  const memberships = all.filter((m) => m.project.teamId === null);
   return memberships.map((m) => ({
     id: m.id,
     role: m.role,
