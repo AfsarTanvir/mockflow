@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useResendVerification } from '@/query/auth';
 import { useAcceptInvite } from '@/query/teams';
 import { AuthFrame } from '@/components/auth/auth-frame';
 import { AuthHeading } from '@/components/auth/auth-heading';
@@ -8,6 +9,7 @@ import { EntityIcon } from '@/components/layout/entity-icon';
 import { RoleBadge } from '@/components/layout/role-badge';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import type { User } from '@/types';
 
 type InviteInfo = {
   email: string;
@@ -22,12 +24,15 @@ export default function AcceptInviteClient({
 }: {
   token: string;
   invite: InviteInfo;
-  sessionUser: { id: string; email: string; name: string };
+  sessionUser: User;
 }) {
   const router = useRouter();
   const { mutate: acceptInvite, isPending, error } = useAcceptInvite();
 
-  const emailMismatch = sessionUser.email !== invite.email;
+  const verification = useResendVerification();
+
+  const emailMismatch = sessionUser.email.toLowerCase() !== invite.email.toLowerCase();
+  const needsVerifying = !emailMismatch && !sessionUser.emailVerified;
 
   function handleAccept() {
     acceptInvite(token, {
@@ -50,16 +55,44 @@ export default function AcceptInviteClient({
           <strong>{sessionUser.email}</strong>. Sign in with the invited account to accept it.
         </Alert>
       )}
-      {error && (
+      {needsVerifying && (
+        <Alert variant="warning" className="mb-5 block">
+          {verification.isSuccess ? (
+            <>
+              We sent a link to <strong>{sessionUser.email}</strong>. Open it, then come back to
+              this invite.
+            </>
+          ) : (
+            <>
+              Verify <strong>{sessionUser.email}</strong> first, so we know this invite is yours.
+            </>
+          )}
+        </Alert>
+      )}
+      {(error ?? verification.error) && (
         <Alert variant="destructive" className="mb-5">
-          {error.message}
+          {(error ?? verification.error)?.message}
         </Alert>
       )}
 
       <div className="flex gap-2">
-        <Button size="lg" onClick={handleAccept} disabled={isPending || emailMismatch}>
-          {isPending ? 'Joining…' : 'Accept and open project'}
-        </Button>
+        {needsVerifying ? (
+          <Button
+            size="lg"
+            onClick={() => verification.mutate()}
+            disabled={verification.isPending || verification.isSuccess}
+          >
+            {verification.isPending
+              ? 'Sending…'
+              : verification.isSuccess
+                ? 'Link sent'
+                : 'Send me a link'}
+          </Button>
+        ) : (
+          <Button size="lg" onClick={handleAccept} disabled={isPending || emailMismatch}>
+            {isPending ? 'Joining…' : 'Accept and open project'}
+          </Button>
+        )}
         <Button size="lg" variant="ghost" onClick={() => router.push('/dashboard')}>
           Not now
         </Button>

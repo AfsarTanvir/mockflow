@@ -14,7 +14,7 @@ export function listPendingForProject(projectId: string, client?: TransactionCli
 /** Pending invites sent to an email address (with project preloaded), newest first. */
 export function listPendingForEmail(email: string, client?: TransactionClientContract) {
   return ProjectInvite.query({ client })
-    .where('email', email)
+    .whereRaw('lower(email) = ?', [email.toLowerCase()])
     .whereNull('accepted_at')
     .preload('project')
     .orderBy('created_at', 'desc');
@@ -37,7 +37,7 @@ export function findPendingByEmail(
 ) {
   return ProjectInvite.query({ client })
     .where('project_id', projectId)
-    .where('email', email)
+    .whereRaw('lower(email) = ?', [email.toLowerCase()])
     .whereNull('accepted_at')
     .first();
 }
