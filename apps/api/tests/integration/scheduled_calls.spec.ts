@@ -12,6 +12,8 @@ import ScheduledCall from '#models/scheduled_call';
 import TeamMember from '#models/team_member';
 import * as cache from '#services/cache_service';
 import * as EndpointService from '#services/endpoint_service';
+import * as CompanyService from '#services/company_service';
+import * as TeamService from '#services/team_service';
 import * as ProjectService from '#services/project_service';
 import * as VersionService from '#services/version_service';
 import * as ScheduledCallService from '#services/scheduled_call_service';
@@ -599,6 +601,40 @@ test.group('scheduled calls', (group) => {
 
     await ProjectService.deleteProject(project.id, owner.id);
     assert.isTrue(await eventually(() => fake.jobs.size === 0));
+  });
+
+  test('deleting a team or a company drops the jobs of its projects, no others', async ({
+    assert,
+  }) => {
+    const calls = [];
+    for (let i = 0; i < 3; i++) {
+      const { owner, project, endpoint } = await seed();
+      calls.push({ owner, project, endpoint });
+    }
+    const [first, second, other] = calls as [
+      (typeof calls)[0],
+      (typeof calls)[0],
+      (typeof calls)[0],
+    ];
+    const { company, profile } = await CompanyService.createCompany(first.owner.id, {
+      name: `Co ${uniq()}`,
+    });
+    const teams = [];
+    for (const { project } of [first, second]) {
+      const team = await TeamService.createTeam(company.id, profile.id, { name: `T ${uniq()}` });
+      await project.merge({ teamId: team.id, ownerId: first.owner.id }).save();
+      teams.push(team);
+    }
+    for (const { owner, project, endpoint } of [first, second, other]) {
+      const by = project.teamId ? first.owner.id : owner.id;
+      await ScheduledCallService.createScheduledCall(project.id, by, repeatEvery10m(endpoint.id));
+    }
+    assert.equal(fake.jobs.size, 3);
+
+    await TeamService.deleteTeam(teams[0]!.id);
+    assert.isTrue(await eventually(() => fake.jobs.size === 2));
+    await CompanyService.deleteCompany(company.id);
+    assert.isTrue(await eventually(() => fake.jobs.size === 1));
   });
 
   test('version restore re-links calls by path and drops unmatched ones', async ({ assert }) => {

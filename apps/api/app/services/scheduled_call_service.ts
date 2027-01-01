@@ -589,6 +589,9 @@ export function jobIdsForProject(projectId: string): Promise<string[]> {
   return ScheduledCallQueries.jobIdsForProject(projectId);
 }
 
+/** Scheduler jobs of a team's or a company's projects, to drop once the projects are deleted. */
+export const jobIdsForOwner = ScheduledCallQueries.jobIdsForOwner;
+
 /* ----------------------------------------------------------------- */
 /* Orphan cleanup                                                    */
 /* ----------------------------------------------------------------- */

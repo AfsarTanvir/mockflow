@@ -10,6 +10,7 @@ import type { CompanyVisibility } from '../models/company.js';
 import type { BillingAddress, CompanySettings } from '../models/company_metadata.js';
 import { slugify } from './slug_helper.js';
 import * as AvatarService from './avatar_service.js';
+import * as ScheduledCallService from './scheduled_call_service.js';
 import * as cache from './cache_service.js';
 import type { MultipartFile } from '@adonisjs/core/bodyparser';
 
@@ -171,17 +172,17 @@ export async function setAvatarFromUpload(
  * Caller checks that the actor is the owner.
  */
 export async function deleteCompany(companyId: string): Promise<void> {
-  /**
-   * add auth verification by sending email before deleting company
-   */
   const company = await Company.find(companyId);
   if (!company) throw new Exception('Company not found', { status: 404 });
+  // Scheduled calls cascade away; their scheduler jobs must be dropped separately.
+  const jobIds = await ScheduledCallService.jobIdsForOwner({ companyId });
   await company.delete();
   // The delete cascades to teams → team projects; drop their cached mocks and
   // the company's public view in one tag purge (plus the explicit key, which
   // may predate tagging).
   await cache.purgeCompany(company.id);
   await cache.invalidateCompany(company.slug);
+  ScheduledCallService.dropJobsInBackground(jobIds);
 }
 
 /**
