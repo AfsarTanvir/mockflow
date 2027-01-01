@@ -1,5 +1,7 @@
 import axios from 'axios';
 import { API_URL } from '@/lib/api-url';
+import { sessionEnded } from '@/lib/session-ended';
+import { apiError } from './api-error';
 
 /**
  * Calls the API. The browser goes through our own `/api/*` (`app/api/[...path]`), which
@@ -22,12 +24,12 @@ httpClient.interceptors.request.use(async (config) => {
 httpClient.interceptors.response.use(
   (res) => res,
   (error) => {
-    const message =
-      error.response?.data?.message ||
-      error.response?.data?.errors?.[0]?.message ||
-      error.message ||
-      'Something went wrong';
-    return Promise.reject(new Error(message));
+    const { response, config } = error;
+    // Sign-in and the like go straight to the API: there a 401 is about what was typed.
+    if (response?.status === 401 && typeof window !== 'undefined' && !config?.baseURL) {
+      sessionEnded();
+    }
+    return Promise.reject(apiError(response?.status ?? null, response?.data));
   }
 );
 

@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
 
-import { getAuthUser } from '@/services/auth';
+import { requireUser } from '@/lib/require-user';
 import { AppShell } from '@/components/layout/app-shell';
-import type { User } from '@/types';
 
 // Reads the auth cookie on every render → must not be statically prerendered.
 // Cascades to all /admin/* routes.
@@ -14,14 +13,9 @@ export const dynamic = 'force-dynamic';
  * their dashboard. The API enforces the same rule on every `/api/admin/*` route.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  let user: User | null = null;
-  try {
-    user = await getAuthUser();
-  } catch {
-    redirect('/auth/login');
-  }
+  const user = await requireUser();
 
-  if (!user?.isSuperAdmin) redirect('/dashboard');
+  if (!user.isSuperAdmin) redirect('/dashboard');
 
   return (
     <AppShell user={user} section="admin">

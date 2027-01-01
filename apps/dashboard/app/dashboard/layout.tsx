@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getAuthUser } from '@/services/auth';
+import { requireUser } from '@/lib/require-user';
 import { AppShell } from '@/components/layout/app-shell';
 import { getMyCompanies } from '@/services/companies';
 
@@ -8,13 +8,7 @@ import { getMyCompanies } from '@/services/companies';
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  let user = null;
-
-  try {
-    user = await getAuthUser();
-  } catch {
-    redirect('/auth/login');
-  }
+  const user = await requireUser();
 
   // If the user has no active company memberships, push them through onboarding.
   // We tolerate a failed fetch (network blip) by letting them through; the

@@ -1,4 +1,6 @@
 import httpClient from '@/http-client';
+import { apiError } from '@/http-client/api-error';
+import { sessionEnded } from '@/lib/session-ended';
 import type {
   AiChat,
   AiConnection,
@@ -79,7 +81,8 @@ export async function streamAi(
   });
   if (!res.ok || !res.body) {
     const error = await res.json().catch(() => null);
-    throw new Error(error?.message ?? error?.errors?.[0]?.message ?? 'Something went wrong');
+    if (res.status === 401) sessionEnded();
+    throw apiError(res.status, error);
   }
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();

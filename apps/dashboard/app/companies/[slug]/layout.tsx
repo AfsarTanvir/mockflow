@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getAuthUser } from '@/services/auth';
+import { requireUser } from '@/lib/require-user';
 import { AppShell } from '@/components/layout/app-shell';
 import { getMyCompanies } from '@/services/companies';
 
@@ -17,12 +17,7 @@ export default async function CompanyLayout({
 }) {
   const { slug } = await params;
 
-  let user = null;
-  try {
-    user = await getAuthUser();
-  } catch {
-    redirect('/auth/login');
-  }
+  const user = await requireUser();
 
   try {
     const memberships = await getMyCompanies();

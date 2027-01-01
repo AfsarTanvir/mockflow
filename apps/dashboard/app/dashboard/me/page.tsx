@@ -1,7 +1,7 @@
-import { getAuthUser } from '@/services/auth';
+import { requireUser } from '@/lib/require-user';
 import AccountClient from './client';
 
 export default async function AccountPage() {
-  const user = await getAuthUser();
+  const user = await requireUser();
   return <AccountClient initialUser={user} />;
 }

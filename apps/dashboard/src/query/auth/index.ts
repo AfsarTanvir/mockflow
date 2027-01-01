@@ -22,7 +22,6 @@ export const useUser = (options?: { initialData?: User }) => {
     queryFn: getAuthUser,
     initialData: options?.initialData,
     staleTime: 5 * 60 * 1000,
-    retry: false,
   });
 };
 

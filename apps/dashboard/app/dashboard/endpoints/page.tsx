@@ -1,7 +1,7 @@
-import { getAuthUser } from '@/services/auth';
+import { requireUser } from '@/lib/require-user';
 import EndpointsClient from './client';
 
 export default async function EndpointsPage() {
-  const user = await getAuthUser();
+  const user = await requireUser();
   return <EndpointsClient initialUser={user} />;
 }
