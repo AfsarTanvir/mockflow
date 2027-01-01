@@ -9,7 +9,7 @@ import Endpoint from '#models/endpoint';
 import ProjectInvite from '#models/project_invite';
 import TeamMember from '#models/team_member';
 import * as AiQueries from '#queries/ai_queries';
-import ThrottleMiddleware from '#middleware/throttle_middleware';
+import * as RateLimiter from '#services/rate_limiter';
 import AiConnection from '#models/ai_connection';
 import AiConversation from '#models/ai_conversation';
 import AiMessage from '#models/ai_message';
@@ -44,7 +44,7 @@ test.group('AI assistant', (group) => {
   group.each.setup(async () => {
     fake.reset();
     // All specs come from one address, and together they pass the limit per minute.
-    (ThrottleMiddleware as unknown as { buckets: Map<string, unknown> }).buckets.clear();
+    RateLimiter.reset();
     await cache.flushAll().catch(() => {});
   });
 

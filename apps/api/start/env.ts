@@ -29,6 +29,13 @@ export default await Env.create(new URL('../', import.meta.url), {
   // their own (see .env.test) so they can never touch the dev cache.
   CACHE_PREFIX: Env.schema.string.optional(),
 
+  // Mock traffic per minute, from one address and to one project (0 = no limit).
+  MOCK_LIMIT_PER_IP: Env.schema.number.optional(),
+  MOCK_LIMIT_PER_PROJECT: Env.schema.number.optional(),
+  // How long request logs are kept, and how many per project.
+  REQUEST_LOG_DAYS: Env.schema.number.optional(),
+  REQUEST_LOG_MAX_PER_PROJECT: Env.schema.number.optional(),
+
   API_URL: Env.schema.string.optional(),
   APP_URL: Env.schema.string.optional(),
   SMTP_HOST: Env.schema.string.optional(),

@@ -30,6 +30,7 @@ export default defineConfig({
     () => import('@adonisjs/cors/cors_provider'),
     () => import('@adonisjs/redis/redis_provider'),
     () => import('#providers/cache_provider'),
+    () => import('#providers/maintenance_provider'),
     () => import('@foadonis/openapi/openapi_provider'),
   ],
 

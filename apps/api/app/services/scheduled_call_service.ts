@@ -3,11 +3,11 @@ import { Exception } from '@adonisjs/core/exceptions';
 import logger from '@adonisjs/core/services/logger';
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database';
 import { DateTime } from 'luxon';
-import { match } from 'path-to-regexp';
 import env from '#start/env';
 import ScheduledCall from '#models/scheduled_call';
 import type Endpoint from '#models/endpoint';
 import type Project from '#models/project';
+import { matchPath } from '#services/path_matcher';
 import * as AccessService from '#services/access_service';
 import { normalizeBasePath } from '#services/base_path';
 import { compareSpecificity } from '#services/mock_blueprint';
@@ -100,11 +100,11 @@ export function hashToken(token: string): string {
 export function requestPathMatches(endpointPath: string, requestPath: string): boolean {
   const pathname = requestPath.split('?')[0]!;
   try {
-    return match(endpointPath, { decode: decodeURIComponent })(pathname) !== false;
+    decodeURIComponent(pathname);
   } catch {
-    // Malformed %-escapes, or an endpoint pattern path-to-regexp can't compile.
-    return false;
+    return false; // Malformed %-escapes: the API would refuse the request.
   }
+  return matchPath(endpointPath, pathname) !== null;
 }
 
 /**

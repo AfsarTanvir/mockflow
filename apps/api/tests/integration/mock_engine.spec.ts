@@ -105,10 +105,9 @@ test.group('mock engine', (group) => {
     opts: { request?: HttpContext['request']; userId?: string } = {}
   ) => resolveMock(slug, method, path, opts.request ?? makeRequest(), Date.now(), opts.userId);
 
-  async function status(promise: Promise<unknown>): Promise<number | null> {
+  async function status(promise: ReturnType<typeof call>): Promise<number | null> {
     try {
-      await promise;
-      return null;
+      return (await promise).statusCode;
     } catch (error) {
       return error instanceof Exception ? (error.status ?? null) : null;
     }
