@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { getVersions, getVersion, createVersion, restoreVersion } from '@/services/versions';
 import { QueryKey } from '@/types/query-key.enum';
+import { refreshProjectContents } from '../project-contents';
 import type { CursorPage, ProjectVersion } from '@/types';
 
 const PAGE_SIZE = 25;
@@ -59,15 +60,9 @@ export const useRestoreVersion = (projectId: string) => {
   return useMutation({
     mutationFn: (versionId: string) => restoreVersion(projectId, versionId),
     onSuccess: () => {
-      // Restore rewrites the project, its endpoints and their scenarios/rules,
-      // and adds an automatic "before restore" version to the history.
-      queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINTS, projectId] });
+      // Also adds an automatic "before restore" version to the history.
       queryClient.invalidateQueries({ queryKey: [QueryKey.PROJECT, projectId] });
-      queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS] });
-      queryClient.invalidateQueries({ queryKey: [QueryKey.RULES] });
-      queryClient.invalidateQueries({ queryKey: [QueryKey.VERSIONS, projectId] });
-      // Restore re-links scheduled calls to the re-created endpoints (new ids).
-      queryClient.invalidateQueries({ queryKey: [QueryKey.SCHEDULED_CALLS, projectId] });
+      refreshProjectContents(queryClient, projectId);
     },
   });
 };

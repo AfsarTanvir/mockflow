@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRules, useCreateRule, useDeleteRule } from '@/query/rules';
 import type { RuleOperator, RuleSource, ScenarioRuleInput } from '@/types';
+import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -35,14 +36,15 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
   const [value, setValue] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
-  function handleAdd() {
+  function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
     setLocalError(null);
     if (!field.trim()) {
-      setLocalError('Field is required');
+      setLocalError('Enter the name of the field.');
       return;
     }
     if (operator === 'equals' && !value.trim()) {
-      setLocalError('Value is required when operator is "equals"');
+      setLocalError('Enter the value to compare with.');
       return;
     }
 
@@ -67,58 +69,56 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
   return (
     <div className="space-y-3">
       <p className="text-muted-foreground text-xs">
-        A scenario activates when <span className="font-semibold">all</span> its rules match.
-        Scenarios without rules never auto-activate — use the manual switcher.
+        The scenario answers a request when <span className="font-semibold">all</span> its rules
+        match.
       </p>
 
       {isLoading ? (
-        <div className="text-xs text-muted-foreground">Loading rules…</div>
+        <ListSkeleton rows={2} rowClassName="h-9 rounded-lg" />
       ) : rules.length === 0 ? (
-        <div className="text-xs text-muted-foreground text-center py-2">
-          No rules — scenario is manual-only.
-        </div>
+        <p className="text-muted-foreground py-2 text-center text-xs">
+          No rules yet, so this scenario only answers when you activate it.
+        </p>
       ) : (
-        <div className="border rounded-lg overflow-hidden">
-          <div className="grid grid-cols-[4rem_1fr_4rem_1fr_2rem] gap-2 sm:grid-cols-[7.5rem_1fr_7.5rem_1fr_2rem] px-3 py-2 bg-muted border-b text-muted-foreground text-xs font-medium">
-            <span>Source</span>
-            <span>Field</span>
-            <span>Operator</span>
-            <span>Value</span>
-            <span></span>
-          </div>
+        <ul aria-label="Rules" className="divide-y overflow-hidden rounded-lg border">
           {rules.map((r) => (
-            <div
-              key={r.id}
-              className="grid grid-cols-[4rem_1fr_4rem_1fr_2rem] gap-2 sm:grid-cols-[7.5rem_1fr_7.5rem_1fr_2rem] px-3 py-2 border-b last:border-b-0 items-center text-xs"
-            >
-              <span className="font-mono text-muted-foreground">{r.source}</span>
-              <span className="font-mono text-foreground truncate">{r.field}</span>
-              <span className="font-mono text-muted-foreground">{r.operator}</span>
-              <span className="font-mono text-foreground truncate">{r.value ?? '—'}</span>
-              {canWrite ? (
+            <li key={r.id} className="flex items-center gap-2 py-1.5 pr-1.5 pl-3">
+              {/* Reads as a sentence: header Authorization equals abc. */}
+              <p className="text-foreground min-w-0 flex-1 py-1 font-mono text-xs wrap-anywhere">
+                <span className="text-muted-foreground">{r.source}</span> {r.field}{' '}
+                <span className="text-muted-foreground">{r.operator}</span>
+                {r.operator === 'equals' && <> {r.value}</>}
+              </p>
+              {canWrite && (
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label="Delete rule"
+                  aria-label={`Delete the rule on ${r.source} ${r.field}`}
+                  title="Delete rule"
                   onClick={() => deleteRule(r.id)}
                   className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  title="Delete rule"
                 >
                   <X />
                 </Button>
-              ) : (
-                <span />
               )}
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {canWrite && (
-        <div className="space-y-2">
-          {localError && <p className="text-xs text-destructive">{localError}</p>}
+        <form onSubmit={handleAdd} noValidate className="space-y-2">
+          {localError && (
+            <p role="alert" className="text-destructive text-xs">
+              {localError}
+            </p>
+          )}
           <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[7.5rem_1fr_7.5rem_1fr_auto]">
-            <Select value={source} onChange={(e) => setSource(e.target.value as RuleSource)}>
+            <Select
+              aria-label="Where to look"
+              value={source}
+              onChange={(e) => setSource(e.target.value as RuleSource)}
+            >
               {SOURCE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -127,12 +127,17 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
             </Select>
             <Input
               type="text"
+              aria-label="Name of the field"
               value={field}
               onChange={(e) => setField(e.target.value)}
               placeholder={SOURCE_OPTIONS.find((o) => o.value === source)?.hint ?? ''}
               className="font-mono"
             />
-            <Select value={operator} onChange={(e) => setOperator(e.target.value as RuleOperator)}>
+            <Select
+              aria-label="How to compare"
+              value={operator}
+              onChange={(e) => setOperator(e.target.value as RuleOperator)}
+            >
               {OPERATOR_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -141,17 +146,18 @@ export function RulesEditor({ scenarioId, canWrite }: Props) {
             </Select>
             <Input
               type="text"
+              aria-label="Value to compare with"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               disabled={operator === 'exists'}
               placeholder={operator === 'exists' ? '(not used)' : 'value'}
               className="font-mono"
             />
-            <Button onClick={handleAdd} disabled={creating}>
+            <Button type="submit" disabled={creating}>
               Add
             </Button>
           </div>
-        </div>
+        </form>
       )}
     </div>
   );

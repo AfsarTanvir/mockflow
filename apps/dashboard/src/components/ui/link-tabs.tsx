@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
-import { tabClass } from '@/components/ui/tabs';
+import { tabClass, useOpenTabInView } from '@/components/ui/tabs';
 
 /** Tabs that are pages of their own. `exact` tabs are active on their page only. */
 export function LinkTabs({
@@ -14,8 +14,10 @@ export function LinkTabs({
   label: string;
 }) {
   const pathname = usePathname();
+  const row = useOpenTabInView<HTMLElement>(pathname);
   return (
     <nav
+      ref={row}
       aria-label={label}
       className="no-scrollbar -mx-4 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0"
     >

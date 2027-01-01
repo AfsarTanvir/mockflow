@@ -10,8 +10,6 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SwitchRow } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { ExportPanel } from './export-panel';
-import { ImportPanel } from './import-panel';
 import { HeadersEditor } from './headers-editor';
 
 interface Props {
@@ -64,12 +62,7 @@ export function ProjectSettingsPanel({ project, currentUserRole }: Props) {
     };
 
   if (!canEdit) {
-    return (
-      <div className="space-y-6">
-        <Alert>Only admins and owners can edit project settings.</Alert>
-        <ExportPanel projectId={project.id} />
-      </div>
-    );
+    return <Alert>Only admins and owners can edit project settings.</Alert>;
   }
 
   return (
@@ -171,9 +164,6 @@ export function ProjectSettingsPanel({ project, currentUserRole }: Props) {
           </Button>
         </div>
       </form>
-
-      <ExportPanel projectId={project.id} />
-      <ImportPanel projectId={project.id} />
     </div>
   );
 }

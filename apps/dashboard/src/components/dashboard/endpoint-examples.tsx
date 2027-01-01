@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-button';
+import { Segmented } from '@/components/ui/segmented';
 import type { HttpMethod } from '@/types';
 import { MethodBadge } from './method-badge';
 import { cn } from '@/lib/utils';
@@ -169,42 +171,26 @@ const VARIABLES: { group: string; items: [string, string][] }[] = [
   },
 ];
 
+const VIEWS = [
+  { value: 'examples', label: 'Examples' },
+  { value: 'variables', label: 'Faker variables' },
+] as const;
+
 /**
  * Help shown inside the endpoint create/edit form: ready-made endpoints to
  * start from, and the template variables a response body can use.
  */
 export function EndpointExamples({ onUse }: { onUse: (example: EndpointExample) => void }) {
-  const [tab, setTab] = useState<'examples' | 'variables'>('examples');
+  const [view, setView] = useState<(typeof VIEWS)[number]['value']>('examples');
   const [open, setOpen] = useState(0);
 
   return (
     <div className="bg-muted/30 rounded-lg border">
-      <div className="flex gap-1 border-b p-1" role="tablist">
-        {(
-          [
-            ['examples', 'Examples'],
-            ['variables', 'Faker variables'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-              tab === id
-                ? 'bg-background text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="border-b p-1">
+        <Segmented label="What to show" options={VIEWS} value={view} onChange={setView} />
       </div>
 
-      {tab === 'examples' ? (
+      {view === 'examples' ? (
         <div className="divide-y">
           {EXAMPLES.map((ex, i) => {
             const expanded = open === i;
@@ -232,13 +218,9 @@ export function EndpointExamples({ onUse }: { onUse: (example: EndpointExample) 
                     <pre className="bg-background max-h-56 overflow-auto rounded-md border p-2 font-mono text-xs">
                       {JSON.stringify(ex.body, null, 2)}
                     </pre>
-                    <button
-                      type="button"
-                      onClick={() => onUse(ex)}
-                      className="text-primary text-xs font-medium hover:underline"
-                    >
+                    <Button type="button" size="sm" variant="outline" onClick={() => onUse(ex)}>
                       Use this example
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>

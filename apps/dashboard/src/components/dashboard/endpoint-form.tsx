@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronDown } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { CheckboxField } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -16,6 +17,7 @@ import { HeadersEditor } from './headers-editor';
 import { DelaySlider } from './delay-slider';
 import { EndpointExamples, type EndpointExample } from './endpoint-examples';
 import { cn } from '@/lib/utils';
+import { useConfirm } from '@/providers/ConfirmProvider';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 const STATUS_OPTIONS = [200, 201, 204, 400, 401, 403, 404, 409, 422, 500];
@@ -73,6 +75,9 @@ export function EndpointForm({
     initialValues?.delayMaxMs ?? (initialValues?.delayMs ?? 0) + 200
   );
   const id = useId();
+  const confirm = useConfirm();
+  // The last text an example put there: replacing that loses nothing.
+  const [exampleText, setExampleText] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [showExamples, setShowExamples] = useState(false);
 
@@ -93,11 +98,26 @@ export function EndpointForm({
     },
   });
 
-  function applyExample(ex: EndpointExample) {
+  async function applyExample(ex: EndpointExample) {
+    const hasOwnBody =
+      responseBodyText !== exampleText && !['', '{}'].includes(responseBodyText.replace(/\s/g, ''));
+    if (
+      hasOwnBody &&
+      !(await confirm({
+        title: 'Replace what you have?',
+        description: `“${ex.title}” fills in the method, path, status and response body. What is there now is lost.`,
+        confirmText: 'Replace',
+        destructive: true,
+      }))
+    ) {
+      return;
+    }
     setValue('method', ex.method, { shouldDirty: true });
     setValue('path', ex.path, { shouldDirty: true, shouldValidate: true });
     setValue('statusCode', ex.statusCode, { shouldDirty: true });
-    setResponseBodyText(JSON.stringify(ex.body, null, 2));
+    const text = JSON.stringify(ex.body, null, 2);
+    setResponseBodyText(text);
+    setExampleText(text);
   }
 
   function handleFormSubmit(data: CreateEndpointInput) {
@@ -167,24 +187,25 @@ export function EndpointForm({
           control={control}
           name="delayMs"
           render={({ field }) => (
-            <DelaySlider value={Number(field.value ?? 0)} onChange={field.onChange} />
+            <DelaySlider
+              name={randomize ? 'Min delay' : 'Delay'}
+              value={Number(field.value ?? 0)}
+              onChange={field.onChange}
+            />
           )}
         />
 
-        <label className="flex items-center gap-2 mt-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={randomize}
-            onChange={(e) => setRandomize(e.target.checked)}
-            className="accent-primary size-4"
-          />
-          <span className="text-muted-foreground text-sm">Randomize between min and max</span>
-        </label>
+        <CheckboxField
+          label="Randomize between min and max"
+          className="text-muted-foreground mt-3"
+          checked={randomize}
+          onChange={(e) => setRandomize(e.target.checked)}
+        />
 
         {randomize && (
           <div className="mt-3">
             <p className="text-foreground mb-3 text-sm leading-none font-medium">Max delay</p>
-            <DelaySlider value={delayMaxMs} onChange={setDelayMaxMs} />
+            <DelaySlider name="Max delay" value={delayMaxMs} onChange={setDelayMaxMs} />
           </div>
         )}
       </div>
@@ -210,13 +231,14 @@ export function EndpointForm({
             <EndpointExamples onUse={applyExample} />
           </div>
         )}
-        <JsonEditor value={responseBodyText} onChange={setResponseBodyText} />
+        <JsonEditor name="Response body" value={responseBodyText} onChange={setResponseBodyText} />
       </div>
 
       {/* Row 4: Headers (collapsible) */}
       <div>
         <button
           type="button"
+          aria-expanded={showHeaders}
           onClick={() => setShowHeaders((v) => !v)}
           className="flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-primary transition-colors"
         >
@@ -240,10 +262,7 @@ export function EndpointForm({
 
       {/* Row 5: Active toggle + Actions */}
       <div className="flex items-center justify-between border-t pt-5">
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" {...register('isActive')} className="accent-primary size-4" />
-          <span className="text-foreground text-sm">Answer requests</span>
-        </label>
+        <CheckboxField label="Answer requests" {...register('isActive')} />
 
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={onCancel}>

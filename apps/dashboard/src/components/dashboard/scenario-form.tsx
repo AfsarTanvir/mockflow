@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { isValidJson, JsonEditor } from './json-editor';
 import { HeadersEditor } from './headers-editor';
 import { DelaySlider } from './delay-slider';
@@ -8,6 +8,8 @@ import type { Scenario, ScenarioInput } from '@/types';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { CheckboxField } from '@/components/ui/checkbox';
+import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
@@ -63,6 +65,7 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
   const [randomize, setRandomize] = useState(initialValues?.delayMaxMs != null);
   const [delayMaxMs, setDelayMaxMs] = useState<number>(initialValues?.delayMaxMs ?? 200);
 
+  const id = useId();
   const [localError, setLocalError] = useState<string | null>(null);
 
   function handleSubmit(e: React.FormEvent) {
@@ -103,44 +106,38 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
 
       {/* Name + Priority */}
       <div className="flex gap-3">
-        <div className="flex-1">
-          <label className="text-foreground mb-2 block text-sm leading-none font-medium">
-            Name
-          </label>
+        <Field label="Name" htmlFor={`${id}-name`} className="min-w-0 flex-1">
           <Input
+            id={`${id}-name`}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
             placeholder="e.g. not-found, rate-limited"
           />
-        </div>
-        <div className="w-28">
-          <label className="text-foreground mb-2 block text-sm leading-none font-medium">
-            Priority
-          </label>
+        </Field>
+        <Field label="Priority" htmlFor={`${id}-priority`} className="w-28">
           <Input
+            id={`${id}-priority`}
             type="number"
             value={priority}
             onChange={(e) => setPriority(Number(e.target.value))}
             min={0}
           />
-        </div>
+        </Field>
       </div>
 
       {/* Description */}
-      <div>
-        <label className="text-foreground mb-2 block text-sm leading-none font-medium">
-          Description (optional)
-        </label>
+      <Field label="Description (optional)" htmlFor={`${id}-description`}>
         <Input
+          id={`${id}-description`}
           type="text"
           value={description ?? ''}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={500}
           placeholder="When does this scenario apply?"
         />
-      </div>
+      </Field>
 
       <div className="border-t pt-4 space-y-4">
         <p className="text-xs text-muted-foreground">
@@ -149,17 +146,15 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
 
         {/* Status code */}
         <div>
-          <label className="flex items-center gap-2 cursor-pointer mb-2">
-            <input
-              type="checkbox"
-              checked={overrideStatus}
-              onChange={(e) => setOverrideStatus(e.target.checked)}
-              className="accent-primary size-4"
-            />
-            <span className="text-foreground text-sm font-medium">Override status code</span>
-          </label>
+          <CheckboxField
+            label="Override status code"
+            className="mb-2 font-medium"
+            checked={overrideStatus}
+            onChange={(e) => setOverrideStatus(e.target.checked)}
+          />
           {overrideStatus && (
             <Select
+              aria-label="Status code"
               value={statusCode}
               onChange={(e) => setStatusCode(Number(e.target.value))}
               className="ml-6 w-32"
@@ -175,33 +170,31 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
 
         {/* Response body */}
         <div>
-          <label className="flex items-center gap-2 cursor-pointer mb-2">
-            <input
-              type="checkbox"
-              checked={overrideBody}
-              onChange={(e) => setOverrideBody(e.target.checked)}
-              className="accent-primary size-4"
-            />
-            <span className="text-foreground text-sm font-medium">Override response body</span>
-          </label>
+          <CheckboxField
+            label="Override response body"
+            className="mb-2 font-medium"
+            checked={overrideBody}
+            onChange={(e) => setOverrideBody(e.target.checked)}
+          />
           {overrideBody && (
             <div className="ml-6">
-              <JsonEditor value={responseBodyText} onChange={setResponseBodyText} />
+              <JsonEditor
+                name="Response body"
+                value={responseBodyText}
+                onChange={setResponseBodyText}
+              />
             </div>
           )}
         </div>
 
         {/* Response headers */}
         <div>
-          <label className="flex items-center gap-2 cursor-pointer mb-2">
-            <input
-              type="checkbox"
-              checked={overrideHeaders}
-              onChange={(e) => setOverrideHeaders(e.target.checked)}
-              className="accent-primary size-4"
-            />
-            <span className="text-foreground text-sm font-medium">Override response headers</span>
-          </label>
+          <CheckboxField
+            label="Override response headers"
+            className="mb-2 font-medium"
+            checked={overrideHeaders}
+            onChange={(e) => setOverrideHeaders(e.target.checked)}
+          />
           {overrideHeaders && (
             <div className="ml-6">
               <HeadersEditor value={responseHeaders} onChange={setResponseHeaders} />
@@ -211,35 +204,31 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
 
         {/* Delay */}
         <div>
-          <label className="flex items-center gap-2 cursor-pointer mb-2">
-            <input
-              type="checkbox"
-              checked={overrideDelay}
-              onChange={(e) => setOverrideDelay(e.target.checked)}
-              className="accent-primary size-4"
-            />
-            <span className="text-foreground text-sm font-medium">Override delay</span>
-          </label>
+          <CheckboxField
+            label="Override delay"
+            className="mb-2 font-medium"
+            checked={overrideDelay}
+            onChange={(e) => setOverrideDelay(e.target.checked)}
+          />
           {overrideDelay && (
             <div className="ml-6 space-y-3">
-              <DelaySlider value={delayMs} onChange={setDelayMs} />
+              <DelaySlider
+                name={randomize ? 'Min delay' : 'Delay'}
+                value={delayMs}
+                onChange={setDelayMs}
+              />
 
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={randomize}
-                  onChange={(e) => setRandomize(e.target.checked)}
-                  className="accent-primary size-4"
-                />
-                <span className="text-muted-foreground text-sm">Randomize between min and max</span>
-              </label>
+              <CheckboxField
+                label="Randomize between min and max"
+                className="text-muted-foreground"
+                checked={randomize}
+                onChange={(e) => setRandomize(e.target.checked)}
+              />
 
               {randomize && (
                 <div>
-                  <label className="text-foreground mb-2 block text-sm leading-none font-medium">
-                    Max delay (ms)
-                  </label>
-                  <DelaySlider value={delayMaxMs} onChange={setDelayMaxMs} />
+                  <p className="text-foreground mb-3 text-sm leading-none font-medium">Max delay</p>
+                  <DelaySlider name="Max delay" value={delayMaxMs} onChange={setDelayMaxMs} />
                 </div>
               )}
             </div>

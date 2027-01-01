@@ -7,6 +7,7 @@ import { useAiConversation, useAssistantRun, useUpdateAiConversation } from '@/q
 import { clearRun, startRun, stopRun, NEW_CHAT } from '@/lib/assistant-runs';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { CheckboxField } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AssistantMark } from './assistant-mark';
 import { Markdown } from './markdown';
@@ -188,18 +189,15 @@ export function Chat({
             )}
           </div>
           {chat && (
-            <label className="text-muted-foreground mt-2 flex w-fit cursor-pointer items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={chat.conversation.autoApprove}
-                disabled={updating}
-                onChange={(e) =>
-                  updateChat({ id: chat.conversation.id, autoApprove: e.target.checked })
-                }
-                className="accent-primary"
-              />
-              Make edits without asking in this chat. Deletes and access changes always ask.
-            </label>
+            <CheckboxField
+              label="Make edits without asking in this chat. Deletes and access changes always ask."
+              className="text-muted-foreground mt-2 text-xs"
+              checked={chat.conversation.autoApprove}
+              disabled={updating}
+              onChange={(e) =>
+                updateChat({ id: chat.conversation.id, autoApprove: e.target.checked })
+              }
+            />
           )}
         </div>
       </form>

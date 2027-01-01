@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { createProjectSchema, type CreateProjectInput } from '@/schema/projects';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -73,12 +74,7 @@ function ProjectForm({ onOpenChange, onCreate, isPending, error }: Props) {
         />
       </Field>
       <label className="hover:bg-muted/50 flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors">
-        <input
-          type="checkbox"
-          id="isPublic"
-          {...register('isPublic')}
-          className="accent-primary mt-0.5 size-4"
-        />
+        <Checkbox {...register('isPublic')} className="mt-0.5" />
         <span>
           <span className="text-foreground block text-sm font-medium">Public</span>
           <span className="text-muted-foreground block text-xs">
