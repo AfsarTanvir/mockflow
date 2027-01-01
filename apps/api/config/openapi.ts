@@ -1,7 +1,7 @@
 import { defineConfig } from '@foadonis/openapi';
 
 /**
- * API docs at GET /api/docs (Scalar UI) and /api/docs.json, generated from the
+ * API docs at GET /api/docs.json (platform admins only), generated from the
  * routes in start/routes.ts and the @Api* decorators on the controllers.
  */
 export default defineConfig({

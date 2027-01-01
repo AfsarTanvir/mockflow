@@ -16,6 +16,8 @@ export type NavItem = {
   href: string;
   /** Highlight only on this exact page, not on the pages below it. */
   exact?: boolean;
+  /** Opens in a new tab: a page outside the app's frame. */
+  newTab?: boolean;
 };
 
 export type NavGroup = {

@@ -87,6 +87,7 @@ export function AppSidebar({
                       render={
                         <Link
                           href={item.href}
+                          {...(item.newTab && { target: '_blank', prefetch: false })}
                           aria-current={active ? 'page' : undefined}
                           onClick={() => setOpenMobile(false)}
                         />

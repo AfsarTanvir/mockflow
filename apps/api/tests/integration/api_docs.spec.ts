@@ -32,4 +32,12 @@ test.group('API docs', (group) => {
       ['page', 'perPage']
     );
   });
+
+  test('only platform admins get the document', async ({ assert }) => {
+    const routes = Object.values(router.toJSON()).flat();
+    const docs = routes.filter((r) => r.pattern.startsWith('/api/docs'));
+    assert.lengthOf(docs, 1);
+    const names = [...docs[0].middleware.all()].map((m) => (m as { name?: string }).name);
+    assert.deepEqual(names.filter(Boolean), ['auth', 'superAdmin']);
+  });
 });
