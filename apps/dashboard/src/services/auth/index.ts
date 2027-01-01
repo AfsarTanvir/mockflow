@@ -54,7 +54,7 @@ export async function uploadUserAvatar(file: File): Promise<User> {
 }
 
 export async function verifyEmail(token: string): Promise<{ message: string }> {
-  const { data } = await httpClient.post(`/api/auth/verify/${token}`, null, direct);
+  const { data } = await httpClient.post(`/api/auth/verify/${token}`, undefined, direct);
   return data;
 }
 
