@@ -20,8 +20,8 @@ import { useConfirm } from '@/providers/ConfirmProvider';
 import type { Project } from '@/types';
 
 export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; teamSlug: string }) {
-  const { data: memberships = [], error: companiesError } = useMyCompanies();
-  const me = memberships.find((m) => m.company.slug === slug);
+  const { data: memberships, error: companiesError } = useMyCompanies();
+  const me = memberships?.find((m) => m.company.slug === slug);
   const companyId = me?.company.id ?? '';
   const myProfileId = me?.profile.id;
   const companyRole = me?.profile.role;
@@ -99,7 +99,7 @@ export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; t
 
       {remove.error && <Alert variant="destructive">{remove.error.message}</Alert>}
 
-      {teams && !team ? (
+      {(memberships && !companyId) || (teams && !team) ? (
         <EmptyState
           icon={UsersRound}
           title="You can't open this team"

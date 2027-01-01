@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { useUser } from '@/query/auth';
@@ -31,11 +31,6 @@ export default function ProjectsClient({ initialUser }: { initialUser: User }) {
   const [creating, setCreating] = useState(fromLink);
   const [search, setSearch] = useState('');
 
-  // A reload, or Back from the new project, should not open the form again.
-  useEffect(() => {
-    if (fromLink) window.history.replaceState(null, '', window.location.pathname);
-  }, [fromLink]);
-
   if (!user) return null;
 
   const q = search.trim().toLowerCase();
@@ -50,6 +45,16 @@ export default function ProjectsClient({ initialUser }: { initialUser: User }) {
       destructive: true,
     });
     if (ok) remove.mutate(project.id);
+  }
+
+  /** After the form was used or closed, a reload or Back should not open it again. */
+  function forgetLink() {
+    if (fromLink) window.history.replaceState(null, '', window.location.pathname);
+  }
+
+  function setDialog(open: boolean) {
+    setCreating(open);
+    if (!open) forgetLink();
   }
 
   function openForm() {
@@ -71,12 +76,15 @@ export default function ProjectsClient({ initialUser }: { initialUser: User }) {
 
       <CreateProjectDialog
         open={creating}
-        onOpenChange={setCreating}
+        onOpenChange={setDialog}
         isPending={create.isPending}
         error={create.error}
         onCreate={(data) =>
           create.mutate(data, {
-            onSuccess: (project) => router.push(`/dashboard/projects/${project.id}`),
+            onSuccess: (project) => {
+              forgetLink();
+              router.push(`/dashboard/projects/${project.id}`);
+            },
           })
         }
       />

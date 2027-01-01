@@ -81,7 +81,7 @@ export default function CompanyProjectsClient({ slug }: { slug: string }) {
                 team={project.team?.name}
                 href={
                   project.team
-                    ? `/companies/${slug}/teams/${project.team.slug}/projects/${project.id}`
+                    ? `/companies/${slug}/teams/${project.team.slug}/projects/${project.id}?from=company`
                     : undefined
                 }
               />

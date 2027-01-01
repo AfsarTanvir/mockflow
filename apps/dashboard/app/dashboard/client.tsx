@@ -44,7 +44,7 @@ export default function DashboardClient({ initialUser }: { initialUser: User }) 
   const failure = error ?? projectsError;
   // Only projects that log their requests are counted, and logging starts switched off.
   const recorded = projects?.some((p) => p.settings.log_requests);
-  const editable = projects?.find((p) => p.userRole !== 'viewer');
+  const editable = projects?.find((p) => !p.userRole || ['owner', 'admin'].includes(p.userRole));
   const errorRate = totals?.requests ? Math.round((totals.errors / totals.requests) * 100) : 0;
 
   return (

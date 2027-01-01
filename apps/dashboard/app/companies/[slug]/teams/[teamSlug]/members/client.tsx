@@ -13,8 +13,8 @@ import { Alert } from '@/components/ui/alert';
 import { EmptyState } from '@/components/ui/empty-state';
 
 export default function TeamMembersClient({ slug, teamSlug }: { slug: string; teamSlug: string }) {
-  const { data: memberships = [], error: companiesError } = useMyCompanies();
-  const companyId = memberships.find((m) => m.company.slug === slug)?.company.id ?? '';
+  const { data: memberships, error: companiesError } = useMyCompanies();
+  const companyId = memberships?.find((m) => m.company.slug === slug)?.company.id ?? '';
   const { data: teams, error: teamsError } = useWorkspaceTeams(companyId);
   const team = teams?.find((t) => t.slug === teamSlug);
   const { data: members, error: membersError } = useTeamMembers(team?.id ?? '');
@@ -35,7 +35,7 @@ export default function TeamMembersClient({ slug, teamSlug }: { slug: string; te
         description={team?.description}
       />
       <TeamSubnav slug={slug} teamSlug={teamSlug} />
-      {teams && !team ? (
+      {(memberships && !companyId) || (teams && !team) ? (
         <EmptyState
           icon={UsersRound}
           title="You can't open this team"
