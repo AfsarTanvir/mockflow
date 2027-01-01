@@ -122,7 +122,9 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
         <InviteCard companyId={companyId} actorRole={actorRole} />
       )}
       {revoke.error && <Alert variant="destructive">{revoke.error.message}</Alert>}
-      {canManage && <OpenInvites invites={invites} onRevoke={(id) => revoke.mutate(id)} />}
+      {canManage && (
+        <OpenInvites invites={invites} actorRole={actorRole} onRevoke={(id) => revoke.mutate(id)} />
+      )}
       {isLoading || !membership ? (
         <ListSkeleton
           rows={6}

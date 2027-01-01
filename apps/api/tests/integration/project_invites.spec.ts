@@ -93,8 +93,45 @@ test.group('project invites', (group) => {
     await ask(owner, 'admin');
     const tokens = async (user: User) =>
       (await ProjectTeamService.listTeam(project.id, user.id)).invites.map((i) => i.token !== null);
-    assert.deepEqual(await tokens(admin), [true, true, true]);
+    // Newest first: the admin's invite was sent by the owner.
+    assert.deepEqual(await tokens(owner), [true, true, true]);
+    assert.deepEqual(await tokens(admin), [false, true, true]);
     assert.deepEqual(await tokens(viewer), [false, false, false]);
+  });
+
+  test('admins manage members and viewers, only the owner manages admins', async ({ assert }) => {
+    const { owner, project, invite, email } = await setup();
+    const join = async (name: string, role: 'admin' | 'member') => {
+      const user = await makeUser(`${name}-${email}`, true);
+      const invitedAt = DateTime.now();
+      const row = { projectId: project.id, userId: user.id, role, invitedAt };
+      return { user, row: await TeamMember.create(row) };
+    };
+    const { user: admin } = await join('a', 'admin');
+    const { row: peer } = await join('b', 'admin');
+    const { row: member } = await join('c', 'member');
+    const peerInvite = await ProjectTeamService.invite(project.id, owner.id, owner.name, {
+      email: `d-${email}`,
+      role: 'admin',
+    });
+    const change = (by: User, id: string, role: 'admin' | 'member' | 'viewer') =>
+      ProjectTeamService.changeRole(project.id, by.id, id, { role });
+    const remove = (by: User, id: string) => ProjectTeamService.removeMember(project.id, by.id, id);
+    const revoke = (by: User, id: string) => ProjectTeamService.revokeInvite(project.id, by.id, id);
+
+    await assert.rejects(() => change(admin, peer.id, 'viewer'), /Only the owner/);
+    await assert.rejects(() => change(admin, member.id, 'admin'), /Only the owner/);
+    await assert.rejects(() => remove(admin, peer.id), /Only the owner/);
+    await assert.rejects(() => revoke(admin, peerInvite.id), /Only the owner/);
+    assert.equal((await TeamMember.findOrFail(peer.id)).role, 'admin');
+
+    await change(admin, member.id, 'viewer');
+    await remove(admin, member.id);
+    await revoke(admin, invite.id);
+    await change(owner, peer.id, 'member');
+    await remove(owner, peer.id);
+    await revoke(owner, peerInvite.id);
+    assert.isNull(await TeamMember.find(peer.id));
   });
 
   test('an invite runs out, and can then be sent again', async ({ assert }) => {

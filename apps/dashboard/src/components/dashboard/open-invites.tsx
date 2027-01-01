@@ -8,16 +8,19 @@ import { RoleBadge } from '@/components/layout/role-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CopyButton } from '@/components/ui/copy-button';
-import type { ProjectInvite } from '@/types';
+import { ROLE_RANK } from '@/constants/roles';
+import type { ProfileRole, ProjectInvite } from '@/types';
 
 /** Invites nobody has accepted yet, to a project or a company. */
 export function OpenInvites({
   invites,
+  actorRole,
   onRevoke,
 }: {
   invites: ProjectInvite[];
-  /** Left out for those who can't send invites. */
-  onRevoke?: (id: string) => void;
+  /** Admins and up revoke the invites to roles below their own. */
+  actorRole: ProfileRole;
+  onRevoke: (id: string) => void;
 }) {
   const confirm = useConfirm();
   if (invites.length === 0) return null;
@@ -29,7 +32,7 @@ export function OpenInvites({
       confirmText: 'Revoke',
       destructive: true,
     });
-    if (ok) onRevoke?.(invite.id);
+    if (ok) onRevoke(invite.id);
   }
 
   return (
@@ -55,18 +58,19 @@ export function OpenInvites({
                   label="Copy invite link"
                 />
               )}
-              {onRevoke && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Revoke the invite for ${invite.email}`}
-                  title="Revoke invite"
-                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => revoke(invite)}
-                >
-                  <Trash2 />
-                </Button>
-              )}
+              {ROLE_RANK[actorRole] >= ROLE_RANK.admin &&
+                ROLE_RANK[actorRole] > ROLE_RANK[invite.role] && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Revoke the invite for ${invite.email}`}
+                    title="Revoke invite"
+                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => revoke(invite)}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
             </div>
           </div>
         ))}
