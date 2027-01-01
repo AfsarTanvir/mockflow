@@ -74,4 +74,9 @@ test.group('mock_headers', () => {
     });
     assert.deepEqual('endpoints' in result && result.endpoints[0].responseHeaders, { 'X-A': '1' });
   });
+
+  test('a cookie of a mock stays on its own host', ({ assert }) => {
+    const sent = mockHeaders({ 'set-cookie': 'a=1; Path=/; Domain=.x.test; HttpOnly' }, {});
+    assert.equal(sent['set-cookie'], 'a=1; Path=/; HttpOnly');
+  });
 });

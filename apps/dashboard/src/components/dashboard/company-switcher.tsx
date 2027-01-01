@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 /**
@@ -30,7 +31,7 @@ function companyImage(m: {
 export function CompanySwitcher() {
   const router = useRouter();
   const pathname = usePathname();
-  const { data: memberships = [], isLoading } = useMyCompanies();
+  const { data: memberships = [], isSuccess } = useMyCompanies();
   const cookieSlug = useActiveCompanySlug();
 
   // The URL is the source of truth on company routes; else the cookie. Once the
@@ -57,7 +58,15 @@ export function CompanySwitcher() {
 
   const active = memberships.find((m) => m.company.slug === activeSlug) ?? memberships[0];
 
-  if (isLoading || !active) {
+  if (isSuccess && !active) {
+    return (
+      <Button variant="ghost" size="sm" onClick={handleCreate}>
+        <Plus /> Create a company
+      </Button>
+    );
+  }
+
+  if (!active) {
     return (
       <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
         <div className="h-7 w-7 rounded-md bg-muted animate-pulse" />

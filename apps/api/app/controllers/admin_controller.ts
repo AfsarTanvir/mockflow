@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import type { HttpContext } from '@adonisjs/core/http';
 import { respondError } from '#app/exceptions/respond_error';
 import * as AdminService from '#services/admin_service';
@@ -268,12 +269,13 @@ export default class AdminController {
   }
 
   async impersonate({ auth, params, request, response }: HttpContext) {
+    // The dashboard's server makes this call and says for whom. Anyone could claim that address, so
+    // the one the call really came from is kept next to it.
+    const visitor = request.header('x-visitor-ip') ?? '';
+    const ip = request.ip();
+    const from = isIP(visitor) && visitor !== ip ? `${visitor} via ${ip}`.slice(0, 64) : ip;
     try {
-      const { token, target } = await AdminService.impersonate(
-        params.userId,
-        auth.user!,
-        request.ip()
-      );
+      const { token, target } = await AdminService.impersonate(params.userId, auth.user!, from);
       return response.ok({
         token: token.value!.release(),
         user: userView(target),

@@ -25,7 +25,7 @@ const MAX_MS = 250;
 
 /** Categories and methods where a number is a value (a price, a date), not an amount of work. */
 const VALUE_CATEGORIES = new Set(['number', 'date', 'location', 'commerce', 'image', 'color']);
-const VALUE_METHODS = new Set(['finance.amount', 'helpers.rangeToNumber', 'helpers.arrayElement']);
+const VALUE_METHODS = new Set(['finance.amount']);
 /** …except under these names, which are amounts everywhere (date.betweens({ count })). */
 const AMOUNT_KEYS = new Set(['count', 'length']);
 
@@ -108,7 +108,9 @@ function callFaker(category: string, method: string, args: unknown[]): string | 
     if (!cat || typeof cat !== 'object') return null;
     const fn = (cat as Record<string, unknown>)[method];
     if (typeof fn !== 'function') return null;
-    const result = (fn as Function).apply(cat, clampAmounts(args, isAmount) as unknown[]);
+    // The plain helpers work on the author's own list, which is never longer than the template.
+    const safe = category === 'helpers' ? args : (clampAmounts(args, isAmount) as unknown[]);
+    const result = (fn as Function).apply(cat, safe);
     if (result === null || result === undefined) return '';
     // Dates are objects too, but JSON.stringify would wrap them in quotes
     // ("\"2026-…Z\"") inside the already-quoted JSON string value.

@@ -110,7 +110,8 @@ export const useSignOut = () => {
 
   return useMutation({
     mutationFn: signOut,
-    onSettled: () => {
+    // Only then is the cookie gone; else they stay, signed in, and see the error.
+    onSuccess: () => {
       stopAllRuns();
       queryClient.clear();
       router.replace('/auth/login');

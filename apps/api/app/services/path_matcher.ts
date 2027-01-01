@@ -7,7 +7,9 @@ import { match, type MatchFunction } from 'path-to-regexp';
 
 /** Groups an endpoint path may use; what follows each one is checked too. */
 const WILDCARD = String.raw`\(\.[*+]\)`;
-const PART = String.raw`\((?:\\[dw]\+)\)(?=[/?.]|$)|\(\[\^/\]\+\)(?=[/?]|$)`;
+/** Digits, letters or a set of them, repeated: "(\d+)", "([a-z-]+)", "(\d{4})". No set can hold "/" or ".". */
+const SET = String.raw`\[(?:\w-\w|\w)+-?\]`;
+const PART = String.raw`\((?:\\[dw]|${SET})(?:\+|\{\d{1,2}(?:,\d{1,2})?\})?\)(?=[/?.]|$)|\(\[\^/\]\+\)(?=[/?]|$)`;
 const CHOICE = String.raw`\([\w-]+(?:\|[\w-]+)*\)`;
 const GROUP = new RegExp(`(?:${WILDCARD}|${PART}|${CHOICE})(?![*+])`, 'g');
 /** What can stand for several segments. Two of them are still quick to match. */
@@ -18,9 +20,10 @@ const MAX_REQUEST_PATH = 2048;
 
 /** Why this can't be an endpoint path, or null. */
 export function pathProblem(path: string): string | null {
-  if (/[{}]/.test(path)) return 'Write path parameters as ":id", not "{id}"';
+  const rest = path.replace(GROUP, '');
+  if (/[{}]/.test(rest)) return 'Write path parameters as ":id", not "{id}"';
   if (/(^|\/)\*/.test(path)) return 'Use "/:rest*" to match any path, not "*"';
-  if (/[()\\]/.test(path.replace(GROUP, ''))) {
+  if (/[()\\]/.test(rest)) {
     return 'The path has a group that is not supported. Use ":id", ":id(\\d+)" or "(.*)"';
   }
   if ((path.match(OPEN_ENDED) ?? []).length > MAX_OPEN_ENDED) {

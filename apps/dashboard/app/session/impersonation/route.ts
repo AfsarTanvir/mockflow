@@ -23,7 +23,12 @@ export async function POST(request: NextRequest) {
 
   const res = await fetch(`${API_URL}/api/admin/impersonate/${encodeURIComponent(body.userId)}`, {
     method: 'POST',
-    headers: { Accept: 'application/json', Authorization: `Bearer ${own}` },
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${own}`,
+      // For the admin's log. The last address is the one the host in front of us saw.
+      'X-Visitor-Ip': request.headers.get('x-forwarded-for')?.split(',').pop()?.trim() ?? '',
+    },
   }).catch(() => null);
   const result = await res?.json().catch(() => null);
   if (!res?.ok) {

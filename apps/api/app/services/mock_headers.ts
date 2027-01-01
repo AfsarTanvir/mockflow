@@ -59,8 +59,12 @@ export function mockHeaders(
     headerProblem(name, value) ? encodeURIComponent(value) : value,
   ]);
   const taken = new Set(ours.map(([name]) => name.toLowerCase()));
-  const theirs = Object.entries(sendableHeaders(authored)).filter(
-    ([name]) => !taken.has(name.toLowerCase())
-  );
+  const theirs = Object.entries(sendableHeaders(authored))
+    .filter(([name]) => !taken.has(name.toLowerCase()))
+    .map(([name, value]) => [
+      name,
+      // A mock's cookies stay with the mocks: no other site on the same domain gets them.
+      name.toLowerCase() === 'set-cookie' ? value.replace(/;\s*domain\s*=[^;]*/gi, '') : value,
+    ]);
   return Object.fromEntries([...theirs, ...ours]);
 }

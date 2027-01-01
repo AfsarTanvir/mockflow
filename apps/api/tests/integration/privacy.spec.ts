@@ -141,6 +141,18 @@ test.group('who sees what of a company', (group) => {
     assert.equal((await get(null)).status, 401);
     assert.equal((await get(second)).status, 403);
 
+    // The dashboard's server says who asked; what it says is kept only if it is an address.
+    const headers = { authorization: `Bearer ${await AuthService.issueAccessToken(admin)}` };
+    for (const said of ['203.0.113.7', 'nonsense']) {
+      const url = `${api.url}/api/admin/impersonate/${second.id}`;
+      const extra = { ...headers, 'x-visitor-ip': said };
+      assert.equal((await fetch(url, { method: 'POST', headers: extra })).status, 200);
+      const log = await ImpersonationLog.query().orderBy('created_at', 'desc').firstOrFail();
+      if (said === 'nonsense') assert.notInclude(log.ip, said);
+      else assert.match(log.ip, /^203\.0\.113\.7 via [\da-f.:]+$/);
+      await log.delete();
+    }
+
     const mine = `?search=${encodeURIComponent(admin.email)}`;
     const { data, meta } = (await (await get(admin, mine)).json()) as any;
     assert.equal(meta.total, 2);

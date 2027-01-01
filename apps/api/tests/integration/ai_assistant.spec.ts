@@ -14,6 +14,7 @@ import AiConnection from '#models/ai_connection';
 import AiConversation from '#models/ai_conversation';
 import AiMessage from '#models/ai_message';
 import * as cache from '#services/cache_service';
+import * as CompanyService from '#services/company_service';
 import { executeTool, MAX_RESULT_CHARS } from '#services/ai/tool_executor';
 import type { ProviderId } from '#services/ai/providers';
 import { FakeAiProvider, GOOD_KEY } from '../helpers/fake_ai_provider.js';
@@ -416,6 +417,25 @@ test.group('AI assistant', (group) => {
       as
     );
     assert.include(mock.content, '"status":404');
+  });
+
+  test('the model never sees the link of an invite', async ({ assert }) => {
+    const me = await makeUser();
+    const project = await makeProject(me.user);
+    const { company } = await CompanyService.createCompany(me.user.id, { name: project.name });
+    const as = { authorization: me.auth };
+    const who = { email: 'guest@test.local', role: 'member' };
+    for (const [tool, input] of [
+      ['invite_to_project', { projectId: project.id, ...who }],
+      ['list_project_members', { projectId: project.id }],
+      ['invite_company_member', { companyId: company.id, ...who }],
+      ['list_company_invites', { companyId: company.id }],
+    ] as const) {
+      const { ok, content } = await executeTool(tool, input, as);
+      assert.isTrue(ok, content);
+      assert.include(content, who.email, tool);
+      assert.notInclude(content, 'token', tool);
+    }
   });
 
   test('hostile tool input can’t leave its route', async ({ assert }) => {

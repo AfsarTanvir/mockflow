@@ -77,7 +77,10 @@ export function intervalToSchedule(seconds: number): string {
  * touches jobs created by this MockFlow database even if several share one scheduler.
  */
 function jobNamePrefix(): string {
-  return `mockflow:${env.get('DB_DATABASE')}:`;
+  const url = env.get('NODE_ENV') === 'test' ? undefined : env.get('DATABASE_URL');
+  // Hosted databases often share a name ("neondb"), so the host belongs to it.
+  const database = url ? new URL(url).hostname + new URL(url).pathname : env.get('DB_DATABASE');
+  return `mockflow:${database}:`;
 }
 
 export function jobName(scheduledCallId: string): string {
