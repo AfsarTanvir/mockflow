@@ -76,7 +76,8 @@ After a change of `NEXT_PUBLIC_API_URL`, deploy the dashboard again: it is built
 ## 6. Check it
 
 1. Create an account, and confirm it with the link in the email (or in the log).
-2. Create a project and an endpoint, and open its address in another tab.
+2. Create a project and an endpoint. Make the project public in its settings, then open the
+   endpoint's address in another tab. A private project answers "No project with slug …" there.
 3. Upload a profile picture, and see that it is still there after the next deploy.
 
 **Make yourself a platform admin:** create a company and open it. The last part of its address,
