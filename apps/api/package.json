@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@adonisjs/assembler": "^8.6.2",
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@japa/api-client": "^3.2.1",
     "@japa/assert": "^4.2.0",
     "@japa/plugin-adonisjs": "^5.2.0",
@@ -43,13 +43,12 @@
     "@types/luxon": "^3.7.1",
     "@types/node": "^24.19.5",
     "@typescript-eslint/parser": "^8.79.0",
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.3.0",
-    "globals": "^16.5.0",
-    "hot-hook": "^0.3.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.18",
-    "typescript": "^5.3.3"
+    "typescript": "^6.0.3"
   },
   "dependencies": {
     "@adonisjs/auth": "^10.1.1",

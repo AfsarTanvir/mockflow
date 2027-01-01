@@ -47,7 +47,8 @@ export async function ensureTestDatabase(): Promise<void> {
     throw new Error(
       `Could not prepare test database "${name}": ${(error as Error).message}. ` +
         `Create it once by hand (e.g. createdb -O ${env.get('DB_USER')} ${name}) ` +
-        'or give the DB user CREATEDB.'
+        'or give the DB user CREATEDB.',
+      { cause: error }
     );
   } finally {
     await db.manager.close(MAINTENANCE);

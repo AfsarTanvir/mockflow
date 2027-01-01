@@ -110,13 +110,11 @@ export default class TeamsController {
     const company = await CompanyQueries.findById(team.companyId);
     if (!company) return response.notFound({ message: 'Team not found' });
 
-    let userId: string | null = null;
-    try {
-      await auth.check();
-      userId = auth.user?.id ?? null;
-    } catch {
-      userId = null;
-    }
+    // Anonymous when the token is missing or invalid.
+    const userId = await auth.check().then(
+      () => auth.user?.id,
+      () => undefined
+    );
 
     const viewer = userId
       ? await ProfileQueries.findActiveByUserAndCompany(userId, company.id)
