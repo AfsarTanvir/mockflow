@@ -92,12 +92,7 @@ export default function ResetPasswordForm() {
           />
         </Field>
 
-        {error && (
-          <Alert variant="destructive">
-            {(error as any)?.response?.data?.message ??
-              "We couldn't update your password. Try again."}
-          </Alert>
-        )}
+        {error && <Alert variant="destructive">{error.message}</Alert>}
 
         <Button
           type="submit"

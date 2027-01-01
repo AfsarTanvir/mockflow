@@ -24,7 +24,7 @@ export default function VerifyPendingForm() {
 
       {error && (
         <Alert variant="destructive" className="mb-4">
-          {(error as any)?.response?.data?.message ?? "We couldn't send it again. Try once more."}
+          {error.message}
         </Alert>
       )}
       {isSuccess ? (

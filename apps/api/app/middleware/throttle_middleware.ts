@@ -15,9 +15,9 @@ interface Bucket {
 }
 
 /**
- * Minimal in-memory fixed-window rate limiter for unauthenticated routes
- * (brute-force / credential-stuffing / mail-flood defense on the auth
- * endpoints). Keyed by client IP + method + route.
+ * Minimal in-memory fixed-window rate limiter (brute-force, credential-stuffing and
+ * mail-flood defense). Counts per route, for the signed-in user when it runs after
+ * `auth`, else for the client's IP.
  *
  * NOTE: state is per-process, so this protects a single instance and resets on
  * restart. For a multi-instance deployment, swap this for @adonisjs/limiter
@@ -30,7 +30,9 @@ export default class ThrottleMiddleware {
   async handle(ctx: HttpContext, next: NextFn, options: ThrottleOptions) {
     const { max, windowMs } = options;
     const now = Date.now();
-    const key = `${ctx.request.ip()}:${ctx.request.method()}:${ctx.request.url()}`;
+    // The route's pattern, not the URL: another id in the path is not a fresh start.
+    const who = ctx.auth.user?.id ?? ctx.request.ip();
+    const key = `${who}:${ctx.request.method()}:${ctx.route!.pattern}`;
 
     ThrottleMiddleware.sweep(now);
 

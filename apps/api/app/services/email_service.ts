@@ -1,5 +1,11 @@
 import nodemailer from 'nodemailer';
 import { MailtrapTransport } from 'mailtrap';
+import string from '@adonisjs/core/helpers/string';
+
+/** A template whose values are escaped for HTML: names in emails are typed by users. */
+function escaped(parts: TemplateStringsArray, ...values: string[]): string {
+  return String.raw({ raw: parts }, ...values.map((value) => string.escapeHTML(value)));
+}
 
 function createTransport() {
   if (process.env.MAILTRAP_TOKEN) {
@@ -61,7 +67,7 @@ export async function sendVerificationEmail({
     from,
     to: toEmail,
     subject: 'Verify your MockFlow email address',
-    html: `
+    html: escaped`
 <!DOCTYPE html>
 <html>
   <head>
@@ -156,7 +162,7 @@ export async function sendPasswordResetEmail({
     from,
     to: toEmail,
     subject: 'Reset your MockFlow password',
-    html: `
+    html: escaped`
 <!DOCTYPE html>
 <html>
   <head>
@@ -241,7 +247,7 @@ export async function sendInviteEmail({
     from: getFromAddress(),
     to: toEmail,
     subject: `${inviterName} invited you to ${projectName} on MockFlow`,
-    html: `
+    html: escaped`
 <!DOCTYPE html>
 <html>
   <head>
