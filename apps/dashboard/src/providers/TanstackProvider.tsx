@@ -9,7 +9,6 @@ function makeQueryClient() {
       queries: {
         staleTime: 60 * 1000,
         refetchOnWindowFocus: false,
-        refetchOnMount: false,
         retry: false,
       },
     },
