@@ -23,7 +23,7 @@ export default class InviteController {
   async accept({ auth, params, response }: HttpContext) {
     try {
       const result = await InviteService.accept(params.token, auth.user!);
-      return response.ok({ message: 'Invite accepted', projectId: result.projectId });
+      return response.ok({ message: 'Invite accepted', ...result });
     } catch (error) {
       return respondError(error, response);
     }

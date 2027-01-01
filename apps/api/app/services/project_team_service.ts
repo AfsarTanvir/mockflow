@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import { Exception } from '@adonisjs/core/exceptions';
 import type { Infer } from '@vinejs/vine/types';
 import type Project from '#models/project';
@@ -6,6 +7,7 @@ import * as AccessService from '#services/access_service';
 import * as TeamMemberQueries from '#queries/team_member_queries';
 import * as ProjectInviteQueries from '#queries/project_invite_queries';
 import * as UserQueries from '#queries/user_queries';
+import { INVITE_TTL } from '#services/invite_service';
 import { sendInviteEmail } from '#services/email_service';
 import type { inviteValidator, updateRoleValidator } from '#validators/team_validator';
 
@@ -51,22 +53,30 @@ export async function listTeam(projectId: string, userId: string) {
       id: i.id,
       email: i.email,
       role: i.role,
-      token: i.token,
+      // Whoever has the token can open the invite: only for those who could have sent it.
+      token: AccessService.hasRank(role, 'admin') ? i.token : null,
       createdAt: i.createdAt,
+      expiresAt: i.expiresAt,
     })),
     currentUserRole: role,
   };
 }
 
-/** Invite someone to a project. Owner/admin only. Cannot invite as owner. */
+/** Invite someone to a project. Owner/admin only; only the owner can invite an admin. */
 export async function invite(
   projectId: string,
   userId: string,
   inviterName: string,
   input: InviteInput
 ): Promise<ProjectInvite> {
-  const { project } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
+  const { project, role } = await AccessService.assertProjectAccess(projectId, userId, 'admin');
   assertNotTeamOwned(project);
+  if (role !== 'owner' && input.role === 'admin') {
+    throw new Exception('Only the owner can invite an admin', {
+      status: 403,
+      code: 'E_FORBIDDEN',
+    });
+  }
 
   const email = input.email.toLowerCase();
   const existingUser = await UserQueries.findByEmailInsensitive(email);
@@ -88,12 +98,14 @@ export async function invite(
     });
   }
 
+  await ProjectInviteQueries.deleteExpired(project.id, email);
   const invite = await ProjectInvite.create({
     projectId: project.id,
     email,
     role: input.role,
     token: crypto.randomUUID(),
     invitedBy: userId,
+    expiresAt: DateTime.now().plus(INVITE_TTL),
   });
 
   // Fire-and-forget — don't fail the request if email delivery fails.

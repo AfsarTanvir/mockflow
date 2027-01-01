@@ -1,4 +1,5 @@
 import { test } from '@japa/runner';
+import { DateTime } from 'luxon';
 import testUtils from '@adonisjs/core/services/test_utils';
 import User from '#models/user';
 import TeamMember from '#models/team_member';
@@ -53,5 +54,46 @@ test.group('project invites', (group) => {
       () => ProjectTeamService.invite(project.id, owner.id, owner.name, { email, role: 'member' }),
       /already pending/
     );
+  });
+
+  test('only the owner invites admins, and only admins see the tokens', async ({ assert }) => {
+    const { owner, project, email } = await setup();
+    const join = async (role: 'admin' | 'viewer') => {
+      const user = await makeUser(`${role}-${email}`, true);
+      await TeamMember.create({
+        projectId: project.id,
+        userId: user.id,
+        role,
+        invitedAt: DateTime.now(),
+      });
+      return user;
+    };
+    const [admin, viewer] = [await join('admin'), await join('viewer')];
+    const ask = (by: User, role: 'admin' | 'member') =>
+      ProjectTeamService.invite(project.id, by.id, by.name, { email: `${role}2-${email}`, role });
+
+    await assert.rejects(() => ask(admin, 'admin'), /Only the owner/);
+    await ask(admin, 'member');
+    await ask(owner, 'admin');
+    const tokens = async (user: User) =>
+      (await ProjectTeamService.listTeam(project.id, user.id)).invites.map((i) => i.token !== null);
+    assert.deepEqual(await tokens(admin), [true, true, true]);
+    assert.deepEqual(await tokens(viewer), [false, false, false]);
+  });
+
+  test('an invite runs out, and can then be sent again', async ({ assert }) => {
+    const { owner, project, invite, email } = await setup();
+    const user = await makeUser(email, true);
+    await invite.merge({ expiresAt: DateTime.now().minus({ minutes: 1 }) }).save();
+
+    assert.deepEqual(await InviteService.listPendingForUser(user), []);
+    await assert.rejects(() => InviteService.getByToken(invite.token), /expired/);
+    await assert.rejects(() => InviteService.accept(invite.token, user), /expired/);
+    const again = await ProjectTeamService.invite(project.id, owner.id, owner.name, {
+      email,
+      role: 'viewer',
+    });
+    await InviteService.accept(again.token, user);
+    assert.equal((await TeamMember.findByOrFail('user_id', user.id)).role, 'viewer');
   });
 });

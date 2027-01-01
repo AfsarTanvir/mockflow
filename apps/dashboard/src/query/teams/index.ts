@@ -103,6 +103,7 @@ export const useAcceptInvite = () => {
     onSuccess: (_, token) => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.MY_MEMBERSHIPS] });
       queryClient.invalidateQueries({ queryKey: [QueryKey.PROJECTS] });
+      queryClient.invalidateQueries({ queryKey: [QueryKey.MY_COMPANIES] });
       // Remove the accepted invite from the bell immediately
       queryClient.setQueryData<PendingInvite[]>([QueryKey.PENDING_INVITES], (old) =>
         old ? old.filter((i) => i.token !== token) : []

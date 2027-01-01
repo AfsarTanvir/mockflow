@@ -41,7 +41,7 @@ export const changeRoleValidator = vine.compile(
   })
 );
 
-export const addMemberValidator = vine.compile(
+export const companyInviteValidator = vine.compile(
   vine.object({
     email: vine.string().trim().email().maxLength(255),
     role: vine.enum(ASSIGNABLE_ROLES).optional(),
@@ -60,4 +60,4 @@ const profileMessages = new SimpleMessagesProvider({
 
 updateProfileValidator.messagesProvider = profileMessages;
 changeRoleValidator.messagesProvider = profileMessages;
-addMemberValidator.messagesProvider = profileMessages;
+companyInviteValidator.messagesProvider = profileMessages;

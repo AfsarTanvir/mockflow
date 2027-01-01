@@ -10,9 +10,11 @@ import {
   reactivateProfile,
   leaveProfile,
   removeProfile,
-  addCompanyMember,
+  getCompanyInvites,
+  inviteToCompany,
+  revokeCompanyInvite,
   type UpdateProfileBody,
-  type AddCompanyMemberBody,
+  type InviteToCompanyBody,
 } from '@/services/profiles';
 import { QueryKey } from '@/types/query-key.enum';
 import type { ProfileRole } from '@/types';
@@ -54,16 +56,33 @@ function invalidateProfileCaches(
   if (profileId) queryClient.invalidateQueries({ queryKey: [QueryKey.PROFILE, profileId] });
 }
 
-export const useAddCompanyMember = (companyId: string) => {
+/** Open invites to a company; only owners and admins may ask. */
+export const useCompanyInvites = (companyId: string, enabled: boolean) => {
+  return useQuery({
+    queryKey: [QueryKey.COMPANY_INVITES, companyId],
+    queryFn: () => getCompanyInvites(companyId),
+    enabled: !!companyId && enabled,
+    staleTime: 30 * 1000,
+  });
+};
+
+export const useInviteToCompany = (companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: AddCompanyMemberBody) => addCompanyMember(companyId, body),
-    onSuccess: () => {
-      invalidateProfileCaches(queryClient, companyId);
-      // Team "add member" pickers and the company overview counts read these too.
-      queryClient.invalidateQueries({ queryKey: [QueryKey.COMPANY] });
-    },
+    mutationFn: (body: InviteToCompanyBody) => inviteToCompany(companyId, body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [QueryKey.COMPANY_INVITES, companyId] }),
+  });
+};
+
+export const useRevokeCompanyInvite = (companyId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (inviteId: string) => revokeCompanyInvite(companyId, inviteId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [QueryKey.COMPANY_INVITES, companyId] }),
   });
 };
 

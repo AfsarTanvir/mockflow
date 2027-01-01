@@ -7,7 +7,7 @@ import OnboardingClient from './client';
 export const dynamic = 'force-dynamic';
 
 export default async function OnboardingPage() {
-  const { email } = await requireUser();
+  const user = await requireUser();
 
   // If the user already has at least one active membership, send them to the
   // dashboard. Onboarding is only for the zero-companies case.
@@ -19,5 +19,5 @@ export default async function OnboardingPage() {
   }
   if (memberships.length > 0) redirect('/dashboard');
 
-  return <OnboardingClient email={email} />;
+  return <OnboardingClient user={user} />;
 }

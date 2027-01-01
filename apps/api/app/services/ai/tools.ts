@@ -557,15 +557,26 @@ export const TOOLS: readonly ToolDefinition[] = [
     pick: ['id', 'displayName', 'role', 'status', 'jobTitle', 'department'],
   },
   {
-    name: 'add_company_member',
-    description: 'Add an existing MockFlow user to a company by email (company admin).',
+    name: 'list_company_invites',
+    description: 'Invites to a company that are still open (company admin).',
+    access: 'read',
+    method: 'GET',
+    path: '/api/companies/:companyId/invites',
+    inputSchema: object({ companyId }, ['companyId']),
+    pick: ['id', 'email', 'role', 'createdAt', 'expiresAt'],
+  },
+  {
+    name: 'invite_company_member',
+    description:
+      'Invite someone to a company by email (company admin). They join when they accept the invite.',
     access: 'destructive',
     method: 'POST',
-    path: '/api/companies/:companyId/profiles',
+    path: '/api/companies/:companyId/invites',
     inputSchema: object({ companyId, email: str(), role: oneOf('admin', 'member', 'viewer') }, [
       'companyId',
       'email',
     ]),
+    pick: ['id', 'email', 'role', 'expiresAt'],
   },
   {
     name: 'change_company_role',

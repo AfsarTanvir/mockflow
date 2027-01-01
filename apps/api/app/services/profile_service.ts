@@ -11,7 +11,8 @@ import { cleanupForInactiveProfile } from './team_membership_service.js';
 import * as AvatarService from './avatar_service.js';
 import { ROLE_RANK } from './role_rank.js';
 import * as cache from './cache_service.js';
-import * as UserQueries from '../queries/user_queries.js';
+import type User from '../models/user.js';
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database';
 import type { MultipartFile } from '@adonisjs/core/bodyparser';
 
 export interface UpdateProfileInput {
@@ -86,54 +87,21 @@ export async function setAvatarFromUpload(
   return profile;
 }
 
-export interface AddMemberInput {
-  email: string;
-  role?: Exclude<ProfileRole, 'owner'>;
-}
-
 /**
- * Manually add an existing MockFlow user to a company (no invite/accept step).
- * Admin+ only; the actor must outrank the role being granted, same rule as
- * changeRole — so admins add members/viewers and only the owner adds admins.
+ * Make a user an active member of a company, in one transaction with `alongside`.
  *
- * - Unknown email → 404 (they must sign up first).
  * - Already active or suspended here → 409.
  * - Previously left/removed (inactive) → the same profile row is reactivated
  *   with the new role; display name/avatar are NOT re-snapshotted.
  * - Otherwise a new profile is created, snapshotting the user's name/avatar.
  * The company roster counter moves in the same transaction.
  */
-export async function addMember(
+export async function join(
   companyId: string,
-  actor: Profile,
-  input: AddMemberInput
+  user: User,
+  role: Exclude<ProfileRole, 'owner'>,
+  alongside?: (trx: TransactionClientContract) => Promise<void>
 ): Promise<Profile> {
-  const role = input.role ?? 'member';
-
-  if (actor.companyId !== companyId) {
-    throw new Exception('Access denied', { status: 403, code: 'E_FORBIDDEN' });
-  }
-  if (ROLE_RANK[actor.role] < ROLE_RANK.admin) {
-    throw new Exception('Only admin or owner can add members', {
-      status: 403,
-      code: 'E_FORBIDDEN',
-    });
-  }
-  if (ROLE_RANK[actor.role] <= ROLE_RANK[role]) {
-    throw new Exception('You can only add members with a role below your own', {
-      status: 403,
-      code: 'E_FORBIDDEN',
-    });
-  }
-
-  const user = await UserQueries.findByEmailInsensitive(input.email);
-  if (!user) {
-    throw new Exception('No MockFlow account uses this email. Ask them to sign up first.', {
-      status: 404,
-      code: 'E_USER_NOT_FOUND',
-    });
-  }
-
   let profile: Profile;
   try {
     profile = await db.transaction(async (trx) => {
@@ -146,8 +114,8 @@ export async function addMember(
       if (existing && existing.status !== 'inactive') {
         throw new Exception(
           existing.status === 'suspended'
-            ? 'This user is already a member (suspended). Reactivate them instead.'
-            : 'This user is already a member of the company',
+            ? 'Your membership of this company is suspended. Ask an admin to reactivate it.'
+            : 'You are already a member of this company',
           { status: 409, code: 'E_ALREADY_MEMBER' }
         );
       }
@@ -187,13 +155,13 @@ export async function addMember(
         .where('company_id', companyId)
         .increment('total_member', 1);
 
+      await alongside?.(trx);
       return member;
     });
   } catch (error) {
-    // Two admins adding the same user at once: the (user_id, company_id)
-    // unique index rejects the second insert.
+    // Two requests at once: the (user_id, company_id) unique index rejects the second insert.
     if ((error as { code?: string }).code === '23505') {
-      throw new Exception('This user is already a member of the company', {
+      throw new Exception('You are already a member of this company', {
         status: 409,
         code: 'E_ALREADY_MEMBER',
       });

@@ -7,6 +7,8 @@ import { EntityIcon } from '@/components/layout/entity-icon';
 import { RoleBadge } from '@/components/layout/role-badge';
 import { Button } from '@/components/ui/button';
 import { formatRelative } from '@/lib/format';
+import { inviteTarget, joinedPath } from '@/lib/invite-target';
+import type { PendingInvite } from '@/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +19,13 @@ export function NotificationBell() {
   const router = useRouter();
   const { data: invites = [] } = usePendingInvites();
   const { mutate: accept, isPending, variables: acceptingToken } = useAcceptInvite();
+
+  function join(invite: PendingInvite) {
+    accept(invite.token, {
+      // A project shows up in the list on screen; a company is another place.
+      onSuccess: (joined) => joined.companySlug && router.push(joinedPath(joined)),
+    });
+  }
 
   const count = invites.length;
 
@@ -54,19 +63,20 @@ export function NotificationBell() {
             {invites.map((invite) => (
               <li key={invite.token} className="space-y-3 p-4">
                 <div className="flex items-center gap-3">
-                  <EntityIcon name={invite.project.name} className="size-9" />
+                  <EntityIcon name={inviteTarget(invite).name} className="size-9" />
                   <div className="min-w-0 flex-1">
                     <p className="text-foreground truncate text-sm font-medium">
-                      {invite.project.name}
+                      {inviteTarget(invite).name}
                     </p>
                     <p className="text-muted-foreground text-xs">
+                      {invite.kind === 'company' ? 'Company' : 'Project'},{' '}
                       {formatRelative(invite.createdAt)}
                     </p>
                   </div>
                   <RoleBadge role={invite.role} />
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" disabled={isPending} onClick={() => accept(invite.token)}>
+                  <Button size="sm" disabled={isPending} onClick={() => join(invite)}>
                     {isPending && acceptingToken === invite.token ? 'Joining…' : 'Accept'}
                   </Button>
                   <Button

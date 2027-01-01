@@ -2,7 +2,13 @@
 
 import { useState, type FormEvent } from 'react';
 import { useMyCompanies } from '@/query/companies';
-import { useAddCompanyMember, useProfilesInCompany } from '@/query/profiles';
+import {
+  useCompanyInvites,
+  useInviteToCompany,
+  useProfilesInCompany,
+  useRevokeCompanyInvite,
+} from '@/query/profiles';
+import { OpenInvites } from '@/components/dashboard/open-invites';
 import { MemberGrid } from '@/components/dashboard/member-grid';
 import { CompanyPage } from '@/components/dashboard/company-page';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
@@ -16,12 +22,12 @@ import type { ProfileRole } from '@/types';
 
 type AssignableRole = Exclude<ProfileRole, 'owner'>;
 
-/** Owner/admin form: add an existing MockFlow user to the company by email. */
-function AddMemberCard({ companyId, actorRole }: { companyId: string; actorRole: ProfileRole }) {
+/** Owner/admin form: invite someone to the company by email. */
+function InviteCard({ companyId, actorRole }: { companyId: string; actorRole: ProfileRole }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<AssignableRole>('member');
-  const [added, setAdded] = useState<string | null>(null);
-  const { mutate: addMember, isPending, error, reset } = useAddCompanyMember(companyId);
+  const [invited, setInvited] = useState<string | null>(null);
+  const { mutate: invite, isPending, error, reset } = useInviteToCompany(companyId);
 
   // Same rule as the API: you can only grant roles below your own.
   const roleOptions: AssignableRole[] =
@@ -29,12 +35,12 @@ function AddMemberCard({ companyId, actorRole }: { companyId: string; actorRole:
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setAdded(null);
-    addMember(
+    setInvited(null);
+    invite(
       { email: email.trim(), role },
       {
-        onSuccess: (profile) => {
-          setAdded(profile.displayName);
+        onSuccess: (sent) => {
+          setInvited(sent.email);
           setEmail('');
           setRole('member');
         },
@@ -45,7 +51,7 @@ function AddMemberCard({ companyId, actorRole }: { companyId: string; actorRole:
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Add a member</CardTitle>
+        <CardTitle>Invite someone</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -61,7 +67,7 @@ function AddMemberCard({ companyId, actorRole }: { companyId: string; actorRole:
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  setAdded(null);
+                  setInvited(null);
                   if (error) reset();
                 }}
               />
@@ -82,14 +88,18 @@ function AddMemberCard({ companyId, actorRole }: { companyId: string; actorRole:
               </Select>
             </div>
             <Button type="submit" disabled={isPending || email.trim().length === 0}>
-              {isPending ? 'Adding…' : 'Add member'}
+              {isPending ? 'Inviting…' : 'Invite'}
             </Button>
           </div>
           <p className="text-muted-foreground text-xs">
-            They must already have a MockFlow account. They join right away, without an email.
+            They get a link by email and join when they accept it. You can also copy the link below.
           </p>
           {error && <Alert variant="destructive">{error.message}</Alert>}
-          {added && <p className="text-success text-xs">{added} was added to the company.</p>}
+          {invited && (
+            <p role="status" className="text-success text-xs">
+              {invited} was invited.
+            </p>
+          )}
         </form>
       </CardContent>
     </Card>
@@ -101,7 +111,9 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
   const membership = memberships.find((m) => m.company.slug === slug);
   const companyId = membership?.company.id ?? '';
   const actorRole = membership?.profile.role;
-  const canAdd = actorRole === 'owner' || actorRole === 'admin';
+  const canInvite = actorRole === 'owner' || actorRole === 'admin';
+  const { data: invites = [] } = useCompanyInvites(companyId, canInvite);
+  const revoke = useRevokeCompanyInvite(companyId);
   const { data: profiles = [], isLoading, error } = useProfilesInCompany(companyId);
 
   // People who left or were removed keep their (inactive) profile row; they
@@ -110,9 +122,11 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
 
   return (
     <CompanyPage slug={slug}>
-      {canAdd && companyId && actorRole && (
-        <AddMemberCard companyId={companyId} actorRole={actorRole} />
+      {canInvite && companyId && actorRole && (
+        <InviteCard companyId={companyId} actorRole={actorRole} />
       )}
+      {revoke.error && <Alert variant="destructive">{revoke.error.message}</Alert>}
+      {canInvite && <OpenInvites invites={invites} onRevoke={(id) => revoke.mutate(id)} />}
       {isLoading || !companyId ? (
         <ListSkeleton rows={6} className="gap-3 sm:grid-cols-2 lg:grid-cols-3" />
       ) : error && profiles.length === 0 ? (

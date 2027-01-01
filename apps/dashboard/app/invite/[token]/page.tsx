@@ -5,14 +5,8 @@ import { CloudOff, Unlink } from 'lucide-react';
 import { AuthFrame } from '@/components/auth/auth-frame';
 import { AuthHeading, authLinkClass } from '@/components/auth/auth-heading';
 import { API_URL } from '@/lib/api-url';
-import type { User } from '@/types';
+import type { InviteInfo, User } from '@/types';
 import AcceptInviteClient from './client';
-
-type InviteInfo = {
-  email: string;
-  role: string;
-  project: { id: string; name: string; slug: string };
-};
 
 /** 'gone': there is no such open invite. 'failed': we couldn't find out. */
 async function getInviteInfo(token: string): Promise<InviteInfo | 'gone' | 'failed'> {

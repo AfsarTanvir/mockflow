@@ -9,13 +9,8 @@ import { EntityIcon } from '@/components/layout/entity-icon';
 import { RoleBadge } from '@/components/layout/role-badge';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import type { User } from '@/types';
-
-type InviteInfo = {
-  email: string;
-  role: string;
-  project: { id: string; name: string; slug: string };
-};
+import { inviteTarget, joinedPath } from '@/lib/invite-target';
+import type { InviteInfo, User } from '@/types';
 
 export default function AcceptInviteClient({
   token,
@@ -27,6 +22,7 @@ export default function AcceptInviteClient({
   sessionUser: User;
 }) {
   const router = useRouter();
+  const { name } = inviteTarget(invite);
   const { mutate: acceptInvite, isPending, error } = useAcceptInvite();
 
   const verification = useResendVerification();
@@ -36,17 +32,19 @@ export default function AcceptInviteClient({
 
   function handleAccept() {
     acceptInvite(token, {
-      onSuccess: ({ projectId }) => {
-        router.push(`/dashboard/projects/${projectId}`);
+      onSuccess: (joined) => {
+        router.push(joinedPath(joined));
+        router.refresh();
       },
     });
   }
 
   return (
     <AuthFrame>
-      <EntityIcon name={invite.project.name} className="mb-5 size-12 rounded-2xl text-sm" />
-      <AuthHeading title={`Join ${invite.project.name}`}>
-        You&apos;ve been invited to this project. <RoleBadge role={invite.role} className="ml-1" />
+      <EntityIcon name={name} className="mb-5 size-12 rounded-2xl text-sm" />
+      <AuthHeading title={`Join ${name}`}>
+        You&apos;ve been invited to this {invite.kind}.{' '}
+        <RoleBadge role={invite.role} className="ml-1" />
       </AuthHeading>
 
       {emailMismatch && (
@@ -90,7 +88,7 @@ export default function AcceptInviteClient({
           </Button>
         ) : (
           <Button size="lg" onClick={handleAccept} disabled={isPending || emailMismatch}>
-            {isPending ? 'Joining…' : 'Accept and open project'}
+            {isPending ? 'Joining…' : `Accept and open ${invite.kind}`}
           </Button>
         )}
         <Button size="lg" variant="ghost" onClick={() => router.push('/dashboard')}>
