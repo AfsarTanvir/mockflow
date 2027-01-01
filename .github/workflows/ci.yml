@@ -68,6 +68,7 @@ jobs:
           cache: npm
       # Also proves that a fresh clone works: packages, settings, Postgres, Redis, database.
       - run: npm run setup
+      - run: npm run db:reset
       - run: npm run test:browser
         env:
           DB_DATABASE: mockflow
