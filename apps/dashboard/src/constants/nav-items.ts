@@ -6,6 +6,7 @@ import {
   UsersRound,
   Settings,
   BookOpen,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -32,6 +33,11 @@ export const dashboardNavGroups: NavGroup[] = [
         label: 'Projects',
         icon: FolderOpen,
         href: '/dashboard/projects',
+      },
+      {
+        label: 'AI assistant',
+        icon: Sparkles,
+        href: '/dashboard/assistant',
       },
     ],
   },

@@ -45,6 +45,13 @@ export default await Env.create(new URL('../', import.meta.url), {
   SCHEDULER_API_KEY: Env.schema.string.optional(),
   SCHEDULER_TARGET_URL: Env.schema.string.optional(),
 
+  // AI assistant: optional gateway/proxy in front of each provider's API (operators
+  // only, never user input). Unset => the provider's public API.
+  AI_ANTHROPIC_BASE_URL: Env.schema.string.optional(),
+  AI_OPENAI_BASE_URL: Env.schema.string.optional(),
+  AI_GEMINI_BASE_URL: Env.schema.string.optional(),
+  AI_OPENROUTER_BASE_URL: Env.schema.string.optional(),
+
   // Platform "master agency": the company whose active members are super-admins.
   // Unset => the super-admin feature is dormant (every /api/admin route 403s).
   MASTER_COMPANY_SLUG: Env.schema.string.optional(),

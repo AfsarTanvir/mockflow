@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import { Exception } from '@adonisjs/core/exceptions';
 import { respondError } from '#app/exceptions/respond_error';
+import { IMPERSONATION_TOKEN_PREFIX } from '#services/admin_service';
 import * as AuthService from '#services/auth_service';
 import * as AdminAccessService from '#services/admin_access_service';
 import { AVATAR_EXTNAMES, AVATAR_MAX_SIZE } from '#services/avatar_service';
@@ -140,6 +141,11 @@ export default class AuthController {
   /** POST /api/auth/refresh */
   async refresh({ auth, response }: HttpContext) {
     const user = await auth.authenticate();
+    // Impersonation ends after an hour and is recognised by its token's name; a renewed
+    // token would have neither.
+    if (user.currentAccessToken?.name?.startsWith(IMPERSONATION_TOKEN_PREFIX)) {
+      return response.forbidden({ message: 'An impersonation session cannot be renewed' });
+    }
     const token = await AuthService.issueAccessToken(user);
     return response.ok({ token });
   }

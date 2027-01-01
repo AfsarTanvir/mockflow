@@ -78,7 +78,7 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
               <Card className="flex-row items-center gap-3 p-4">
                 <MethodBadge method={e.method} className="shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-foreground group-hover:text-primary truncate font-mono text-sm transition-colors">
+                  <p className="text-foreground group-hover:text-primary font-mono text-sm break-all transition-colors">
                     {mockPath(e)}
                   </p>
                   <p className="text-muted-foreground truncate text-xs">{e.project.name}</p>

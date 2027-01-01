@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-function getTokenFromCookie(): string | null {
+export function getTokenFromCookie(): string | null {
   if (typeof document === 'undefined') return null;
   const match = document.cookie.match(/(?:^|;\s*)token=([^;]+)/);
   return match ? match[1] : null;

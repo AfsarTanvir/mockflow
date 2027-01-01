@@ -12,6 +12,7 @@ import {
   forgotPassword,
   resetPassword,
 } from '@/services/auth';
+import { stopAllRuns } from '@/lib/assistant-runs';
 import { QueryKey } from '@/types/query-key.enum';
 import type { User } from '@/types';
 
@@ -120,6 +121,7 @@ export const useSignOut = () => {
   return useMutation({
     mutationFn: signOut,
     onSettled: () => {
+      stopAllRuns();
       clearToken();
       queryClient.clear();
       router.replace('/auth/login');
