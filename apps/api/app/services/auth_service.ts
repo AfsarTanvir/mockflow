@@ -234,7 +234,7 @@ export async function updateProfile(
 
   await user.save();
   if (input.newPassword) await revokeSessions(user, session);
-  if (previousAvatar) await AvatarService.deleteIfLocal(previousAvatar);
+  if (previousAvatar) await AvatarService.deleteIfUnused(previousAvatar);
   return user;
 }
 
@@ -248,6 +248,6 @@ export async function setAvatarFromUpload(
   const previous = user.avatarUrl;
   user.avatarUrl = url;
   await user.save();
-  await AvatarService.deleteIfLocal(previous);
+  await AvatarService.deleteIfUnused(previous);
   return user;
 }

@@ -114,11 +114,13 @@ export async function updateCompany(
   companyId: string,
   input: Partial<CreateCompanyInput>
 ): Promise<Company> {
+  const previous: (string | null)[] = [];
   const updated = await db.transaction(async (trx) => {
     const company = await Company.find(companyId, { client: trx });
     if (!company) throw new Exception('Company not found', { status: 404 });
 
     company.useTransaction(trx);
+    previous.push(company.logoUrl, company.avatarUrl);
     if (input.name !== undefined) company.name = input.name;
     if (input.visibility !== undefined) company.visibility = input.visibility;
     if (input.logoUrl !== undefined) company.logoUrl = input.logoUrl;
@@ -140,6 +142,7 @@ export async function updateCompany(
 
     return company;
   });
+  for (const url of previous) await AvatarService.deleteIfUnused(url);
   // Every caller (owner UI and admin console) gets the same cache sync.
   await cache.invalidateCompany(updated.slug);
   return updated;
@@ -158,7 +161,7 @@ export async function setAvatarFromUpload(
   const previous = company.avatarUrl;
   company.avatarUrl = url;
   await company.save();
-  await AvatarService.deleteIfLocal(previous);
+  await AvatarService.deleteIfUnused(previous);
   await cache.invalidateCompany(company.slug);
   return company;
 }

@@ -1,7 +1,7 @@
 import { watch } from 'node:fs';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from '@japa/runner';
 import router from '@adonisjs/core/services/router';
 import testUtils from '@adonisjs/core/services/test_utils';
@@ -123,7 +123,7 @@ test.group('uploads', (group) => {
       const served = await fetch(stored.json.avatarUrl);
       assert.equal((await served.arrayBuffer()).byteLength, png.length);
     } finally {
-      await AvatarService.deleteIfLocal(stored.json.avatarUrl);
+      await rm(AvatarService.resolveServePath(basename(stored.json.avatarUrl))!);
     }
     assert.equal(stored.left, 0);
 
