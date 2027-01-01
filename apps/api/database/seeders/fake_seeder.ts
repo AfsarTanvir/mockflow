@@ -2,6 +2,7 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders';
 import db from '@adonisjs/lucid/services/db';
 import hash from '@adonisjs/core/services/hash';
+import redis from '@adonisjs/redis/services/main';
 import { DateTime } from 'luxon';
 import { faker } from '@faker-js/faker';
 import { randomUUID } from 'node:crypto';
@@ -560,8 +561,10 @@ export default class extends BaseSeeder {
         total_member = (SELECT count(*) FROM team_memberships s WHERE s.team_id = m.team_id),
         total_project = (SELECT count(*) FROM projects p WHERE p.team_id = m.team_id)`);
 
-    // The API may still remember what was there before.
-    await cache.flushAll();
+    // The API may still remember what was there before. Without Redis there is nothing to forget,
+    // and its attempts to connect would keep this command running for ever.
+    if (await cache.isConnected()) await cache.flushAll();
+    else await redis.disconnectAll();
 
     console.log('[fake_seeder] done ✓', {
       seconds: Math.round((Date.now() - t0) / 1000),
