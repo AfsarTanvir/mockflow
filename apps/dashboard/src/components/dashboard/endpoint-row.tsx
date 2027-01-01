@@ -1,11 +1,12 @@
-import { CalendarClock, GitBranch, Pencil, Timer, Trash2 } from 'lucide-react';
+import { Activity, CalendarClock, GitBranch, Pencil, Timer, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CopyButton } from '@/components/ui/copy-button';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import type { Endpoint } from '@/types';
+import { formatAgo, formatDateTime } from '@/lib/format';
+import type { Endpoint, EndpointStatus } from '@/types';
 import { MethodBadge } from './method-badge';
 import { StatusCode } from './status-code';
 import { EndpointForm, type EndpointFormPayload } from './endpoint-form';
@@ -16,6 +17,8 @@ export type SchedulerAvailability = { available: boolean; message: string };
 
 interface EndpointRowProps {
   endpoint: Endpoint;
+  /** Missing until it has loaded. */
+  status?: EndpointStatus;
   projectId: string;
   mockBaseUrl: string;
   canWrite: boolean;
@@ -35,6 +38,7 @@ interface EndpointRowProps {
 
 export function EndpointRow({
   endpoint: ep,
+  status,
   projectId,
   mockBaseUrl,
   canWrite,
@@ -86,6 +90,7 @@ export function EndpointRow({
           <div className="min-w-0 flex-1">
             <p className="text-foreground font-mono text-sm break-all">{ep.path}</p>
             <p className="text-muted-foreground mt-0.5 font-mono text-xs break-all">{url}</p>
+            {status && <StatusLabels status={status} />}
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <CopyButton text={url} label="Copy URL" />
@@ -188,6 +193,32 @@ export function EndpointRow({
             schedulerMessage={scheduler.message}
           />
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Which scenario answers, whether calls are scheduled, and when the endpoint was last called. */
+function StatusLabels({ status }: { status: EndpointStatus }) {
+  const { activeScenario, activeScheduledCalls, lastHitAt } = status;
+  if (!activeScenario && !activeScheduledCalls && !lastHitAt) return null;
+  return (
+    <div className="animate-in fade-in mt-2 flex flex-wrap items-center gap-1.5 duration-300 motion-reduce:animate-none">
+      {activeScenario && (
+        <Badge variant="warning" className="max-w-full" title="Answers instead of the endpoint">
+          <GitBranch />
+          <span className="truncate">Scenario: {activeScenario.name}</span>
+        </Badge>
+      )}
+      {activeScheduledCalls > 0 && (
+        <Badge variant="info">
+          <CalendarClock /> {activeScheduledCalls} scheduled
+        </Badge>
+      )}
+      {lastHitAt && (
+        <Badge variant="muted" title={formatDateTime(lastHitAt)}>
+          <Activity /> Called {formatAgo(lastHitAt)}
+        </Badge>
       )}
     </div>
   );

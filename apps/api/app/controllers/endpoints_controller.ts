@@ -28,6 +28,15 @@ export default class EndpointsController {
     }
   }
 
+  /** GET /api/projects/:projectId/endpoints/status: what each endpoint is doing right now */
+  async status({ auth, params, response }: HttpContext) {
+    try {
+      return response.ok(await EndpointService.statusForProject(params.projectId, auth.user!.id));
+    } catch (error) {
+      return respondError(error, response);
+    }
+  }
+
   /** POST /api/projects/:projectId/endpoints */
   async store({ auth, params, request, response }: HttpContext) {
     const data = await request.validateUsing(createEndpointValidator);

@@ -131,6 +131,7 @@ router
 router
   .group(() => {
     router.get('/api/projects/:projectId/endpoints', [EndpointsController, 'index']);
+    router.get('/api/projects/:projectId/endpoints/status', [EndpointsController, 'status']);
     router.post('/api/projects/:projectId/endpoints', [EndpointsController, 'store']);
     router.get('/api/endpoints', [EndpointsController, 'mine']);
     router.get('/api/endpoints/:id', [EndpointsController, 'show']);

@@ -216,6 +216,14 @@ export type Endpoint = {
   updatedAt: string;
 };
 
+/** GET /api/projects/:id/endpoints/status: what an endpoint is doing right now. */
+export type EndpointStatus = {
+  endpointId: string;
+  activeScenario: { id: string; name: string } | null;
+  lastHitAt: string | null;
+  activeScheduledCalls: number;
+};
+
 /** GET /api/endpoints: an endpoint plus the project it belongs to. */
 export type EndpointWithProject = Omit<
   Endpoint,

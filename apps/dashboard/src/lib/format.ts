@@ -32,3 +32,8 @@ export function formatRelative(iso: string | null | undefined, now = Date.now())
   }
   return '—';
 }
+
+/** For things that have happened: "now" if the server's clock is a little ahead, not "in 2 seconds". */
+export function formatAgo(iso: string, now = Date.now()): string {
+  return formatRelative(iso, Math.max(now, Date.parse(iso)));
+}

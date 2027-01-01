@@ -72,8 +72,10 @@ function useScheduledCallMutation<TVars>(
   return useMutation({
     meta: { showsError: true },
     mutationFn,
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: [QueryKey.SCHEDULED_CALLS, projectId] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: [QueryKey.ENDPOINT_STATUS, projectId] });
+      return queryClient.invalidateQueries({ queryKey: [QueryKey.SCHEDULED_CALLS, projectId] });
+    },
     onError: () => refreshSchedulerStatus(queryClient),
   });
 }

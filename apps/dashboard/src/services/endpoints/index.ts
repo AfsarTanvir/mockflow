@@ -1,9 +1,23 @@
 import httpClient from '@/http-client';
-import type { CursorPage, CursorParams, Endpoint, EndpointWithProject, HttpMethod } from '@/types';
+import type {
+  CursorPage,
+  CursorParams,
+  Endpoint,
+  EndpointStatus,
+  EndpointWithProject,
+  HttpMethod,
+} from '@/types';
 import type { CreateEndpointInput, UpdateEndpointInput } from '@/schema/endpoints';
 
 export async function getEndpoints(projectId: string): Promise<Endpoint[]> {
   const { data } = await httpClient.get<Endpoint[]>(`/api/projects/${projectId}/endpoints`);
+  return data;
+}
+
+export async function getEndpointStatus(projectId: string): Promise<EndpointStatus[]> {
+  const { data } = await httpClient.get<EndpointStatus[]>(
+    `/api/projects/${projectId}/endpoints/status`
+  );
   return data;
 }
 

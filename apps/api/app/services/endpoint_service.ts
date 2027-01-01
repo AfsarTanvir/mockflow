@@ -23,6 +23,12 @@ export async function listForProject(projectId: string, userId: string) {
   return EndpointQueries.listForProject(projectId);
 }
 
+/** Active scenario, last call and scheduled calls of every endpoint in a project. Viewer+. */
+export async function statusForProject(projectId: string, userId: string) {
+  await AccessService.assertProjectAccess(projectId, userId, 'viewer');
+  return EndpointQueries.statusForProject(projectId);
+}
+
 /**
  * One page of the endpoints in the user's personal projects (the ones the dashboard's
  * Projects page lists), newest first, each with the project it belongs to.

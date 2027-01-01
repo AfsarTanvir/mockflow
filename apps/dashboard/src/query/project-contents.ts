@@ -5,6 +5,7 @@ import { QueryKey } from '@/types/query-key.enum';
 export function refreshProjectContents(queryClient: QueryClient, projectId: string) {
   for (const queryKey of [
     [QueryKey.ENDPOINTS, projectId],
+    [QueryKey.ENDPOINT_STATUS, projectId],
     [QueryKey.MY_ENDPOINTS],
     [QueryKey.SCENARIOS],
     [QueryKey.RULES],

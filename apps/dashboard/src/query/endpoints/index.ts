@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import {
   getEndpoints,
+  getEndpointStatus,
   getMyEndpoints,
   createEndpoint,
   updateEndpoint,
@@ -23,6 +24,17 @@ export const useEndpoints = (projectId: string) => {
     queryFn: () => getEndpoints(projectId),
     staleTime: 2 * 60 * 1000,
     enabled: !!projectId,
+  });
+};
+
+/** What each endpoint is doing right now. Asked again every 30 s while the page is in view. */
+export const useEndpointStatus = (projectId: string) => {
+  return useQuery({
+    queryKey: [QueryKey.ENDPOINT_STATUS, projectId],
+    queryFn: () => getEndpointStatus(projectId),
+    enabled: !!projectId,
+    staleTime: 15 * 1000,
+    refetchInterval: 30 * 1000,
   });
 };
 
