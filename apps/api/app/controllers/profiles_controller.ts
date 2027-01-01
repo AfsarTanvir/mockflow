@@ -6,7 +6,7 @@ import type ProfileMetadata from '#models/profile_metadata';
 import * as CompanyQueries from '#queries/company_queries';
 import * as ProfileQueries from '#queries/profile_queries';
 import * as ProfileService from '#services/profile_service';
-import { AVATAR_EXTNAMES, AVATAR_MAX_SIZE } from '#services/avatar_service';
+import { AVATAR_EXTNAMES, AVATAR_MAX_SIZE, publicOrigin } from '#services/avatar_service';
 import { updateProfileValidator, changeRoleValidator } from '#validators/profile_validator';
 
 /** Safe card for outsiders when visibility = 'public'. Never exposes role/status/contact. */
@@ -140,7 +140,7 @@ export default class ProfilesController {
       if (!file) {
         throw new Exception('No image file provided', { status: 422, code: 'E_NO_FILE' });
       }
-      const baseUrl = `${request.protocol()}://${request.host()}`;
+      const baseUrl = publicOrigin(request);
       const updated = await ProfileService.setAvatarFromUpload(profile.id, file, baseUrl);
       const metadata = await ProfileQueries.findMetadata(updated.id);
       return response.ok(fullView(updated, metadata));

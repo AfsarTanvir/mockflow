@@ -1,20 +1,22 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, rm } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Exception } from '@adonisjs/core/exceptions';
+import type { HttpRequest } from '@adonisjs/core/http';
 import app from '@adonisjs/core/services/app';
 import db from '@adonisjs/lucid/services/db';
+import env from '#start/env';
 import type { MultipartFile } from '@adonisjs/core/bodyparser';
 
 /**
  * Shared avatar storage.
  *
- * Uploaded images live on local disk under `<app>/uploads/avatars/` and are
- * served back publicly via `GET /uploads/avatars/:file` (see uploads_controller).
+ * Uploaded images live in the `stored_files` table, so they survive on hosts without a disk and
+ * with several instances. Older ones are still on local disk under `<app>/uploads/avatars/`. Both
+ * are served publicly via `GET /uploads/avatars/:file` (see uploads_controller).
  * Stored avatar values are always ABSOLUTE URLs so the frontend can render them
- * directly. The `baseUrl` is derived from the upload request (so the served URL
- * always points at the same API origin the browser reached), not an env var.
+ * directly.
  */
 
 export const AVATAR_EXTNAMES = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -22,6 +24,12 @@ export const AVATAR_MAX_SIZE = '2mb';
 
 const AVATAR_SUBDIR = 'uploads/avatars';
 const SERVE_PATH = '/uploads/avatars';
+
+/** This API's public address: API_URL on a server, the address of the request on a local machine. */
+export function publicOrigin(request: HttpRequest): string {
+  const configured = app.inProduction && env.get('API_URL');
+  return configured ? new URL(configured).origin : `${request.protocol()}://${request.host()}`;
+}
 
 /**
  * `apps/api`, also when running the production build: there the app root is
@@ -51,8 +59,7 @@ export async function storeUpload(file: MultipartFile, baseUrl: string): Promise
   }
 
   const name = `${randomUUID()}.${file.extname}`;
-  await mkdir(avatarsDir(), { recursive: true });
-  await file.move(avatarsDir(), { name, overwrite: true });
+  await db.table('stored_files').insert({ name, content: await readFile(file.tmpPath!) });
 
   return `${baseUrl.replace(/\/+$/, '')}${SERVE_PATH}/${name}`;
 }
@@ -78,7 +85,20 @@ export async function deleteIfUnused(url: string | null | undefined): Promise<vo
     if (await db.from(table).whereLike(column, `%${SERVE_PATH}/${name}%`).first()) return;
   }
   // Best effort: the change itself is already saved.
+  await db
+    .from('stored_files')
+    .where('name', name)
+    .delete()
+    .catch(() => {});
   await rm(avatarsDir(name), { force: true }).catch(() => {});
+}
+
+/** The picture with this name, or null. */
+export async function read(name: string): Promise<Buffer | null> {
+  const row = await db.from('stored_files').where('name', name).select('content').first();
+  if (row) return row.content;
+  const path = resolveServePath(name);
+  return path ? readFile(path).catch(() => null) : null;
 }
 
 /**

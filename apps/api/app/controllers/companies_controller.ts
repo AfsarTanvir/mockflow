@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import { Exception } from '@adonisjs/core/exceptions';
 import { respondError } from '#app/exceptions/respond_error';
-import { AVATAR_EXTNAMES, AVATAR_MAX_SIZE } from '#services/avatar_service';
+import { AVATAR_EXTNAMES, AVATAR_MAX_SIZE, publicOrigin } from '#services/avatar_service';
 import type Company from '#models/company';
 import type CompanyMetadata from '#models/company_metadata';
 import type Profile from '#models/profile';
@@ -227,7 +227,7 @@ export default class CompaniesController {
       if (!file) {
         throw new Exception('No image file provided', { status: 422, code: 'E_NO_FILE' });
       }
-      const baseUrl = `${request.protocol()}://${request.host()}`;
+      const baseUrl = publicOrigin(request);
       const updated = await CompanyService.setAvatarFromUpload(company.id, file, baseUrl);
       const metadata = await CompanyQueries.findMetadata(company.id);
       return response.ok(memberView(toCompanyRecord(updated), toMetaRecord(metadata), actor));

@@ -1,4 +1,5 @@
 import router from '@adonisjs/core/services/router';
+import { checkHealth } from '#services/health_service';
 import { buildDocument } from '#services/api_docs_service';
 import { middleware } from './kernel.js';
 
@@ -437,6 +438,12 @@ router
 | Health Check
 |--------------------------------------------------------------------------
 */
+// For a host that asks every few seconds: it must not keep a sleeping database awake.
 router.get('/health', async ({ response }) => {
   return response.ok({ status: 'ok', timestamp: new Date().toISOString() });
+});
+// For people and monitoring: can it reach its database and cache?
+router.get('/health/ready', async ({ response }) => {
+  const { ready, ...checks } = await checkHealth();
+  return response.status(ready ? 200 : 503).send({ status: ready ? 'ok' : 'down', ...checks });
 });

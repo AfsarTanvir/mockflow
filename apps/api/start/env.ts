@@ -1,5 +1,7 @@
 import { Env } from '@adonisjs/core/env';
 
+const hasDatabaseUrl = () => !!process.env.DATABASE_URL && process.env.NODE_ENV !== 'test';
+
 export default await Env.create(new URL('../', import.meta.url), {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   // The HTTP server binds to PORT/HOST (read by Adonis itself; defaults 3333 /
@@ -8,15 +10,20 @@ export default await Env.create(new URL('../', import.meta.url), {
   HOST: Env.schema.string.optional(),
   // Reverse proxies whose X-Forwarded-* headers count, see config/app.ts.
   TRUST_PROXY: Env.schema.string.optional(),
+  // The header in which the host puts the visitor's address, for hosts that overwrite it.
+  CLIENT_IP_HEADER: Env.schema.string.optional(),
   APP_SECRET: Env.schema.string(),
 
-  DB_CONNECTION: Env.schema.string(),
-  DB_HOST: Env.schema.string(),
-  DB_PORT: Env.schema.number(),
-  DB_USER: Env.schema.string(),
-  DB_PASSWORD: Env.schema.string(),
-  DB_DATABASE: Env.schema.string(),
+  // One address for a hosted database, or its parts.
+  DATABASE_URL: Env.schema.string.optional(),
+  DB_HOST: Env.schema.string.optionalWhen(hasDatabaseUrl),
+  DB_PORT: Env.schema.number.optionalWhen(hasDatabaseUrl),
+  DB_USER: Env.schema.string.optionalWhen(hasDatabaseUrl),
+  DB_PASSWORD: Env.schema.string.optionalWhen(hasDatabaseUrl),
+  DB_DATABASE: Env.schema.string.optionalWhen(hasDatabaseUrl),
 
+  // One address for a hosted Redis (rediss:// = TLS), or its parts.
+  REDIS_URL: Env.schema.string.optional(),
   REDIS_HOST: Env.schema.string.optional(),
   REDIS_PORT: Env.schema.number.optional(),
   REDIS_PASSWORD: Env.schema.string.optional(),
@@ -45,6 +52,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   SMTP_PASS: Env.schema.string.optional(),
   SMTP_FROM: Env.schema.string.optional(),
   MAILTRAP_TOKEN: Env.schema.string.optional(),
+  BREVO_API_KEY: Env.schema.string.optional(),
 
   // Optional local-scheduler (https://github.com/AfsarTanvir/local-scheduler-) for
   // scheduled mock calls. Unset SCHEDULER_URL => the feature reports "not configured".

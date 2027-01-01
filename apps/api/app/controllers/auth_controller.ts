@@ -4,7 +4,7 @@ import { respondError } from '#app/exceptions/respond_error';
 import { IMPERSONATION_TOKEN_PREFIX } from '#services/admin_service';
 import * as AuthService from '#services/auth_service';
 import * as AdminAccessService from '#services/admin_access_service';
-import { AVATAR_EXTNAMES, AVATAR_MAX_SIZE } from '#services/avatar_service';
+import { AVATAR_EXTNAMES, AVATAR_MAX_SIZE, publicOrigin } from '#services/avatar_service';
 import type User from '#models/user';
 import {
   registerValidator,
@@ -125,7 +125,7 @@ export default class AuthController {
       if (!file) {
         throw new Exception('No image file provided', { status: 422, code: 'E_NO_FILE' });
       }
-      const baseUrl = `${request.protocol()}://${request.host()}`;
+      const baseUrl = publicOrigin(request);
       const user = await AuthService.setAvatarFromUpload(auth.user!, file, baseUrl);
       return response.ok(accountUser(user));
     } catch (error) {

@@ -1,4 +1,5 @@
 import env from '#start/env';
+import { parseRedisUrl } from '#services/redis_url';
 import { defineConfig } from '@adonisjs/redis';
 import { InferConnections } from '@adonisjs/redis/types';
 
@@ -10,15 +11,21 @@ import { InferConnections } from '@adonisjs/redis/types';
  * double-prefixes when you scan-then-delete. Owning the prefix keeps scan +
  * prefix-delete (section clears, flush-all) correct and predictable.
  */
+const url = env.get('NODE_ENV') === 'test' ? undefined : env.get('REDIS_URL');
+
 const redisConfig = defineConfig({
   connection: 'main',
 
   connections: {
     main: {
-      host: env.get('REDIS_HOST', '127.0.0.1'),
-      port: env.get('REDIS_PORT', 6379),
-      password: env.get('REDIS_PASSWORD', ''),
-      db: 0,
+      ...(url
+        ? parseRedisUrl(url)
+        : {
+            host: env.get('REDIS_HOST', '127.0.0.1'),
+            port: env.get('REDIS_PORT', 6379),
+            password: env.get('REDIS_PASSWORD', ''),
+            db: 0,
+          }),
       keyPrefix: '',
       // Fail fast when Redis is unreachable so the cache degrades to "miss"
       // instead of hanging the request: don't queue commands while offline, and
@@ -26,11 +33,15 @@ const redisConfig = defineConfig({
       // and falls back to Postgres.
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
-      connectTimeout: 1000,
-      // Bound reconnect attempts so a missing Redis degrades to "no cache"
-      // instead of hammering forever.
+      connectTimeout: 5000,
+      // A connection can also go silent without closing. Then a command fails after a
+      // second (and the request goes on without the cache), and the connection is replaced.
+      commandTimeout: 1000,
+      socketTimeout: 3000,
+      // Keep trying, at most every ten seconds: a hosted Redis drops idle
+      // connections, and after an outage the cache has to come back by itself.
       retryStrategy(times) {
-        return times > 10 ? null : Math.min(times * 50, 2000);
+        return Math.min(times * 50, 10_000);
       },
     },
   },

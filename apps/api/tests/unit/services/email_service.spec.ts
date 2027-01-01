@@ -12,7 +12,13 @@ import {
  * Both helpers read from process.env. Each test snapshots and restores the
  * relevant env vars so tests don't leak into each other.
  */
-const ENV_KEYS = ['MAILTRAP_TOKEN', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'] as const;
+const ENV_KEYS = [
+  'BREVO_API_KEY',
+  'MAILTRAP_TOKEN',
+  'SMTP_USER',
+  'SMTP_PASS',
+  'SMTP_FROM',
+] as const;
 
 function snapshotEnv(): Record<string, string | undefined> {
   const snap: Record<string, string | undefined> = {};

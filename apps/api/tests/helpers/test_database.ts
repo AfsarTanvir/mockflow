@@ -10,7 +10,7 @@ const MAINTENANCE = 'postgres_test_maintenance';
  * .env — this guard catches anything that slips past that.
  */
 export function assertTestDatabase(): string {
-  const name = env.get('DB_DATABASE');
+  const name = env.get('DB_DATABASE', '');
   if (!/^[a-z0-9_]+_test$/i.test(name)) {
     throw new Error(
       `Refusing to run integration tests against database "${name}". ` +
