@@ -12,7 +12,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: PORT
-        value: 3333
+        value: '3333'
       - key: APP_SECRET
         generateValue: true
       # Render asks for the rest.
