@@ -43,6 +43,19 @@ export async function jobIdsForProject(
   return rows.map((r) => r.schedulerJobId);
 }
 
+/** The same for every project of a team, or of a company's teams. */
+export async function jobIdsForOwner(owner: { teamId: string } | { companyId: string }) {
+  const query = ScheduledCall.query()
+    .join('projects', 'projects.id', 'scheduled_calls.project_id')
+    .select('scheduled_calls.scheduler_job_id');
+  if ('teamId' in owner) {
+    query.where('projects.team_id', owner.teamId);
+  } else {
+    query.join('teams', 'teams.id', 'projects.team_id').where('teams.company_id', owner.companyId);
+  }
+  return (await query).map((r) => r.schedulerJobId);
+}
+
 /** Delete an endpoint's scheduled calls; returns their scheduler job ids. */
 export async function deleteForEndpoint(
   endpointId: string,

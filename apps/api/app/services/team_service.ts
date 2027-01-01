@@ -8,6 +8,7 @@ import CompanyMetadata from '../models/company_metadata.js';
 import type { TeamVisibility } from '../models/team.js';
 import type { TeamExternalLink, TeamSettings } from '../models/team_metadata.js';
 import { slugify } from './slug_helper.js';
+import * as ScheduledCallService from './scheduled_call_service.js';
 import * as cache from './cache_service.js';
 
 export interface CreateTeamInput {
@@ -108,6 +109,8 @@ export async function updateTeam(teamId: string, input: Partial<CreateTeamInput>
  * company_metadata.total_team is decremented inside the same tx.
  */
 export async function deleteTeam(teamId: string): Promise<void> {
+  // Scheduled calls cascade away; their scheduler jobs must be dropped separately.
+  const jobIds = await ScheduledCallService.jobIdsForOwner({ teamId });
   await db.transaction(async (trx) => {
     const team = await Team.find(teamId, { client: trx });
     if (!team) throw new Exception('Team not found', { status: 404 });
@@ -122,4 +125,5 @@ export async function deleteTeam(teamId: string): Promise<void> {
   });
   // The delete cascades to the team's projects — drop their cached mocks too.
   await cache.purgeTeam(teamId);
+  ScheduledCallService.dropJobsInBackground(jobIds);
 }

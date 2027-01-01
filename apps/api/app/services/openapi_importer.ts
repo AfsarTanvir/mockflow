@@ -16,8 +16,11 @@ export interface ParseResult {
   warnings: string[];
 }
 
+/** A parameter's name as endpoint paths allow it: "user-id" becomes "user_id". */
+export const paramName = (name: string) => name.trim().replace(/\W/g, '_');
+
 function openApiToColon(path: string): string {
-  return path.replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)}/g, ':$1');
+  return path.replace(/\{([^{}/]+)\}/g, (_, name: string) => `:${paramName(name)}`);
 }
 
 function first2xxCode(responses: Record<string, unknown>): string {
@@ -121,7 +124,9 @@ export function parseOpenApiSpec(raw: unknown): ParseResult | { error: string } 
         }
       }
 
-      const delayMs = typeof op['x-mockflow-delay-ms'] === 'number' ? op['x-mockflow-delay-ms'] : 0;
+      const delay = op['x-mockflow-delay-ms'];
+      const delayMs =
+        typeof delay === 'number' ? Math.min(Math.max(Math.trunc(delay), 0), 5000) : 0;
 
       endpoints.push({
         method: opKey.toUpperCase(),

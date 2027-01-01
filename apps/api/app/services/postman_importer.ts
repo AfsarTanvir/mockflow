@@ -1,5 +1,5 @@
 import { sendableHeaders } from '#services/mock_headers';
-import type { ParsedEndpoint, ParseResult } from './openapi_importer.js';
+import { paramName, type ParsedEndpoint, type ParseResult } from './openapi_importer.js';
 
 interface PostmanItem {
   name?: string;
@@ -8,9 +8,19 @@ interface PostmanItem {
   item?: PostmanItem[];
 }
 
+/** {{name}} and :name both become a parameter. */
+function withParams(path: string): string {
+  return path
+    .replace(/\{\{([^}]+)\}\}/g, (_, name: string) => `:${paramName(name)}`)
+    .replace(/(^|\/):([^/]+)/g, (_, slash: string, name: string) => `${slash}:${paramName(name)}`);
+}
+
 function stripBaseUrl(raw: string): string {
-  // Remove {{baseUrl}} or {{anyVar}} prefix, keep the path
-  return raw.replace(/^\{\{[^}]+\}\}/, '').replace(/\{\{([^}]+)\}\}/g, ':$1') || '/';
+  // Only the path counts: no {{baseUrl}} or https://host in front, no ?query behind.
+  const path = raw
+    .replace(/^(\{\{[^}]+\}\}(:\d+)?|[a-z][a-z\d+.-]*:\/\/[^/?#]*)/i, '')
+    .replace(/[?#].*$/, '');
+  return withParams(path) || '/';
 }
 
 function ensureLeadingSlash(path: string): string {
@@ -29,7 +39,7 @@ function parseUrlRaw(urlRaw: unknown): string {
     // Reconstruct from path array
     if (Array.isArray(urlObj['path'])) {
       const segments = urlObj['path'].map((s: unknown) =>
-        typeof s === 'string' ? s.replace(/^:(.+)$/, ':$1') : ''
+        typeof s === 'string' ? withParams(s) : ''
       );
       return '/' + segments.join('/');
     }

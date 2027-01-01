@@ -285,4 +285,19 @@ test.group('postman_importer — method handling', () => {
     assert.lengthOf(result.warnings, 1);
     assert.match(result.warnings[0], /OPTIONS/);
   });
+
+  test('keeps only the path of an address, with parameters named as paths allow', ({ assert }) => {
+    const cases = {
+      'https://api.shop.test:8080/users?page=1': '/users',
+      '{{host}}:3000/users#top': '/users',
+      '{{baseUrl}}/users/{{user-id}}': '/users/:user_id',
+      '{{baseUrl}}/users/:user-id/pets': '/users/:user_id/pets',
+      'https://api.shop.test': '/',
+    };
+    for (const [raw, path] of Object.entries(cases)) {
+      const result = parsePostmanCollection(collection([leaf({ method: 'GET', url: { raw } })]));
+      if (!isOk(result)) return assert.fail('expected ok');
+      assert.equal(result.endpoints[0].path, path, raw);
+    }
+  });
 });
