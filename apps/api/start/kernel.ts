@@ -14,5 +14,6 @@ export const middleware = router.named({
   auth: () => import('#middleware/auth_middleware'),
   superAdmin: () => import('#middleware/super_admin_middleware'),
   noImpersonation: () => import('#middleware/no_impersonation_middleware'),
+  upload: () => import('#middleware/upload_middleware'),
   throttle: () => import('#middleware/throttle_middleware'),
 });

@@ -22,7 +22,8 @@ const bodyParserConfig = defineConfig({
   },
 
   multipart: {
-    autoProcess: true,
+    // Routes that take files use the `upload` middleware, after `auth`.
+    autoProcess: false,
     convertEmptyStringsToNull: true,
     processManually: [],
     limit: '20mb',

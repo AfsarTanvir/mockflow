@@ -89,7 +89,7 @@ router
   .group(() => {
     router.get('/me', [AuthController, 'me']);
     router.patch('/profile', [AuthController, 'updateProfile']);
-    router.post('/avatar', [AuthController, 'uploadAvatar']);
+    router.post('/avatar', [AuthController, 'uploadAvatar']).use(middleware.upload());
     router.post('/resend-verification', [AuthController, 'resendVerification']);
     router.post('/logout', [AuthController, 'logout']);
   })
@@ -195,9 +195,13 @@ router
     router.get('/:id/export/postman', [ExportController, 'postman']);
 
     // Import
-    router.post('/:id/import/openapi/preview', [ImportController, 'openapiPreview']);
+    router
+      .post('/:id/import/openapi/preview', [ImportController, 'openapiPreview'])
+      .use(middleware.upload());
     router.post('/:id/import/openapi/apply', [ImportController, 'openapiApply']);
-    router.post('/:id/import/postman/preview', [ImportController, 'postmanPreview']);
+    router
+      .post('/:id/import/postman/preview', [ImportController, 'postmanPreview'])
+      .use(middleware.upload());
     router.post('/:id/import/postman/apply', [ImportController, 'postmanApply']);
   })
   .prefix('/api/projects')
@@ -275,7 +279,7 @@ router
     router.get('/', [CompaniesController, 'index']);
     router.post('/', [CompaniesController, 'store']);
     router.put('/:id', [CompaniesController, 'update']);
-    router.post('/:id/avatar', [CompaniesController, 'uploadAvatar']);
+    router.post('/:id/avatar', [CompaniesController, 'uploadAvatar']).use(middleware.upload());
     router.delete('/:id', [CompaniesController, 'destroy']);
     router.post('/:id/transfer-ownership', [CompaniesController, 'transferOwnership']);
 
@@ -336,7 +340,7 @@ router.get('/api/profiles/:id', [ProfilesController, 'show']);
 router
   .group(() => {
     router.patch('/:id', [ProfilesController, 'update']);
-    router.post('/:id/avatar', [ProfilesController, 'uploadAvatar']);
+    router.post('/:id/avatar', [ProfilesController, 'uploadAvatar']).use(middleware.upload());
     router.patch('/:id/role', [ProfilesController, 'updateRole']);
     router.post('/:id/suspend', [ProfilesController, 'suspend']);
     router.post('/:id/reactivate', [ProfilesController, 'reactivate']);
@@ -400,7 +404,10 @@ router
 | Mock Execution (Public)
 |--------------------------------------------------------------------------
 */
-router.any('/mock/:projectSlug/*', [MockController, 'execute']);
+// Scenario rules can look at form fields; files sent to a mock are not kept.
+router
+  .any('/mock/:projectSlug/*', [MockController, 'execute'])
+  .use(middleware.upload({ save: false }));
 
 /*
 |--------------------------------------------------------------------------
