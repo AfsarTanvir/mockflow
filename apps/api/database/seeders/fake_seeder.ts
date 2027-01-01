@@ -5,19 +5,23 @@ import hash from '@adonisjs/core/services/hash';
 import { DateTime } from 'luxon';
 import { faker } from '@faker-js/faker';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import Profile from '../../app/models/profile.js';
 import ProfileMetadata from '../../app/models/profile_metadata.js';
 import TeamMembership from '../../app/models/team_membership.js';
-import TeamMetadata from '../../app/models/team_metadata.js';
-import CompanyMetadata from '../../app/models/company_metadata.js';
 import Project from '../../app/models/project.js';
 import TeamMember from '../../app/models/team_member.js';
 import Endpoint from '../../app/models/endpoint.js';
 import Company from '../../app/models/company.js';
+import EndpointScenario from '../../app/models/endpoint_scenario.js';
+import ScenarioRule from '../../app/models/scenario_rule.js';
+import User from '../../app/models/user.js';
+import * as cache from '../../app/services/cache_service.js';
 import * as CompanyService from '../../app/services/company_service.js';
 import * as TeamService from '../../app/services/team_service.js';
 import { slugify } from '../../app/services/slug_helper.js';
+import { clearDevAccount, seedDevAccount } from '../fakes/dev_account.js';
 
 /**
  * ============================================================================
@@ -29,6 +33,7 @@ import { slugify } from '../../app/services/slug_helper.js';
  *  and request logs.
  *
  *  RUN IT:        npm run seed:fake            (sets SEED_FAKE=true for you)
+ *                 npm run db:reset             (empties the database first)
  *  TUNE IT:       edit the CONFIG block below, or override the headline counts
  *                 with env vars, e.g.  SEED_COMPANIES=40 SEED_USERS=500 npm run seed:fake
  *
@@ -38,7 +43,8 @@ import { slugify } from '../../app/services/slug_helper.js';
  *     use the `seed-` slug prefix. Re-running first DELETES only that tagged
  *     data (companies first — owner_user_id is RESTRICT — then users; FK cascade
  *     removes profiles, teams, projects, endpoints, logs, …) and regenerates.
- *     Your real dev user / Acme / MockFlow Ops are never touched.
+ *     The dev user gets example content too (see ../fakes/dev_account.ts), tagged
+ *     with `seed-` slugs; what you made yourself with that user stays.
  *   - faker is seeded, so re-runs produce the same data.
  *
  *  The master agency = the existing `mockflow-ops` company (the dev super-admin),
@@ -66,6 +72,8 @@ const CONFIG = {
   projectsPerMember: { min: 1, max: 4 }, // "lots of projects"
   collaboratorsPerProject: { min: 0, max: 4 },
   endpointsPerProject: { min: 2, max: 8 },
+  teamProjectShare: 0.25, // of the projects whose owner is in a team
+  scenarioShare: 0.15, // of the endpoints
   logsPerEndpoint: { min: envNum('SEED_LOGS_MIN', 10), max: envNum('SEED_LOGS_MAX', 30) },
 
   // ---- misc ----
@@ -140,12 +148,14 @@ function responseBody(): Record<string, unknown> {
 interface SeededUser {
   id: string;
   name: string;
+  email: string;
 }
 interface CompanyCtx {
   companyId: string;
   ownerUserId: string;
   /** active member user ids (incl. owner) — pool for project owners & collaborators */
   activeUserIds: string[];
+  teams: { id: string; userIds: string[] }[];
 }
 
 export default class extends BaseSeeder {
@@ -159,6 +169,8 @@ export default class extends BaseSeeder {
     }
 
     const t0 = Date.now();
+    // Redis connects in the background; without this the first use logs an error.
+    for (let i = 0; i < 20 && !(await cache.isConnected()); i += 1) await sleep(100);
     faker.seed(CONFIG.fakerSeed);
     console.log('[fake_seeder] generating demo data…', {
       companies: CONFIG.companies,
@@ -172,6 +184,8 @@ export default class extends BaseSeeder {
       .from('companies')
       .where('slug', 'like', `${CONFIG.companySlugPrefix}%`)
       .delete();
+    const dev = await User.findBy('email', 'dev@mockflow.test');
+    if (dev) await clearDevAccount(dev);
     const delUsers = await db
       .from('users')
       .where('email', 'like', `%@${CONFIG.userEmailDomain}`)
@@ -188,11 +202,12 @@ export default class extends BaseSeeder {
       const last = faker.person.lastName();
       const id = randomUUID();
       const createdAt = spreadDate(CONFIG.userSpreadDays);
-      users.push({ id, name: `${first} ${last}` });
+      const email = `${slugify(first)}.${slugify(last)}.${i}@${CONFIG.userEmailDomain}`;
+      users.push({ id, name: `${first} ${last}`, email });
       return {
         id,
         name: `${first} ${last}`,
-        email: `${slugify(first)}.${slugify(last)}.${i}@${CONFIG.userEmailDomain}`,
+        email,
         password: passwordHash,
         avatar_url: null,
         email_verified: true,
@@ -272,13 +287,8 @@ export default class extends BaseSeeder {
         }))
       );
 
-      // counter: members that actually count (left/inactive don't); +1 owner already set.
+      // members that count (not the inactive ones), and the owner
       const counted = candidates.filter((m) => m.status !== 'inactive').length;
-      if (counted) {
-        await CompanyMetadata.query()
-          .where('company_id', company.id)
-          .increment('total_member', counted);
-      }
       totalMembers += counted + 1;
 
       // active member profiles (incl. owner) — used for teams, project owners, collaborators
@@ -295,6 +305,7 @@ export default class extends BaseSeeder {
         RESOURCES.map((r) => `${r[0].toUpperCase()}${r.slice(1)} Team`),
         teamCount
       );
+      const teams: CompanyCtx['teams'] = [];
       for (const teamName of teamNames) {
         const team = await TeamService.createTeam(company.id, ownerProfile.id, {
           name: teamName,
@@ -320,25 +331,25 @@ export default class extends BaseSeeder {
               joinedAt: DateTime.fromJSDate(spreadDate(40)),
             }))
           );
-          await TeamMetadata.query()
-            .where('team_id', team.id)
-            .increment('total_member', picked.length);
         }
+        teams.push({ id: team.id, userIds: [owner.id, ...picked.map((p) => p.userId)] });
       }
 
       companyCtxs.push({
         companyId: company.id,
         ownerUserId: owner.id,
         activeUserIds: activeProfiles.map((p) => p.userId),
+        teams,
       });
     }
 
     // ----------------------------------------------------------- 3. projects
-    // Projects are user-owned (no company_id). We create them per active member
-    // and draw collaborators from the same company, so they stay coherent.
+    // Projects are personal or belong to a team of their owner's. We create them per
+    // active member and draw collaborators from the same company, so they stay coherent.
     interface ProjRow {
       id: string;
       ownerId: string;
+      teamId: string | null;
       coUserIds: string[];
     }
     const projMeta: ProjRow[] = [];
@@ -347,21 +358,26 @@ export default class extends BaseSeeder {
     for (const ctx of companyCtxs) {
       for (const ownerUserId of ctx.activeUserIds) {
         const n = ri(CONFIG.projectsPerMember);
+        const ownTeams = ctx.teams.filter((t) => t.userIds.includes(ownerUserId));
         for (let k = 0; k < n; k++) {
           const id = randomUUID();
           const name = faker.commerce.productName();
+          const inTeam = faker.datatype.boolean({ probability: CONFIG.teamProjectShare });
+          const teamId = inTeam && ownTeams.length ? faker.helpers.arrayElement(ownTeams).id : null;
           projectRows.push({
             id,
             name,
             slug: `${slugify(name).slice(0, 108)}-${pIdx}`,
             basePath: '/',
             ownerId: ownerUserId,
+            teamId,
             isPublic: faker.datatype.boolean({ probability: 0.3 }),
             settings: { cors: true, log_requests: true, global_headers: {} },
           });
           projMeta.push({
             id,
             ownerId: ownerUserId,
+            teamId,
             coUserIds: ctx.activeUserIds.filter((u) => u !== ownerUserId),
           });
           pIdx++;
@@ -440,6 +456,31 @@ export default class extends BaseSeeder {
     }
     for (const part of chunk(endpointRows, 500)) await Endpoint.createMany(part);
 
+    // Scenarios: some endpoints can also fail on request (?fail=true), a few do so now.
+    const scenarioRows = faker.helpers
+      .arrayElements(endpoints, Math.round(endpoints.length * CONFIG.scenarioShare))
+      .map((e) => ({
+        id: randomUUID(),
+        endpointId: e.id,
+        name: 'Server error',
+        statusCode: 500,
+        responseBody: { error: 'Something went wrong' },
+        isActive: faker.datatype.boolean({ probability: 0.2 }),
+        priority: 0,
+      }));
+    for (const part of chunk(scenarioRows, 500)) {
+      await EndpointScenario.createMany(part);
+      await ScenarioRule.createMany(
+        part.map((sc) => ({
+          scenarioId: sc.id,
+          source: 'query' as const,
+          field: 'fail',
+          operator: 'equals' as const,
+          value: 'true',
+        }))
+      );
+    }
+
     // -------------------------------------------------------- 6. request logs
     let logCount = 0;
     let logBuffer: Record<string, unknown>[] = [];
@@ -494,15 +535,33 @@ export default class extends BaseSeeder {
       await ProfileMetadata.createMany(
         staffProfiles.map((p) => ({ profileId: p.id, links: [], preferences: {} }))
       );
-      await CompanyMetadata.query()
-        .where('company_id', master.id)
-        .increment('total_member', staffProfiles.length);
       opsCount = staffProfiles.length;
     } else if (!master) {
       console.warn(
         `[fake_seeder] master company "${CONFIG.masterCompanySlug}" not found — run the main seeder first to seed ops staff.`
       );
     }
+
+    // ------------------------------------------------- 8. the dev user's own content
+    if (dev) {
+      await seedDevAccount(dev, users.slice(20, 26), companyCtxs[0]);
+    } else {
+      console.warn('[fake_seeder] no dev@mockflow.test — run the main seeder first.');
+    }
+
+    // Counters, from what is there now.
+    await db.rawQuery(`
+      UPDATE company_metadata m SET
+        total_member = (SELECT count(*) FROM profiles p
+          WHERE p.company_id = m.company_id AND p.status <> 'inactive'),
+        total_team = (SELECT count(*) FROM teams t WHERE t.company_id = m.company_id)`);
+    await db.rawQuery(`
+      UPDATE team_metadata m SET
+        total_member = (SELECT count(*) FROM team_memberships s WHERE s.team_id = m.team_id),
+        total_project = (SELECT count(*) FROM projects p WHERE p.team_id = m.team_id)`);
+
+    // The API may still remember what was there before.
+    await cache.flushAll();
 
     console.log('[fake_seeder] done ✓', {
       seconds: Math.round((Date.now() - t0) / 1000),
@@ -512,6 +571,7 @@ export default class extends BaseSeeder {
       teams: totalTeams,
       projects: projMeta.length,
       endpoints: endpoints.length,
+      scenarios: scenarioRows.length,
       requestLogs: logCount,
       opsStaff: opsCount,
       login: `any fake user uses password "${CONFIG.password}" (emails @${CONFIG.userEmailDomain})`,

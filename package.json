@@ -17,6 +17,7 @@
     "dev:dashboard": "cd apps/dashboard && npm run dev",
     "dev": "concurrently npm:dev:api npm:dev:dashboard",
     "build": "npm run build --workspaces --if-present",
+    "db:reset": "npm run db:reset --workspace @mockflow/api",
     "test": "npm run test --workspaces --if-present",
     "test:browser": "npm run test:browser --workspace @mockflow/dashboard",
     "typecheck": "npm run typecheck --workspaces --if-present",

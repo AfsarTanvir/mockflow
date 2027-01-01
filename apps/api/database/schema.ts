@@ -7,6 +7,75 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class AiConnectionSchema extends BaseModel {
+  static $columns = ['apiKey', 'createdAt', 'id', 'isActive', 'keyHint', 'model', 'provider', 'updatedAt', 'userId'] as const
+  $columns = AiConnectionSchema.$columns
+  @column()
+  declare apiKey: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isActive: boolean
+  @column()
+  declare keyHint: string
+  @column()
+  declare model: string
+  @column()
+  declare provider: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
+export class AiConversationSchema extends BaseModel {
+  static $columns = ['autoApprove', 'createdAt', 'id', 'lockedUntil', 'title', 'updatedAt', 'userId'] as const
+  $columns = AiConversationSchema.$columns
+  @column()
+  declare autoApprove: boolean
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime()
+  declare lockedUntil: DateTime | null
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
+export class AiMessageSchema extends BaseModel {
+  static $columns = ['content', 'conversationId', 'createdAt', 'fingerprint', 'id', 'inputTokens', 'model', 'outputTokens', 'providerData', 'role', 'toolCalls'] as const
+  $columns = AiMessageSchema.$columns
+  @column()
+  declare content: string
+  @column()
+  declare conversationId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fingerprint: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare inputTokens: number | null
+  @column()
+  declare model: string | null
+  @column()
+  declare outputTokens: number | null
+  @column()
+  declare providerData: string | null
+  @column()
+  declare role: string
+  @column()
+  declare toolCalls: string | null
+}
+
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
   $columns = AuthAccessTokenSchema.$columns
@@ -53,6 +122,31 @@ export class CompanySchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare visibility: string
+}
+
+export class CompanyInviteSchema extends BaseModel {
+  static $columns = ['acceptedAt', 'companyId', 'createdAt', 'email', 'expiresAt', 'id', 'invitedBy', 'role', 'token', 'updatedAt'] as const
+  $columns = CompanyInviteSchema.$columns
+  @column.dateTime()
+  declare acceptedAt: DateTime | null
+  @column()
+  declare companyId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare invitedBy: string | null
+  @column()
+  declare role: string
+  @column()
+  declare token: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class CompanyMetadatumSchema extends BaseModel {
@@ -146,6 +240,25 @@ export class EndpointSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class ImpersonationLogSchema extends BaseModel {
+  static $columns = ['adminEmail', 'adminId', 'createdAt', 'id', 'ip', 'targetEmail', 'targetId'] as const
+  $columns = ImpersonationLogSchema.$columns
+  @column()
+  declare adminEmail: string
+  @column()
+  declare adminId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare ip: string
+  @column()
+  declare targetEmail: string
+  @column()
+  declare targetId: string | null
+}
+
 export class ProfileMetadatumSchema extends BaseModel {
   static $columns = ['bio', 'createdAt', 'department', 'jobTitle', 'lastActiveAt', 'links', 'phone', 'preferences', 'profileId', 'updatedAt'] as const
   $columns = ProfileMetadatumSchema.$columns
@@ -201,7 +314,7 @@ export class ProfileSchema extends BaseModel {
 }
 
 export class ProjectInviteSchema extends BaseModel {
-  static $columns = ['acceptedAt', 'createdAt', 'email', 'id', 'invitedBy', 'projectId', 'role', 'token', 'updatedAt'] as const
+  static $columns = ['acceptedAt', 'createdAt', 'email', 'expiresAt', 'id', 'invitedBy', 'projectId', 'role', 'token', 'updatedAt'] as const
   $columns = ProjectInviteSchema.$columns
   @column.dateTime()
   declare acceptedAt: DateTime | null
@@ -209,6 +322,8 @@ export class ProjectInviteSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare email: string
+  @column.dateTime()
+  declare expiresAt: DateTime
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -323,6 +438,17 @@ export class ScheduledCallSchema extends BaseModel {
   declare tokenHash: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class StoredFileSchema extends BaseModel {
+  static $columns = ['content', 'createdAt', 'name'] as const
+  $columns = StoredFileSchema.$columns
+  @column()
+  declare content: Buffer
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare name: string
 }
 
 export class TeamMemberSchema extends BaseModel {

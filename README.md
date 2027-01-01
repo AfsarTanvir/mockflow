@@ -17,9 +17,9 @@ npm run setup    # settings, packages, Postgres and Redis, database
 npm run dev
 ```
 
-`setup` keeps what is already there, so you can run it again at any time. For an account with example
-data, run `npm run db:seed --workspace @mockflow/api` and sign in as `dev@mockflow.test` with
-`password123`.
+`setup` keeps what is already there, so you can run it again at any time. For example data, run
+`npm run db:reset` and sign in as `dev@mockflow.test` with `password123`. It empties the database
+first, then adds 200 people, 27 companies and about 500 projects.
 
 The dashboard is at http://localhost:3001, the API at http://localhost:3333. Without an email
 service, the links that would be emailed are printed in the API's log.
@@ -34,6 +34,7 @@ service, the links that would be emailed are printed in the API's log.
 | `npm test --workspace @mockflow/api`                  | API tests. They create and use their own database, `mockflow_test`                 |
 | `npm run test:browser`                                | The most important paths in a real browser, see [CONTRIBUTING.md](CONTRIBUTING.md) |
 | `npm run migration:run --workspace @mockflow/api`     | Brings the database up to date                                                     |
+| `npm run db:reset`                                    | **Deletes everything** in the database, then fills it with example data            |
 
 Use npm, and update a package with `npm install <name>@latest`: `npm update` ignores the
 `overrides` in `package.json`.
