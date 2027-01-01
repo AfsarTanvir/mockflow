@@ -1,23 +1,80 @@
+import { createContext, Script } from 'node:vm';
 import { faker } from '@faker-js/faker';
 
 /**
- * Matches {{faker.category.method}} or {{faker.category.method(args)}}
- * Args are optional and may be a JSON object/array or comma-separated primitives.
+ * One pass over both kinds of template, so a path parameter is only ever inserted: whatever a caller
+ * puts in the URL is not evaluated.
+ *
+ * - {{param.name}}
+ * - {{faker.category.method}} or {{faker.category.method(args)}}. Args are a JSON object/array or
+ *   comma-separated primitives. Their length is bounded, or many unclosed "(" would take quadratic time.
  */
-const FAKER_RE = /\{\{faker\.([a-zA-Z]+)\.([a-zA-Z]+)(?:\(([^)]*)\))?\}\}/g;
+const TEMPLATE_RE =
+  /\{\{(?:param\.(\w+)|faker\.([a-zA-Z]+)\.([a-zA-Z]+)(?:\(([^)]{0,1000})\))?)\}\}/g;
 
 /**
- * Matches {{param.name}} for path parameter substitution.
+ * Limits. Anyone can call a public mock, so one response must stay cheap whatever its author wrote.
+ * Templates past the limits stay as they are.
  */
-const PARAM_RE = /\{\{param\.(\w+)\}\}/g;
+const MAX_CALLS = 5_000;
+const MAX_OUTPUT = 2_000_000;
+/** Most characters, words, items… one call may ask for. */
+const MAX_AMOUNT = 1_000;
+/** Some faker methods loop forever on an odd argument, so the whole body also has a time limit. */
+const MAX_MS = 250;
+
+/** Categories and methods where a number is a value (a price, a date), not an amount of work. */
+const VALUE_CATEGORIES = new Set(['number', 'date', 'location', 'commerce', 'image', 'color']);
+const VALUE_METHODS = new Set(['finance.amount', 'helpers.rangeToNumber', 'helpers.arrayElement']);
+/** …except under these names, which are amounts everywhere (date.betweens({ count })). */
+const AMOUNT_KEYS = new Set(['count', 'length']);
 
 /**
- * Faker methods a template may not call. Mock bodies are written by users, and
- * helpers.fake runs Faker's own template language over its argument, which has
- * allowed arbitrary code execution (GHSA-qxc2-j82w-r537, fixed in Faker 10.5).
- * Blocked anyway as defence in depth: it adds nothing the templates can't do.
+ * `helpers` has template engines and pattern generators that run on their argument (helpers.fake once
+ * allowed code execution, GHSA-qxc2-j82w-r537), so only its plain methods are available.
  */
-const BLOCKED_METHODS = new Set(['helpers.fake']);
+const HELPERS = new Set([
+  'arrayElement',
+  'arrayElements',
+  'weightedArrayElement',
+  'shuffle',
+  'objectKey',
+  'objectValue',
+  'objectEntry',
+  'rangeToNumber',
+  'replaceSymbols',
+  'replaceCreditCardSymbols',
+  'fromRegExp',
+  'slugify',
+]);
+
+interface Budget {
+  calls: number;
+  output: number;
+}
+
+const clamp = (n: number) => Math.min(n, MAX_AMOUNT);
+
+/** Limits every number in `value` that is an amount of work. */
+function clampAmounts(value: unknown, isAmount: boolean): unknown {
+  if (typeof value === 'number') return isAmount ? clamp(value) : value;
+  if (Array.isArray(value)) return value.map((v) => clampAmounts(v, isAmount));
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, clampAmounts(v, isAmount || AMOUNT_KEYS.has(k))])
+    );
+  }
+  return value;
+}
+
+/** Repeat counts are part of the pattern: "[a-z]{8}". */
+function patternIsSmall(pattern: unknown): boolean {
+  return (
+    typeof pattern === 'string' &&
+    pattern.length <= 200 &&
+    (pattern.match(/\d+/g) ?? []).reduce((sum, n) => sum + Number(n), 0) <= MAX_AMOUNT
+  );
+}
 
 function parseFakerArgs(raw: string): unknown[] {
   const s = raw.trim();
@@ -40,14 +97,18 @@ function parseFakerArgs(raw: string): unknown[] {
   });
 }
 
-function callFaker(category: string, method: string, args: unknown[]): string {
-  if (BLOCKED_METHODS.has(`${category}.${method}`)) return `{{faker.${category}.${method}}}`;
+/** The result of a faker call, or null when the template can't be evaluated. */
+function callFaker(category: string, method: string, args: unknown[]): string | null {
+  if (category === 'helpers' && !HELPERS.has(method)) return null;
+  if (method in Object.prototype) return null;
+  if (method === 'fromRegExp' && !patternIsSmall(args[0])) return null;
+  const isAmount = !VALUE_CATEGORIES.has(category) && !VALUE_METHODS.has(`${category}.${method}`);
   try {
     const cat = (faker as unknown as Record<string, unknown>)[category];
-    if (!cat || typeof cat !== 'object') return `{{faker.${category}.${method}}}`;
+    if (!cat || typeof cat !== 'object') return null;
     const fn = (cat as Record<string, unknown>)[method];
-    if (typeof fn !== 'function') return `{{faker.${category}.${method}}}`;
-    const result = (fn as Function).apply(cat, args);
+    if (typeof fn !== 'function') return null;
+    const result = (fn as Function).apply(cat, clampAmounts(args, isAmount) as unknown[]);
     if (result === null || result === undefined) return '';
     // Dates are objects too, but JSON.stringify would wrap them in quotes
     // ("\"2026-…Z\"") inside the already-quoted JSON string value.
@@ -55,30 +116,52 @@ function callFaker(category: string, method: string, args: unknown[]): string {
     if (typeof result === 'object') return JSON.stringify(result);
     return String(result);
   } catch {
-    return `{{faker.${category}.${method}}}`;
+    return null;
   }
 }
 
-function evaluateString(str: string, pathParams: Record<string, string>): string {
-  return str
-    .replace(PARAM_RE, (_, key) => pathParams[key] ?? `{{param.${key}}}`)
-    .replace(FAKER_RE, (_, category, method, rawArgs = '') => {
-      const args = parseFakerArgs(rawArgs);
-      return callFaker(category, method, args);
-    });
+function evaluateString(str: string, pathParams: Record<string, string>, budget: Budget): string {
+  return str.replace(TEMPLATE_RE, (template, param, category, method, rawArgs = '') => {
+    if (budget.calls <= 0 || budget.output <= 0) return template;
+    budget.calls -= 1;
+    const result =
+      param !== undefined
+        ? pathParams[param]
+        : callFaker(category, method, parseFakerArgs(rawArgs));
+    if (result === undefined) return template;
+    if (result === null) return `{{faker.${category}.${method}}}`;
+    budget.output -= result.length;
+    return result;
+  });
 }
 
-function walkValue(value: unknown, pathParams: Record<string, string>): unknown {
-  if (typeof value === 'string') return evaluateString(value, pathParams);
-  if (Array.isArray(value)) return value.map((v) => walkValue(v, pathParams));
+function walkValue(value: unknown, pathParams: Record<string, string>, budget: Budget): unknown {
+  if (typeof value === 'string') return evaluateString(value, pathParams, budget);
+  if (Array.isArray(value)) return value.map((v) => walkValue(v, pathParams, budget));
   if (value !== null && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = walkValue(v, pathParams);
+      out[k] = walkValue(v, pathParams, budget);
     }
     return out;
   }
   return value;
+}
+
+const sandbox = createContext({ run: null as (() => unknown) | null });
+const script = new Script('run()');
+
+/** `run()`, or `fallback` when it takes too long. node:vm is the only way to stop a busy loop. */
+function withTimeLimit(run: () => unknown, fallback: unknown): unknown {
+  sandbox.run = run;
+  try {
+    return script.runInContext(sandbox, { timeout: MAX_MS });
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') return fallback;
+    throw error;
+  } finally {
+    sandbox.run = null;
+  }
 }
 
 /**
@@ -90,12 +173,15 @@ function walkValue(value: unknown, pathParams: Record<string, string>): unknown 
  *   {{param.id}}                       — injected path parameter
  *
  * Non-string values (numbers, booleans, null) pass through unchanged.
- * Invalid faker calls fall back to the original template string.
+ * Invalid faker calls, and those past the limits above, fall back to the original template string.
  */
 export function evaluateBody(
   body: Record<string, unknown> | null,
   pathParams: Record<string, string>
 ): unknown {
   if (body === null) return null;
-  return walkValue(body, pathParams);
+  return withTimeLimit(
+    () => walkValue(body, pathParams, { calls: MAX_CALLS, output: MAX_OUTPUT }),
+    body
+  );
 }
