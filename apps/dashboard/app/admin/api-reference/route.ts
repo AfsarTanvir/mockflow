@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
+import { redirect } from 'next/navigation';
+import { NextResponse } from 'next/server';
 
 /**
  * The reference of MockFlow's own API, for platform admins. The API hands the
@@ -30,16 +31,16 @@ const page = (config: object) => `<!doctype html>
 </body>
 </html>`;
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   const token = (await cookies()).get('token')?.value;
-  if (!token) return NextResponse.redirect(new URL('/auth/login', request.url));
+  if (!token) redirect('/auth/login');
 
   const res = await fetch(`${API_URL}/api/docs.json`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
   }).catch(() => null);
-  if (res?.status === 401) return NextResponse.redirect(new URL('/auth/login', request.url));
-  if (res?.status === 403) return NextResponse.redirect(new URL('/dashboard', request.url));
+  if (res?.status === 401) redirect('/auth/login');
+  if (res?.status === 403) redirect('/dashboard');
   if (!res?.ok) return new NextResponse('The API did not answer. Try again.', { status: 502 });
 
   const content = { ...(await res.json()), servers: [{ url: API_URL }] };
