@@ -164,7 +164,11 @@ test.group('faker_evaluator', () => {
   test('leaves values alone', ({ assert }) => {
     assert.equal(text('{{faker.number.int({"min":5000000,"max":5000000})}}'), '5000000');
     assert.equal(text('{{faker.finance.amount({"min":5000,"max":5000})}}'), '5000.00');
-    assert.equal(text('{{faker.helpers.arrayElement([2500])}}'), '2500');
+    for (const method of ['arrayElement', 'objectValue']) {
+      assert.equal(text(`{{faker.helpers.${method}([2500])}}`), '2500');
+    }
+    assert.equal(text('{{faker.helpers.shuffle([2500,2500])}}'), '[2500,2500]');
+    assert.equal(text('{{faker.helpers.objectValue({"count":5000})}}'), '5000');
   });
 
   test('only small patterns are generated', ({ assert }) => {
