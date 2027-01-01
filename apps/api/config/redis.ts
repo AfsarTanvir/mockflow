@@ -27,6 +27,8 @@ const redisConfig = defineConfig({
             db: 0,
           }),
       keyPrefix: '',
+      // The protocol every Redis and hosted look-alike speaks. Nothing here needs version 3.
+      protocol: 2,
       // Fail fast when Redis is unreachable so the cache degrades to "miss"
       // instead of hanging the request: don't queue commands while offline, and
       // give up a command after one retry. The cache service catches the error
