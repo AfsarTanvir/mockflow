@@ -1,0 +1,11 @@
+**/node_modules
+**/build
+**/.next
+**/.adonisjs
+**/.env
+**/.env.*
+**/uploads
+**/*.log
+.git
+.husky
+docs

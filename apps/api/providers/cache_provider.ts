@@ -18,11 +18,20 @@ export default class CacheProvider {
         return;
       }
       const { isConnected } = await import('#services/cache_service');
-      if (await isConnected()) {
-        logger.info('[cache] Redis connected — caching enabled');
-      } else {
-        logger.warn('[cache] Redis unavailable — running without cache (DB only)');
-      }
+      // The connection is only just being made: give it a few seconds, without holding up the start.
+      void (async () => {
+        for (let i = 0; i < 20; i++) {
+          if (await isConnected()) return true;
+          await new Promise((resolve) => setTimeout(resolve, 250).unref());
+        }
+        return false;
+      })().then((connected) => {
+        if (connected) {
+          logger.info('[cache] Redis connected — caching enabled');
+        } else {
+          logger.warn('[cache] Redis unavailable — running without cache (DB only)');
+        }
+      });
     } catch {
       /* best-effort boot diagnostic only */
     }

@@ -1,4 +1,4 @@
-import { watch } from 'node:fs';
+import { existsSync, watch } from 'node:fs';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -115,17 +115,22 @@ test.group('uploads', (group) => {
   });
 
   test('an avatar is stored, one that is too big is refused and removed', async ({ assert }) => {
-    const { token } = await setup();
+    const { user, token } = await setup();
     const image = new File([png], 'me.png', { type: 'image/png' });
     const stored = await send('/api/auth/avatar', token, 'avatar', image);
-    try {
-      assert.equal(stored.status, 200);
-      const served = await fetch(stored.json.avatarUrl);
-      assert.equal((await served.arrayBuffer()).byteLength, png.length);
-    } finally {
-      await rm(AvatarService.resolveServePath(basename(stored.json.avatarUrl))!);
-    }
+    assert.equal(stored.status, 200);
+    const url: string = stored.json.avatarUrl;
+    const served = await fetch(url);
+    assert.equal(served.headers.get('content-type'), 'image/png');
+    assert.equal((await served.arrayBuffer()).byteLength, png.length);
+    assert.isFalse(existsSync(AvatarService.resolveServePath(basename(url))!), 'not on disk');
     assert.equal(stored.left, 0);
+
+    await AvatarService.deleteIfUnused(url);
+    assert.equal((await fetch(url)).status, 200, 'still in use');
+    await User.query().where('id', user.id).update({ avatar_url: null });
+    await AvatarService.deleteIfUnused(url);
+    assert.equal((await fetch(url)).status, 404);
 
     const refused = await send('/api/auth/avatar', token, 'avatar', big());
     assert.deepEqual([refused.status, refused.left], [422, 0]);

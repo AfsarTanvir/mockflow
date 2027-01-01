@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { MailtrapTransport } from 'mailtrap';
+import { brevoTransport } from '#services/brevo_transport';
 import string from '@adonisjs/core/helpers/string';
 
 /** A template whose values are escaped for HTML: names in emails are typed by users. */
@@ -8,6 +9,9 @@ function escaped(parts: TemplateStringsArray, ...values: string[]): string {
 }
 
 function createTransport() {
+  if (process.env.BREVO_API_KEY) {
+    return nodemailer.createTransport(brevoTransport(process.env.BREVO_API_KEY));
+  }
   if (process.env.MAILTRAP_TOKEN) {
     return nodemailer.createTransport(MailtrapTransport({ token: process.env.MAILTRAP_TOKEN }));
   }
@@ -24,7 +28,8 @@ function createTransport() {
 }
 
 export function hasEmailTransport(): boolean {
-  return !!process.env.MAILTRAP_TOKEN || !!(process.env.SMTP_USER && process.env.SMTP_PASS);
+  const { BREVO_API_KEY, MAILTRAP_TOKEN, SMTP_USER, SMTP_PASS } = process.env;
+  return !!BREVO_API_KEY || !!MAILTRAP_TOKEN || !!(SMTP_USER && SMTP_PASS);
 }
 
 export function getFromAddress(): { address: string; name: string } {
@@ -55,12 +60,10 @@ export async function sendVerificationEmail({
 
   const transport = createTransport();
   const from = getFromAddress();
-  const usingMailtrapApi = !!process.env.MAILTRAP_TOKEN;
 
   console.info(`[MockFlow] Sending verification email`, {
     to: toEmail,
     from,
-    transport: usingMailtrapApi ? 'mailtrap-api' : 'smtp',
   });
 
   const info = await transport.sendMail({
