@@ -28,7 +28,8 @@ export function Reveal({
         el.dataset.reveal = 'shown';
         io.disconnect();
       },
-      { rootMargin: '0px 0px -10% 0px' }
+      // Everything above the screen counts as seen: a jump to #how skips it.
+      { rootMargin: '100000px 0px -10% 0px' }
     );
     io.observe(el);
     return () => io.disconnect();

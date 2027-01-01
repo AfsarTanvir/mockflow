@@ -25,7 +25,7 @@ export function FilterChips<T extends string | number | null>({
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-foreground focus-visible:ring-ring/50 rounded-full border px-3 py-1 text-xs font-medium outline-hidden transition-colors focus-visible:ring-3"
+          className="text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-foreground focus-visible:ring-ring/50 rounded-full border px-3 py-1 text-xs font-medium outline-hidden transition-colors focus-visible:ring-3"
         >
           {o.label}
         </button>

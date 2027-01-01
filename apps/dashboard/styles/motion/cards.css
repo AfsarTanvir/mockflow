@@ -1,28 +1,35 @@
-/* Imported by src/components/ui/card.tsx, so it loads wherever cards render. */
+/* Loaded after globals.css (app/layout.tsx), so cards react the same way on
+   every page, also where no ui Card is used. */
 
-/* Clickable cards (a card inside a link, a list card holding one, or anything
-   marked data-lift) rise slightly on hover and pick up a hint of the brand
-   colour on their edge. */
-a > [data-slot='card'],
-.grid > [data-slot='card']:has(a[href]),
-[data-lift] {
+/* Every card picks up a hint of the brand colour under the mouse. Cards that
+   lead somewhere (inside a link, or a list card holding one) and those marked
+   data-lift rise a little too. */
+.surface {
   transition:
     translate 0.2s ease-out,
     box-shadow 0.2s ease-out,
     border-color 0.2s ease-out;
 }
-a:hover > [data-slot='card'],
-a:focus-visible > [data-slot='card'],
-.grid > [data-slot='card']:has(a[href]):hover,
-[data-lift]:hover {
-  translate: 0 -2px;
-  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
-  box-shadow: 0 10px 28px -14px color-mix(in oklab, var(--primary) 45%, transparent);
+/* Only a real mouse: on touch screens :hover stays on after a tap. */
+@media (hover: hover) {
+  .surface:hover {
+    border-color: color-mix(in oklab, var(--edge, var(--primary)) 40%, var(--border));
+    box-shadow: 0 12px 32px -16px color-mix(in oklab, var(--edge, var(--primary)) 50%, transparent);
+  }
+  a:hover > .surface,
+  .grid > .surface:has(a[href]):hover,
+  .surface[data-lift]:hover {
+    translate: 0 -2px;
+  }
+}
+a:focus-visible > .surface {
+  border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
-  a:hover > [data-slot='card'],
-  .grid > [data-slot='card']:has(a[href]):hover,
-  [data-lift]:hover {
+  a:hover > .surface,
+  .grid > .surface:has(a[href]):hover,
+  .surface[data-lift]:hover {
     translate: none;
   }
 }

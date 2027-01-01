@@ -60,7 +60,7 @@ function Members({ slug, view }: { slug: string; view: TeamView }) {
             description={canManage ? 'Add the first person above.' : undefined}
           />
         ) : (
-          <Card>
+          <Card className="overflow-hidden">
             <ul className="stagger divide-y">
               {members.map((m) => (
                 <MemberRow
@@ -186,7 +186,7 @@ function MemberRow({
   const router = useRouter();
 
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-3">
+    <li className="row-hover flex flex-wrap items-center gap-3 px-4 py-3">
       <PersonAvatar name={name} src={membership.profile?.avatarUrl} />
       <div className="min-w-0 flex-1 basis-40">
         <p className="text-foreground truncate text-sm font-medium">

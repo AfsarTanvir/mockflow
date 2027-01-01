@@ -78,7 +78,7 @@ export function AdminOverviewClient() {
             {isLoading ? (
               <ListSkeleton rows={4} rowClassName="h-14" />
             ) : data && data.recentUsers.length > 0 ? (
-              <div className="bg-card overflow-hidden rounded-xl border shadow-xs">
+              <div className="surface overflow-hidden">
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">

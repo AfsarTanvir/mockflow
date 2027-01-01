@@ -56,10 +56,7 @@ export function LogsPanel({
     <>
       <Card className="stagger divide-y overflow-hidden">
         {logs.map((log) => (
-          <div
-            key={log.id}
-            className="hover:bg-muted/50 flex items-center gap-3 px-4 py-2.5 transition-colors sm:gap-4"
-          >
+          <div key={log.id} className="row-hover flex items-center gap-3 px-4 py-2.5 sm:gap-4">
             <MethodBadge method={log.method} />
             <p className="text-foreground min-w-0 flex-1 truncate font-mono text-[13px]">
               {log.path}

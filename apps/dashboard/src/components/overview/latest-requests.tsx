@@ -12,7 +12,7 @@ export function LatestRequests({ latest }: { latest: Overview['latest'] }) {
         <li key={r.id} className="animate-in fade-in slide-in-from-top-2 duration-500">
           <Link
             href={`/dashboard/projects/${r.project.id}?tab=logs`}
-            className="hover:bg-muted/70 focus-visible:bg-muted flex items-center gap-3 rounded-lg px-2 py-2 outline-hidden transition-colors"
+            className="row-hover flex items-center gap-3 rounded-lg px-2 py-2 outline-hidden"
           >
             <MethodBadge method={r.method} />
             <span className="min-w-0 flex-1">

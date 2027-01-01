@@ -82,7 +82,7 @@ const OUTPUT = `{
 /** A block of JSON; placeholders and the values that replace them stand out. */
 function Code({ title, children, marks }: { title: string; children: string; marks: RegExp }) {
   return (
-    <figure className="bg-card h-full overflow-hidden rounded-2xl border shadow-xs">
+    <figure data-lift className="surface h-full overflow-hidden rounded-2xl">
       <figcaption className="text-muted-foreground border-b px-5 py-3 text-xs font-medium">
         {title}
       </figcaption>
@@ -115,7 +115,7 @@ function AssistantTile() {
   return (
     <div
       data-lift
-      className="bg-card grid h-full gap-6 overflow-hidden rounded-2xl border p-6 md:grid-cols-2"
+      className="surface grid h-full gap-6 overflow-hidden rounded-2xl p-6 md:grid-cols-2"
     >
       <div>
         <FeatureIcon icon={Bot} />
@@ -203,7 +203,7 @@ export default async function Home() {
             </Reveal>
             {FEATURES.map((f, i) => (
               <Reveal key={f.title} delay={((i + 2) % 3) * 70}>
-                <div data-lift className="bg-card h-full rounded-2xl border p-6">
+                <div data-lift className="surface h-full rounded-2xl p-6">
                   <FeatureIcon icon={f.icon} />
                   <h3 className="mt-5 font-semibold">{f.title}</h3>
                   <p className="text-muted-foreground mt-2 text-sm">{f.text}</p>
@@ -236,25 +236,36 @@ export default async function Home() {
         </section>
 
         {/* How it works */}
-        <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-          <SectionHeading title="Three steps to a live mock" />
-          <ol className="grid gap-8 md:grid-cols-3">
-            {STEPS.map(([title, text], i) => (
-              <li key={title}>
-                <Reveal delay={i * 100} className="border-t pt-5">
-                  <span className="text-primary font-mono text-sm font-medium">{i + 1}</span>
-                  <h3 className="mt-3 text-lg font-semibold">{title}</h3>
-                  <p className="text-muted-foreground mt-1.5">{text}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
+        <section id="how" className="relative scroll-mt-16 overflow-hidden">
+          <div aria-hidden className="dot-grid pointer-events-none absolute inset-0" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_50%_at_50%_50%,var(--glow),transparent)]"
+          />
+          <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <SectionHeading title="Three steps to a live mock" />
+            <ol className="grid gap-4 md:grid-cols-3">
+              {STEPS.map(([title, text], i) => (
+                <li key={title}>
+                  <Reveal delay={i * 100} className="h-full">
+                    <div data-lift className="surface h-full rounded-2xl p-6">
+                      <span className="bg-primary/10 text-primary inline-flex size-10 items-center justify-center rounded-xl font-semibold">
+                        {i + 1}
+                      </span>
+                      <h3 className="mt-5 text-lg font-semibold">{title}</h3>
+                      <p className="text-muted-foreground mt-1.5">{text}</p>
+                    </div>
+                  </Reveal>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         {/* Call to action */}
-        <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
           <Reveal>
-            <div className="from-primary to-info text-primary-foreground relative overflow-hidden rounded-3xl bg-linear-to-br px-6 py-16 text-center sm:px-12">
+            <div className="from-primary to-info text-primary-foreground hover:shadow-primary/30 relative overflow-hidden rounded-3xl bg-linear-to-br px-6 py-16 text-center transition-shadow duration-300 hover:shadow-2xl sm:px-12">
               <h2 className="text-3xl font-semibold tracking-tight text-balance">
                 Your first mock is a minute away
               </h2>
@@ -276,24 +287,29 @@ export default async function Home() {
         </section>
 
         {/* About */}
-        <section id="about" className="scroll-mt-16 border-t">
-          <Reveal className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:flex-row sm:items-center sm:px-6">
-            <span className="from-primary to-info text-primary-foreground flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-xl font-semibold">
-              {AUTHOR.initials}
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold">Made by {AUTHOR.name}</h2>
-              <p className="text-muted-foreground mt-1 max-w-2xl">
-                MockFlow started from a familiar problem: a frontend that had to wait for its
-                backend.
-              </p>
-            </div>
-            <a
-              href={`mailto:${AUTHOR.email}`}
-              className={cn(buttonVariants({ variant: 'outline' }))}
+        <section id="about" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-20 sm:px-6">
+          <Reveal>
+            <div
+              data-lift
+              className="surface flex flex-col gap-6 rounded-2xl p-6 sm:flex-row sm:items-center"
             >
-              Get in touch
-            </a>
+              <span className="from-primary to-info text-primary-foreground flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-xl font-semibold">
+                {AUTHOR.initials}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-semibold">Made by {AUTHOR.name}</h2>
+                <p className="text-muted-foreground mt-1 max-w-2xl">
+                  MockFlow started from a familiar problem: a frontend that had to wait for its
+                  backend.
+                </p>
+              </div>
+              <a
+                href={`mailto:${AUTHOR.email}`}
+                className={cn(buttonVariants({ variant: 'outline' }))}
+              >
+                Get in touch
+              </a>
+            </div>
           </Reveal>
         </section>
       </main>

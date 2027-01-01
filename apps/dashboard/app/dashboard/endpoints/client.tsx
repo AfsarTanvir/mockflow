@@ -94,7 +94,7 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
             <Link
               key={e.id}
               href={`/dashboard/projects/${e.project.id}`}
-              className="group hover:bg-muted/50 focus-visible:bg-muted/50 flex min-w-0 items-center gap-3 px-4 py-3 outline-hidden transition-colors sm:gap-4"
+              className="group row-hover flex min-w-0 items-center gap-3 px-4 py-3 outline-hidden sm:gap-4"
             >
               <MethodBadge method={e.method} />
               <span className="min-w-0 flex-1">

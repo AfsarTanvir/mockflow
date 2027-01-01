@@ -69,12 +69,7 @@ export function EndpointRow({
   );
 
   return (
-    <div
-      className={cn(
-        'bg-card hover:border-primary/30 overflow-hidden rounded-xl border shadow-xs transition-colors',
-        expanded && 'border-primary/40'
-      )}
-    >
+    <div className={cn('surface overflow-hidden', expanded && 'border-primary/40')}>
       <div
         className={cn(
           'flex flex-wrap items-center gap-x-4 gap-y-3 p-4',

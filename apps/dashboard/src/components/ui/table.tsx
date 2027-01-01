@@ -35,13 +35,7 @@ function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
-  return (
-    <tr
-      data-slot="table-row"
-      className={cn('hover:bg-muted/50 border-b transition-colors', className)}
-      {...props}
-    />
-  );
+  return <tr data-slot="table-row" className={cn('row-hover border-b', className)} {...props} />;
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {

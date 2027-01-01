@@ -134,8 +134,8 @@ export function SettingsSection({
       </div>
       <div
         className={cn(
-          'bg-card min-w-0 rounded-xl border p-5 shadow-xs',
-          tone === 'danger' && 'border-destructive/30'
+          'surface min-w-0 p-5',
+          tone === 'danger' && 'border-destructive/30 [--edge:var(--destructive)]'
         )}
       >
         {children}

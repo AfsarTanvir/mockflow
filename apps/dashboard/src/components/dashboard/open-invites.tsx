@@ -34,9 +34,9 @@ export function OpenInvites({
 
   return (
     <Section title={`Pending invites (${invites.length})`}>
-      <Card className="divide-y">
+      <Card className="divide-y overflow-hidden">
         {invites.map((invite) => (
-          <div key={invite.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <div key={invite.id} className="row-hover flex flex-wrap items-center gap-3 px-4 py-3">
             <span className="border-input text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed">
               <Mail className="size-4" />
             </span>

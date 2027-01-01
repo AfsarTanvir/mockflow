@@ -119,7 +119,7 @@ export function MockDemo({ compact = false }: { compact?: boolean }) {
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       className={cn(
-        'bg-card/90 overflow-hidden rounded-2xl border text-left shadow-2xl backdrop-blur',
+        'surface overflow-hidden rounded-2xl text-left shadow-2xl',
         !compact && 'md:grid md:grid-cols-[17rem_minmax(0,1fr)]'
       )}
     >

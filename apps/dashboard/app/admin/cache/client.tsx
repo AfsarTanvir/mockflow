@@ -173,9 +173,9 @@ export function AdminCacheClient() {
 
       {!!overview?.sections.length && (
         <Section title="Sections">
-          <ul className="bg-card divide-y overflow-hidden rounded-xl border shadow-xs">
+          <ul className="surface divide-y overflow-hidden">
             {overview.sections.map((s) => (
-              <li key={s.name} className="hover:bg-muted/50 flex items-center gap-3 px-4 py-2">
+              <li key={s.name} className="row-hover flex items-center gap-3 px-4 py-2">
                 <button
                   type="button"
                   aria-pressed={section === s.name}

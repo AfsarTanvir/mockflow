@@ -24,7 +24,7 @@ export function DashboardHeader({ user }: { user: UserType }) {
   const { mutate: signOut, isPending } = useSignOut();
 
   return (
-    <header className="bg-background/80 sticky top-[var(--banner-h,0px)] z-50 flex h-14 w-full items-center gap-2 border-b px-3 backdrop-blur-md sm:px-4">
+    <header className="bg-background/65 sticky top-[var(--banner-h,0px)] z-50 flex h-14 w-full items-center gap-2 border-b px-3 backdrop-blur-md sm:px-4">
       <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
         <Separator orientation="vertical" className="h-5" />
