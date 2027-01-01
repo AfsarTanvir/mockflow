@@ -136,4 +136,64 @@ test.group('faker_evaluator', () => {
     const result = evaluateBody({ msg: 'hello world' }, {});
     assert.deepEqual(result, { msg: 'hello world' });
   });
+
+  /*
+  |--------------------------------------------------------------------------
+  | Limits: one response stays cheap whatever the template asks for
+  |--------------------------------------------------------------------------
+  */
+  const text = (template: string, params: Record<string, string> = {}) =>
+    (evaluateBody({ a: template }, params) as { a: string }).a;
+
+  test('limits amounts, however they are written', ({ assert }) => {
+    assert.lengthOf(text('{{faker.string.alpha(100000000)}}'), 1000);
+    assert.lengthOf(text('{{faker.string.alpha({"length":100000000})}}'), 1000);
+    assert.lengthOf(
+      text('{{faker.string.alpha({"length":{"min":100000000,"max":100000000}})}}'),
+      1000
+    );
+    assert.lengthOf(text('{{faker.lorem.words(100000000)}}').split(' '), 1000);
+    assert.lengthOf(
+      JSON.parse(
+        text('{{faker.date.betweens({"from":"2020-01-01","to":"2021-01-01","count":1000000})}}')
+      ),
+      1000
+    );
+  });
+
+  test('leaves values alone', ({ assert }) => {
+    assert.equal(text('{{faker.number.int({"min":5000000,"max":5000000})}}'), '5000000');
+    assert.equal(text('{{faker.finance.amount({"min":5000,"max":5000})}}'), '5000.00');
+    assert.equal(text('{{faker.helpers.arrayElement([2500])}}'), '2500');
+  });
+
+  test('only small patterns are generated', ({ assert }) => {
+    assert.match(text('{{faker.helpers.fromRegExp([A-Z]{3}-[0-9]{4})}}'), /^[A-Z]{3}-[0-9]{4}$/);
+    assert.equal(
+      text('{{faker.helpers.fromRegExp(a{100000000})}}'),
+      '{{faker.helpers.fromRegExp}}'
+    );
+  });
+
+  test('a path parameter is inserted, never evaluated', ({ assert }) => {
+    const template = '{{faker.string.uuid}}';
+    assert.equal(text('{{param.id}}', { id: template }), template);
+  });
+
+  test('stops a faker method that never ends', ({ assert }) => {
+    const endless = '{{faker.string.sample({"length":5})}}';
+    assert.equal(text(endless), endless);
+    assert.match(text('{{faker.string.uuid}}'), /^[0-9a-f-]{36}$/);
+  });
+
+  test('stops after a while in a body full of templates', ({ assert }) => {
+    const started = performance.now();
+    const long = text('{{faker.lorem.paragraphs(1000)}}'.repeat(5000));
+    const many = text('{{faker.person.fullName}}'.repeat(40_000));
+    const open = text('{{faker.a.b('.repeat(80_000));
+    assert.isBelow(long.length, 4_000_000);
+    assert.isTrue(many.endsWith('{{faker.person.fullName}}'));
+    assert.lengthOf(open, 12 * 80_000);
+    assert.isBelow(performance.now() - started, 3000);
+  });
 });
