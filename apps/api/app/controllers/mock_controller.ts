@@ -26,15 +26,13 @@ export default class MockController {
       return response.noContent();
     }
 
-    // Best-effort identity so members can reach their own private mocks; the
-    // route is public, so an absent/invalid token just means "anonymous".
-    let userId: string | undefined;
-    try {
-      await auth.check();
-      userId = auth.user?.id;
-    } catch {
-      userId = undefined;
-    }
+    // Who is asking, for private mocks only: looking it up costs database queries.
+    // The route is public, so an absent or invalid token just means "anonymous".
+    const identify = () =>
+      auth.check().then(
+        () => auth.user?.id,
+        () => undefined
+      );
 
     try {
       const { statusCode, body, headers } = await MockService.resolveMock(
@@ -43,7 +41,7 @@ export default class MockController {
         incomingPath,
         request,
         start,
-        userId
+        identify
       );
       for (const [key, value] of Object.entries(headers)) {
         response.header(key, value);
