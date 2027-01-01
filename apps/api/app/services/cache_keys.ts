@@ -14,9 +14,6 @@ export const CACHE_SECTIONS = [
   'mock:slug',
   'mock:blueprint',
   'entity:company',
-  'entity:project',
-  'entity:team',
-  'entity:profile',
   'scheduler',
 ] as const;
 
@@ -28,9 +25,6 @@ export const cacheKeys = {
   /** Full per-project mock resolution data (settings + endpoints + scenarios + rules). */
   mockBlueprint: (projectId: string) => `mock:blueprint:${projectId}`,
   company: (slug: string) => `entity:company:${slug}`,
-  project: (id: string) => `entity:project:${id}`,
-  team: (id: string) => `entity:team:${id}`,
-  profile: (id: string) => `entity:profile:${id}`,
   /** Whether the local-scheduler is reachable (cached 10 min, see scheduler_status_service). */
   schedulerStatus: () => 'scheduler:status',
 };

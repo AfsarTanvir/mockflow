@@ -1,6 +1,5 @@
 /**
  * Generate a kebab-case slug with a random suffix.
- * Same pattern used by projects_controller.ts since Week 1.
  */
 export function slugify(name: string): string {
   const base = name

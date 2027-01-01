@@ -73,10 +73,4 @@ export default class TeamController {
       return respondError(error, response);
     }
   }
-
-  /** GET /api/team — the current user's memberships. */
-  async myMemberships({ auth, response }: HttpContext) {
-    const memberships = await ProjectTeamService.listMembershipsForUser(auth.user!.id);
-    return response.ok(memberships);
-  }
 }

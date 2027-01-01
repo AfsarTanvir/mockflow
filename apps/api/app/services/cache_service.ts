@@ -430,15 +430,11 @@ export async function invalidateMock(projectId: string): Promise<void> {
   await del(cacheKeys.mockBlueprint(projectId));
 }
 
-/** Project deleted → drop blueprint, slug mapping and entity cache. */
+/** Project deleted → drop its blueprint and slug mapping. */
 export async function invalidateProjectFull(projectId: string, slug: string): Promise<void> {
   // Explicit keys first (covers values cached before tagging existed), then
   // anything else indexed under the project.
-  await del(
-    cacheKeys.mockBlueprint(projectId),
-    cacheKeys.mockSlug(slug),
-    cacheKeys.project(projectId)
-  );
+  await del(cacheKeys.mockBlueprint(projectId), cacheKeys.mockSlug(slug));
   await purgeTag(cacheTags.project(projectId));
 }
 
@@ -455,10 +451,6 @@ export function purgeTeam(teamId: string): Promise<number> {
 /** Everything cached for a company: its public view + all its team projects' mocks. */
 export function purgeCompany(companyId: string): Promise<number> {
   return purgeTag(cacheTags.company(companyId));
-}
-
-export async function invalidateProjectEntity(projectId: string): Promise<void> {
-  await del(cacheKeys.project(projectId));
 }
 
 export async function invalidateCompany(slug: string): Promise<void> {
