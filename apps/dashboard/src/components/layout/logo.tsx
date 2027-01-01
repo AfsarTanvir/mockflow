@@ -6,7 +6,7 @@ export function LogoMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        'from-primary to-info text-primary-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-linear-to-br shadow-sm',
+        'inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-(--logo-from) to-(--logo-to) text-(--logo-ink) shadow-sm',
         className
       )}
     >
