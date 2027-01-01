@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Unlink } from 'lucide-react';
+import { CloudOff, Unlink } from 'lucide-react';
 import { AuthFrame } from '@/components/auth/auth-frame';
 import { AuthHeading, authLinkClass } from '@/components/auth/auth-heading';
 import AcceptInviteClient from './client';
@@ -14,13 +14,15 @@ type InviteInfo = {
   project: { id: string; name: string; slug: string };
 };
 
-async function getInviteInfo(token: string): Promise<InviteInfo | null> {
+/** 'gone': there is no such open invite. 'failed': we couldn't find out. */
+async function getInviteInfo(token: string): Promise<InviteInfo | 'gone' | 'failed'> {
   try {
     const res = await fetch(`${API_URL}/api/invites/${token}`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return res.json();
+    if (res.status === 404 || res.status === 410) return 'gone';
+    if (!res.ok) return 'failed';
+    return await res.json();
   } catch {
-    return null;
+    return 'failed';
   }
 }
 
@@ -44,7 +46,21 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const { token } = await params;
   const [invite, sessionUser] = await Promise.all([getInviteInfo(token), getSessionUser()]);
 
-  if (!invite) {
+  if (invite === 'failed') {
+    return (
+      <AuthFrame>
+        <AuthHeading icon={CloudOff} tone="destructive" title="We couldn't open this invite">
+          Something went wrong on our side. The invite may still be fine, so try again in a moment.
+        </AuthHeading>
+        {/* A plain link, so the page is loaded again. */}
+        <a href={`/invite/${token}`} className={`text-sm ${authLinkClass}`}>
+          Try again
+        </a>
+      </AuthFrame>
+    );
+  }
+
+  if (invite === 'gone') {
     return (
       <AuthFrame>
         <AuthHeading icon={Unlink} tone="destructive" title="This invite is no longer valid">

@@ -102,7 +102,7 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
   const companyId = membership?.company.id ?? '';
   const actorRole = membership?.profile.role;
   const canAdd = actorRole === 'owner' || actorRole === 'admin';
-  const { data: profiles = [], isLoading } = useProfilesInCompany(companyId);
+  const { data: profiles = [], isLoading, error } = useProfilesInCompany(companyId);
 
   // People who left or were removed keep their (inactive) profile row; they
   // aren't members any more, so don't list them.
@@ -115,6 +115,8 @@ export default function CompanyMembersClient({ slug }: { slug: string }) {
       )}
       {isLoading || !companyId ? (
         <ListSkeleton rows={6} className="gap-3 sm:grid-cols-2 lg:grid-cols-3" />
+      ) : error && profiles.length === 0 ? (
+        <Alert variant="destructive">{error.message}</Alert>
       ) : (
         <MemberGrid
           slug={slug}

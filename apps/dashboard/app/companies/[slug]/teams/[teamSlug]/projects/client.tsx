@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FolderOpen, Plus, Trash2 } from 'lucide-react';
+import { FolderOpen, Plus, Trash2, UsersRound } from 'lucide-react';
 import { useMyCompanies } from '@/query/companies';
 import { useWorkspaceTeams } from '@/query/teams';
 import { useTeamMembers } from '@/query/team-memberships';
@@ -20,18 +20,19 @@ import { useConfirm } from '@/providers/ConfirmProvider';
 import type { Project } from '@/types';
 
 export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; teamSlug: string }) {
-  const { data: memberships = [] } = useMyCompanies();
-  const me = memberships.find((m) => m.company.slug === slug);
+  const { data: memberships, error: companiesError } = useMyCompanies();
+  const me = memberships?.find((m) => m.company.slug === slug);
   const companyId = me?.company.id ?? '';
   const myProfileId = me?.profile.id;
   const companyRole = me?.profile.role;
 
-  const { data: teams = [] } = useWorkspaceTeams(companyId);
-  const team = teams.find((t) => t.slug === teamSlug);
+  const { data: teams, error: teamsError } = useWorkspaceTeams(companyId);
+  const team = teams?.find((t) => t.slug === teamSlug);
   const teamId = team?.id ?? '';
 
   const { data: members = [] } = useTeamMembers(teamId);
-  const { data: projects = [], isLoading } = useTeamProjects(teamId);
+  const { data: projects, error: projectsError } = useTeamProjects(teamId);
+  const error = companiesError ?? teamsError ?? projectsError;
 
   const create = useCreateTeamProject(teamId);
   const remove = useDeleteTeamProject(teamId);
@@ -73,6 +74,7 @@ export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; t
         title={team?.name ?? 'Team'}
         description={team?.description}
         actions={
+          team &&
           canManage && (
             <Button onClick={openForm}>
               <Plus /> New project
@@ -89,14 +91,23 @@ export default function TeamProjectsClient({ slug, teamSlug }: { slug: string; t
         error={create.error}
         onCreate={(data) =>
           create.mutate(data, {
-            onSuccess: (project) => router.push(`/dashboard/projects/${project.id}`),
+            onSuccess: (project) =>
+              router.push(`/companies/${slug}/teams/${teamSlug}/projects/${project.id}`),
           })
         }
       />
 
       {remove.error && <Alert variant="destructive">{remove.error.message}</Alert>}
 
-      {isLoading ? (
+      {(memberships && !companyId) || (teams && !team) ? (
+        <EmptyState
+          icon={UsersRound}
+          title="You can't open this team"
+          description="It doesn't exist, or you're not a member of it."
+        />
+      ) : error && !projects ? (
+        <Alert variant="destructive">{error.message}</Alert>
+      ) : !projects ? (
         <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" rowClassName="h-28" />
       ) : projects.length === 0 ? (
         <EmptyState

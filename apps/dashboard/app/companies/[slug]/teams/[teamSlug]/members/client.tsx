@@ -1,5 +1,6 @@
 'use client';
 
+import { UsersRound } from 'lucide-react';
 import { useMyCompanies } from '@/query/companies';
 import { useWorkspaceTeams } from '@/query/teams';
 import { useTeamMembers } from '@/query/team-memberships';
@@ -8,13 +9,16 @@ import { TeamSubnav } from '@/components/dashboard/team-subnav';
 import { EntityIcon } from '@/components/layout/entity-icon';
 import { ListSkeleton } from '@/components/layout/list-skeleton';
 import { Page, PageHeader } from '@/components/layout/page';
+import { Alert } from '@/components/ui/alert';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function TeamMembersClient({ slug, teamSlug }: { slug: string; teamSlug: string }) {
-  const { data: memberships = [] } = useMyCompanies();
-  const companyId = memberships.find((m) => m.company.slug === slug)?.company.id ?? '';
-  const { data: teams = [] } = useWorkspaceTeams(companyId);
-  const team = teams.find((t) => t.slug === teamSlug);
-  const { data: members = [], isLoading } = useTeamMembers(team?.id ?? '');
+  const { data: memberships, error: companiesError } = useMyCompanies();
+  const companyId = memberships?.find((m) => m.company.slug === slug)?.company.id ?? '';
+  const { data: teams, error: teamsError } = useWorkspaceTeams(companyId);
+  const team = teams?.find((t) => t.slug === teamSlug);
+  const { data: members, error: membersError } = useTeamMembers(team?.id ?? '');
+  const error = companiesError ?? teamsError ?? membersError;
 
   return (
     <Page>
@@ -31,7 +35,15 @@ export default function TeamMembersClient({ slug, teamSlug }: { slug: string; te
         description={team?.description}
       />
       <TeamSubnav slug={slug} teamSlug={teamSlug} />
-      {isLoading ? (
+      {(memberships && !companyId) || (teams && !team) ? (
+        <EmptyState
+          icon={UsersRound}
+          title="You can't open this team"
+          description="It doesn't exist, or you're not a member of it."
+        />
+      ) : error && !members ? (
+        <Alert variant="destructive">{error.message}</Alert>
+      ) : !members ? (
         <ListSkeleton className="gap-3 sm:grid-cols-2 lg:grid-cols-3" />
       ) : (
         <MemberGrid

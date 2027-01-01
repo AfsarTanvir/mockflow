@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { useUser } from '@/query/auth';
 import { useOverview } from '@/query/overview';
@@ -17,13 +17,8 @@ import { SearchInput } from '@/components/ui/search-input';
 import { useConfirm } from '@/providers/ConfirmProvider';
 import type { Project, User } from '@/types';
 
-export default function ProjectsClient({
-  initialUser,
-  startCreating,
-}: {
-  initialUser: User;
-  startCreating: boolean;
-}) {
+/** `?new=1` opens the form for a new project right away. */
+export default function ProjectsClient({ initialUser }: { initialUser: User }) {
   const { data: user } = useUser({ initialData: initialUser });
   const { data: projects = [], isLoading, error } = useProjects();
   const { data: overview } = useOverview();
@@ -31,7 +26,9 @@ export default function ProjectsClient({
   const remove = useDeleteProject();
   const confirm = useConfirm();
   const router = useRouter();
-  const [creating, setCreating] = useState(startCreating);
+  // Read here and not in page.tsx: Back restores that page with the query it had at first.
+  const fromLink = useSearchParams().has('new');
+  const [creating, setCreating] = useState(fromLink);
   const [search, setSearch] = useState('');
 
   if (!user) return null;
@@ -50,10 +47,14 @@ export default function ProjectsClient({
     if (ok) remove.mutate(project.id);
   }
 
+  /** After the form was used or closed, a reload or Back should not open it again. */
+  function forgetLink() {
+    if (fromLink) window.history.replaceState(null, '', window.location.pathname);
+  }
+
   function setDialog(open: boolean) {
     setCreating(open);
-    // Opened from a link (?new=1): a reload should not open it again.
-    if (!open) window.history.replaceState(null, '', window.location.pathname);
+    if (!open) forgetLink();
   }
 
   function openForm() {
@@ -80,7 +81,10 @@ export default function ProjectsClient({
         error={create.error}
         onCreate={(data) =>
           create.mutate(data, {
-            onSuccess: (project) => router.push(`/dashboard/projects/${project.id}`),
+            onSuccess: (project) => {
+              forgetLink();
+              router.push(`/dashboard/projects/${project.id}`);
+            },
           })
         }
       />
@@ -108,7 +112,7 @@ export default function ProjectsClient({
         )
       ) : (
         <>
-          {projects.length > 6 && (
+          {(projects.length > 6 || search) && (
             <SearchInput value={search} onChange={setSearch} placeholder="Search projects…" />
           )}
           {shown.length === 0 ? (

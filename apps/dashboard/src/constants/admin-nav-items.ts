@@ -41,11 +41,10 @@ export const adminNavGroups: NavGroup[] = [
     items: [
       { label: 'Cache', icon: Database, href: '/admin/cache' },
       {
-        // Generated from the API's routes (GET /api/docs on the API server).
-        // Describes MockFlow's own API, so it is offered to super-admins only.
         label: 'API reference',
         icon: BookOpen,
-        href: `${process.env.NEXT_PUBLIC_API_URL}/api/docs`,
+        href: '/admin/api-reference',
+        newTab: true,
       },
     ],
   },

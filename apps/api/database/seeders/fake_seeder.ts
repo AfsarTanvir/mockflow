@@ -299,9 +299,11 @@ export default class extends BaseSeeder {
           visibility: faker.helpers.arrayElement(['private', 'company_member_only', 'public']),
         });
         totalTeams++;
+        // createTeam already added the owner.
+        const others = activeProfiles.filter((p) => p.profileId !== ownerProfile.id);
         const picked = faker.helpers.arrayElements(
-          activeProfiles,
-          Math.min(ri(CONFIG.membersPerTeam), activeProfiles.length)
+          others,
+          Math.min(ri(CONFIG.membersPerTeam), others.length)
         );
         if (picked.length) {
           await TeamMembership.createMany(

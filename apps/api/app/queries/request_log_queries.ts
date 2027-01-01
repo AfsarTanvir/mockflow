@@ -21,21 +21,27 @@ export function listForProject(
   return query;
 }
 
-/** Requests, 4xx/5xx answers and summed duration per calendar day of `zone`. Quiet days have no row. */
-export async function trafficByDay(projectIds: string[], since: Date, zone: string) {
+/**
+ * Requests, 4xx/5xx answers and summed duration per day, from the moments the days start (oldest
+ * first). `day` is an index into them; quiet days have no row. The caller works out the moments,
+ * because PostgreSQL doesn't know every time zone name a browser reports (Asia/Calcutta).
+ */
+export async function trafficByDay(projectIds: string[], dayStarts: Date[]) {
   const rows = await db
     .from(TABLE)
     .whereIn('project_id', projectIds)
-    .where('created_at', '>=', since)
+    .where('created_at', '>=', dayStarts[0])
     .select(
-      db.raw("to_char(created_at at time zone ?, 'YYYY-MM-DD') as date", [zone]),
+      db.raw('width_bucket(created_at, ?::timestamptz[]) - 1 as day', [
+        `{${dayStarts.map((d) => d.toISOString()).join(',')}}`,
+      ]),
       db.raw('count(*) as requests'),
       db.raw('count(*) filter (where status_code >= 400) as errors'),
       db.raw('sum(duration) as duration_sum')
     )
     .groupByRaw('1');
   return rows.map((r) => ({
-    date: r.date as string,
+    day: Number(r.day),
     requests: Number(r.requests),
     errors: Number(r.errors),
     durationSum: Number(r.duration_sum),

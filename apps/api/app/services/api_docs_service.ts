@@ -5,7 +5,7 @@ import router from '@adonisjs/core/services/router';
 import openapi from '@foadonis/openapi/services/main';
 
 /**
- * The OpenAPI document behind /api/docs, generated, never written by hand.
+ * The OpenAPI document behind /api/docs.json, generated, never written by hand.
  *
  * @foadonis/openapi lists every route (path, method, path params, tag from the
  * controller). On top of that, each operation gets, from the route itself:

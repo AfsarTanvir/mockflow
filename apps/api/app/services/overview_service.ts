@@ -14,11 +14,11 @@ const LATEST = 8;
  */
 export async function forUser(userId: string, tz?: string) {
   const zone = tz && IANAZone.isValidZone(tz) ? tz : 'UTC';
-  const since = DateTime.now()
-    .setZone(zone)
-    .startOf('day')
-    .minus({ days: DAYS - 1 });
-  const dates = Array.from({ length: DAYS }, (_, i) => since.plus({ days: i }).toISODate()!);
+  const today = DateTime.now().setZone(zone).startOf('day');
+  // startOf again: a clock change can make a day start at 01:00.
+  const days = Array.from({ length: DAYS }, (_, i) =>
+    today.minus({ days: DAYS - 1 - i }).startOf('day')
+  );
 
   // serialize() is untyped; these are the Project columns used below.
   type Row = { id: string; name: string; userRole: string };
@@ -29,10 +29,13 @@ export async function forUser(userId: string, tz?: string) {
   // `where in ()` with no ids is valid (it matches nothing), so a new account needs no special case.
   const [endpoints, traffic, latest] = await Promise.all([
     EndpointQueries.countByProject(ids),
-    RequestLogQueries.trafficByDay(ids, since.toJSDate(), zone),
+    RequestLogQueries.trafficByDay(
+      ids,
+      days.map((d) => d.toJSDate())
+    ),
     RequestLogQueries.latestForProjects(ids, LATEST),
   ]);
-  const byDate = new Map(traffic.map((t) => [t.date, t]));
+  const byDay = new Map(traffic.map((t) => [t.day, t]));
   const sum = (pick: (t: (typeof traffic)[number]) => number) =>
     traffic.reduce((total, t) => total + pick(t), 0);
   const requests = sum((t) => t.requests);
@@ -47,10 +50,10 @@ export async function forUser(userId: string, tz?: string) {
       averageMs: requests ? Math.round(sum((t) => t.durationSum) / requests) : null,
     },
     /** One entry per day, oldest first, quiet days included. */
-    traffic: dates.map((date) => ({
-      date,
-      requests: byDate.get(date)?.requests ?? 0,
-      errors: byDate.get(date)?.errors ?? 0,
+    traffic: days.map((day, i) => ({
+      date: day.toISODate()!,
+      requests: byDay.get(i)?.requests ?? 0,
+      errors: byDay.get(i)?.errors ?? 0,
     })),
     endpointsByProject: Object.fromEntries(endpoints.map((e) => [e.projectId, e.total])),
     latest: latest.map((l) => ({

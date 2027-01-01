@@ -38,11 +38,11 @@ type TeamPanelProps = {
 };
 
 export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
-  const { data: team, isLoading } = useTeam(projectId);
+  const { data: team, error } = useTeam(projectId);
   const { mutate: invite, isPending: inviting, error: inviteError } = useInviteMember(projectId);
-  const { mutate: updateRole } = useUpdateMemberRole(projectId);
-  const { mutate: removeMember } = useRemoveMember(projectId);
-  const { mutate: revokeInvite } = useRevokeInvite(projectId);
+  const role = useUpdateMemberRole(projectId);
+  const remove = useRemoveMember(projectId);
+  const revoke = useRevokeInvite(projectId);
   const confirm = useConfirm();
 
   const {
@@ -65,8 +65,11 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
     return `${window.location.origin}/invite/${token}`;
   }
 
-  if (isLoading) return <ListSkeleton rows={3} />;
-  if (!team) return null;
+  if (!team) {
+    return error ? <Alert variant="destructive">{error.message}</Alert> : <ListSkeleton rows={3} />;
+  }
+
+  const actionError = role.error ?? remove.error ?? revoke.error;
 
   const roleOptions = (
     <>
@@ -78,6 +81,8 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
 
   return (
     <div className="space-y-6">
+      {actionError && <Alert variant="destructive">{actionError.message}</Alert>}
+
       {/* Invite form: owner/admin only */}
       {canManage && (
         <Card className="p-5">
@@ -124,6 +129,7 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
           {team.members.map((member) => {
             const isSelf = member.user.id === currentUserId;
             const canAct = canManage && member.role !== 'owner' && !isSelf;
+            const saving = role.isPending && role.variables.memberId === member.id;
             return (
               <div key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <PersonAvatar name={member.user.name} />
@@ -138,16 +144,25 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
                   <div className="flex items-center gap-1">
                     <Select
                       aria-label={`Role of ${member.user.name}`}
-                      defaultValue={member.role}
+                      value={saving ? role.variables.body.role : member.role}
+                      disabled={saving}
                       className="w-28"
-                      onChange={(e) =>
-                        updateRole({
+                      onChange={(e) => {
+                        remove.reset();
+                        revoke.reset();
+                        role.mutate({
                           memberId: member.id,
                           body: { role: e.target.value as Exclude<TeamRole, 'owner'> },
-                        })
-                      }
+                        });
+                      }}
                     >
                       {roleOptions}
+                      {/* Only the owner can make someone an admin, but an admin's role still has to read right. */}
+                      {member.role === 'admin' && team.currentUserRole !== 'owner' && (
+                        <option value="admin" disabled>
+                          Admin
+                        </option>
+                      )}
                     </Select>
                     <Button
                       variant="ghost"
@@ -162,7 +177,10 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
                           confirmText: 'Remove',
                           destructive: true,
                         });
-                        if (ok) removeMember(member.id);
+                        if (!ok) return;
+                        role.reset();
+                        revoke.reset();
+                        remove.mutate(member.id);
                       }}
                     >
                       <UserMinus />
@@ -207,7 +225,10 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
                         confirmText: 'Revoke',
                         destructive: true,
                       });
-                      if (ok) revokeInvite(invite.id);
+                      if (!ok) return;
+                      role.reset();
+                      remove.reset();
+                      revoke.mutate(invite.id);
                     }}
                   >
                     <Trash2 />

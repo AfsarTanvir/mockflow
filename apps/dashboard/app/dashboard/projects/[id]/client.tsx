@@ -46,10 +46,12 @@ export default function ProjectDetailClient({
   initialUser,
   initialProject,
   initialTab,
+  back = { href: '/dashboard/projects', label: 'Projects' },
 }: {
   initialUser: User;
   initialProject: Project;
   initialTab?: string;
+  back?: { href: string; label: string };
 }) {
   const { data: user } = useUser({ initialData: initialUser });
   const { data: project } = useProject(initialProject.id);
@@ -148,7 +150,7 @@ export default function ProjectDetailClient({
   return (
     <Page>
       <PageHeader
-        back={{ href: '/dashboard/projects', label: 'Projects' }}
+        back={back}
         media={<EntityIcon name={currentProject.name} className="size-12 rounded-2xl text-sm" />}
         title={currentProject.name}
         description={
