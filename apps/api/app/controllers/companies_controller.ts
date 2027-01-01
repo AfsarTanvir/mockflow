@@ -89,12 +89,13 @@ function landingView(company: CompanyRecord, metadata: CompanyMetaRecord | null)
   };
 }
 
-/** Full member view — everything plus the requester's own role. */
+/** What members see, with their own role. Billing details are for admins and the owner. */
 function memberView(company: CompanyRecord, metadata: CompanyMetaRecord | null, actor: Profile) {
+  const billing = ROLE_RANK[actor.role] >= ROLE_RANK.admin ? metadata : null;
   return {
     ...landingView(company, metadata),
-    billingEmail: metadata?.billingEmail ?? null,
-    billingAddress: metadata?.billingAddress ?? null,
+    billingEmail: billing?.billingEmail ?? null,
+    billingAddress: billing?.billingAddress ?? null,
     settings: metadata?.settings ?? {},
     ownerUserId: company.ownerUserId,
     updatedAt: company.updatedAt,
