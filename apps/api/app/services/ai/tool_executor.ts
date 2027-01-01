@@ -185,7 +185,8 @@ export async function executeTool(
 
 /**
  * What a call is about, in the user's words ("GET /users"), looked up on the server
- * rather than taken from the model. Undefined when it can't be read.
+ * rather than taken from the model. Something new has only the name it will get.
+ * Undefined when it can't be read.
  */
 export async function describeTarget(
   name: string,
@@ -193,7 +194,7 @@ export async function describeTarget(
   context: ToolContext
 ): Promise<string | undefined> {
   const target = findTool(name)?.target;
-  if (!target) return undefined;
+  if (!target) return typeof input.name === 'string' ? input.name.slice(0, 200) : undefined;
   try {
     const response = await send(
       { method: 'GET', url: origin() + fillPath(target.path, input), headers: {} },

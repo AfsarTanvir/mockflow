@@ -28,7 +28,7 @@ export interface FakeTurn {
   drop?: boolean;
 }
 export interface FakeRequest {
-  format: 'anthropic' | 'responses' | 'chat';
+  format: 'anthropic' | 'responses' | 'chat' | 'openrouter';
   body: any;
   headers: IncomingMessage['headers'];
 }
@@ -38,6 +38,7 @@ const MODELS: Record<string, string[]> = {
   anthropic: ['claude-opus-5-6', 'claude-haiku-5-5'],
   responses: ['gpt-6.2-sol', 'gpt-6-luna', 'text-embedding-3-small', 'gpt-realtime'],
   chat: ['models/gemini-3.8-flash', 'models/gemini-embedding-2', 'models/gemini-3.5-flash-lite'],
+  openrouter: ['openrouter/auto', 'anthropic/claude-opus-5.6'],
 };
 
 class BadRequest extends Error {}
@@ -75,7 +76,7 @@ export class FakeAiProvider {
   }
 
   /** Base URL per provider, as the AI_*_BASE_URL variables take it. */
-  url(format: 'anthropic' | 'responses' | 'chat'): string {
+  url(format: FakeRequest['format']): string {
     const { port } = this.server!.address() as AddressInfo;
     return `http://127.0.0.1:${port}/${format}`;
   }
@@ -98,7 +99,7 @@ export class FakeAiProvider {
     const body = JSON.parse(await readBody(req));
     const request = { format, body, headers: req.headers };
     this.requests.push(request);
-    ({ anthropic: checkAnthropic, responses: checkResponses, chat: checkChat })[format](body);
+    CHECKS[format](body);
 
     const turn = this.script.shift() ?? (await this.respond(request));
     if (turn.error) {
@@ -111,7 +112,7 @@ export class FakeAiProvider {
     const n = ++this.sequence;
     if (format === 'anthropic') await this.anthropic(res, turn, n);
     if (format === 'responses') await this.responses(res, turn, n);
-    if (format === 'chat') await this.chat(res, turn, n);
+    if (format === 'chat' || format === 'openrouter') await this.chat(res, turn, n, format);
     res.end();
   }
 
@@ -253,13 +254,25 @@ export class FakeAiProvider {
     });
   }
 
-  private async chat(res: ServerResponse, turn: FakeTurn, n: number) {
+  private async chat(
+    res: ServerResponse,
+    turn: FakeTurn,
+    n: number,
+    format: 'chat' | 'openrouter'
+  ) {
     const send = (data: object) =>
       res.write(
         `data: ${JSON.stringify({ id: `c_${n}`, object: 'chat.completion.chunk', created: 1, model: 'm', ...data })}\n\n`
       );
     const delta = (d: object, finish_reason: string | null = null) =>
       send({ choices: [{ index: 0, delta: d, finish_reason }] });
+    if (format === 'openrouter') {
+      // Text in pieces, its signature last, as OpenRouter streams it for Claude.
+      const detail = { type: 'reasoning.text', index: 0 };
+      delta({ reasoning_details: [{ ...detail, text: 'Let me ' }] });
+      delta({ reasoning_details: [{ ...detail, text: 'think.' }] });
+      delta({ reasoning_details: [{ ...detail, signature: `sig_${n}` }] });
+    }
     await this.pieces(turn, res, (content) => delta({ role: 'assistant', content }));
     if (res.destroyed) return;
     for (const [index, call] of (turn.calls ?? []).entries()) {
@@ -269,11 +282,12 @@ export class FakeAiProvider {
         tool_calls: [
           {
             index,
-            id: `call_${n}_${index}`,
+            id: `${format}_${n}_${index}`,
             type: 'function',
             function: { name: call.name, arguments: json.slice(0, half) },
             // Like Gemini: only the first call of a step carries the signature.
-            ...(index === 0 && { extra_content: { google: { thought_signature: `sig_${n}` } } }),
+            ...(format === 'chat' &&
+              index === 0 && { extra_content: { google: { thought_signature: `sig_${n}` } } }),
           },
         ],
       });
@@ -345,7 +359,7 @@ function checkResponses(body: any) {
   assertPaired(open, 'function_call');
 }
 
-function checkChat(body: any) {
+function checkChat(body: any, checkMessage = checkGeminiMessage) {
   const open = new Set<string>();
   for (const message of body.messages) {
     if (message.role === 'tool') {
@@ -357,13 +371,34 @@ function checkChat(body: any) {
       JSON.parse(call.function.arguments);
       open.add(call.id);
     }
-    const first = message.tool_calls?.[0];
-    if (first && !first.extra_content?.google?.thought_signature) {
-      throw new BadRequest('Function call is missing a thought_signature');
-    }
+    checkMessage(message);
   }
   assertPaired(open, 'tool_calls');
 }
+
+function checkGeminiMessage(message: any) {
+  const first = message.tool_calls?.[0];
+  if (first && !first.extra_content?.google?.thought_signature) {
+    throw new BadRequest('Function call is missing a thought_signature');
+  }
+}
+
+/** A reply that OpenRouter made must come back with its reasoning, whole and unchanged. */
+function checkOpenRouterMessage(message: any) {
+  const made = /^openrouter_(\d+)_/.exec(message.tool_calls?.[0]?.id ?? '');
+  if (!made) return;
+  const [detail, ...more] = message.reasoning_details ?? [];
+  if (more.length || detail?.text !== 'Let me think.' || detail.signature !== `sig_${made[1]}`) {
+    throw new BadRequest('reasoning_details must be sent back unmodified');
+  }
+}
+
+const CHECKS: Record<FakeRequest['format'], (body: any) => void> = {
+  anthropic: checkAnthropic,
+  responses: checkResponses,
+  chat: (body) => checkChat(body),
+  openrouter: (body) => checkChat(body, checkOpenRouterMessage),
+};
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json' });

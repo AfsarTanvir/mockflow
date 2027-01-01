@@ -14,6 +14,15 @@ import {
 
 type Message = OpenAI.Chat.ChatCompletionMessageParam;
 
+/** OpenRouter: one piece of the model's reasoning. */
+interface ReasoningDetail {
+  type: string;
+  index?: number;
+  text?: string | null;
+  summary?: string | null;
+  [field: string]: unknown;
+}
+
 /** A tool call plus the provider extras that must be sent back with it. */
 interface RawCall {
   id: string;
@@ -107,6 +116,7 @@ export function chatCompletionsAdapter(options: Options = {}): ProviderAdapter {
       let inputTokens = 0;
       let outputTokens = 0;
       const calls: RawCall[] = [];
+      const reasoning: ReasoningDetail[] = [];
 
       for await (const chunk of stream) {
         if (chunk.usage) {
@@ -116,6 +126,9 @@ export function chatCompletionsAdapter(options: Options = {}): ProviderAdapter {
         const choice = chunk.choices?.[0];
         if (!choice) continue;
         if (choice.finish_reason) finish = choice.finish_reason;
+        const details = (choice.delta as { reasoning_details?: ReasoningDetail[] })
+          ?.reasoning_details;
+        for (const detail of details ?? []) mergeReasoning(reasoning, detail);
         if (choice.delta?.content) {
           text += choice.delta.content;
           onText(choice.delta.content);
@@ -142,6 +155,8 @@ export function chatCompletionsAdapter(options: Options = {}): ProviderAdapter {
           role: 'assistant',
           content: text || (calls.length > 0 ? null : NO_TEXT),
           ...(calls.length > 0 && { tool_calls: calls }),
+          // OpenRouter wants these back unchanged, or the next step can fail.
+          ...(reasoning.length > 0 && { reasoning_details: reasoning }),
         },
         stop:
           finish === 'length'
@@ -157,6 +172,24 @@ export function chatCompletionsAdapter(options: Options = {}): ProviderAdapter {
       };
     },
   };
+}
+
+/** Text and summaries arrive in pieces, the signature last. Other kinds come whole. */
+function mergeReasoning(all: ReasoningDetail[], piece: ReasoningDetail): void {
+  const last = all.at(-1);
+  const field =
+    piece.type === 'reasoning.text'
+      ? 'text'
+      : piece.type === 'reasoning.summary'
+        ? 'summary'
+        : null;
+  if (!field || last?.type !== piece.type || last.index !== piece.index) {
+    all.push({ ...piece });
+    return;
+  }
+  const joined = (last[field] ?? '') + (piece[field] ?? '');
+  const given = Object.entries(piece).filter(([, value]) => value !== null && value !== undefined);
+  Object.assign(last, Object.fromEntries(given), { [field]: joined });
 }
 
 type CallDelta = OpenAI.Chat.ChatCompletionChunk.Choice.Delta.ToolCall & {

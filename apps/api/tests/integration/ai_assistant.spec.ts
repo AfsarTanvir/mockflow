@@ -32,7 +32,7 @@ test.group('AI assistant', (group) => {
     env.set('AI_ANTHROPIC_BASE_URL', fake.url('anthropic'));
     env.set('AI_OPENAI_BASE_URL', fake.url('responses'));
     env.set('AI_GEMINI_BASE_URL', fake.url('chat'));
-    env.set('AI_OPENROUTER_BASE_URL', fake.url('chat'));
+    env.set('AI_OPENROUTER_BASE_URL', fake.url('openrouter'));
     return async () => {
       await api.stop();
       await fake.stop();
@@ -261,7 +261,7 @@ test.group('AI assistant', (group) => {
   }) => {
     const me = await makeUser();
     await makeProject(me.user);
-    const order = ['anthropic', 'openai', 'gemini', 'anthropic'] as const;
+    const order = ['anthropic', 'openai', 'gemini', 'openrouter', 'anthropic'] as const;
     const connections = new Map<string, AiConnection>();
     for (const p of new Set(order)) connections.set(p, await connect(me, p, false));
 
@@ -328,6 +328,7 @@ test.group('AI assistant', (group) => {
     fake.script = [
       {
         calls: [
+          { name: 'create_project', input: { name: 'Cafe' } },
           { name: 'update_project', input: { projectId: project.id, name: 'Store' } },
           { name: 'delete_project', input: { projectId: project.id } },
         ],
@@ -337,8 +338,12 @@ test.group('AI assistant', (group) => {
     assert.deepEqual(res.end, { type: 'end', reason: 'approval' });
     assert.equal((await Project.findOrFail(project.id)).name, 'Store');
     assert.deepEqual(
-      (await lastMessage(id)).toolCalls!.map((c) => c.status),
-      ['done', 'pending']
+      (await lastMessage(id)).toolCalls!.map((c) => [c.status, c.target]),
+      [
+        ['done', 'Cafe'],
+        ['done', 'Shop'],
+        ['pending', 'Store'],
+      ]
     );
   });
 
@@ -624,5 +629,21 @@ test.group('AI assistant', (group) => {
     assert.isAbove(partial.content.length, 0);
     assert.isBelow(partial.content.length, 900);
     assert.deepEqual((await ask(me, 'go on', id)).end, { type: 'end', reason: 'done' });
+  });
+
+  test('deleting a chat that is being answered ends the run quietly', async ({ assert }) => {
+    const me = await makeUser();
+    await connect(me);
+    const { id } = await ask(me, 'hi');
+    fake.script = [{ text: 'word '.repeat(60), slowMs: 20 }];
+    const res = await fetch(`${api.url}/api/ai/conversations/${id}/messages`, {
+      method: 'POST',
+      headers: { Authorization: me.auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: 'long one' }),
+    });
+    assert.equal((await call(me, 'DELETE', `/api/ai/conversations/${id}`)).status, 200);
+    const events = await res.text();
+    assert.include(events, '"reason":"stopped"');
+    assert.notInclude(events, '"type":"error"');
   });
 });

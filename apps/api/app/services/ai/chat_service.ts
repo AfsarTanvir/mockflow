@@ -202,6 +202,7 @@ async function lockedRun(conversation: AiConversation, prepare: () => Promise<Ru
       emit({ type: 'conversation', conversation });
       await run(emit, signal);
     } catch (error) {
+      if (error instanceof ChatDeletedError) return emit({ type: 'end', reason: 'stopped' });
       logger.error({ err: error, conversationId: conversation.id }, 'AI run failed');
       emit({ type: 'error', message: 'Something went wrong. Try again.' });
     } finally {
@@ -214,6 +215,9 @@ async function lockedRun(conversation: AiConversation, prepare: () => Promise<Ru
 /* ------------------------------------------------------------------ */
 /* The loop                                                            */
 /* ------------------------------------------------------------------ */
+
+/** The user deleted the chat while it was running: there is nothing left to save to. */
+class ChatDeletedError extends Error {}
 
 interface RunState {
   conversation: AiConversation;
@@ -317,6 +321,12 @@ async function runCalls(run: RunState, message: AiMessage, calls: ToolCall[]): P
         if (run.signal.aborted) {
           finish(call, 'rejected', 'The user stopped the assistant before this ran.');
         } else {
+          // Changes made without asking: look up the name before it changes or is gone.
+          if (!allReads && call.access !== 'read') {
+            call.target ??= await describeTarget(call.name, call.input, {
+              authorization: run.authorization,
+            });
+          }
           run.emit({ type: 'tool', messageId: message.id, call });
           const result = await executeTool(call.name, call.input, {
             authorization: run.authorization,
@@ -385,8 +395,10 @@ async function addAssistant(
     >
   >
 ): Promise<AiMessage> {
+  const { id, userId } = run.conversation;
+  if (!(await AiQueries.findConversation(userId, id))) throw new ChatDeletedError();
   const message = await AiMessage.create({
-    conversationId: run.conversation.id,
+    conversationId: id,
     role: 'assistant',
     model: run.connection.model,
     ...data,
