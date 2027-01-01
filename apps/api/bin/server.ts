@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { createServer } from 'node:http';
 import { Ignitor, prettyPrintError } from '@adonisjs/core';
 
 const APP_ROOT = new URL('../', import.meta.url);
@@ -16,7 +17,9 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
     app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate());
   })
   .httpServer()
-  .start()
+  // Longer than any client or proxy keeps an idle connection. With Node's 5 seconds, the dashboard
+  // sometimes used one just as it was closed, and the request failed.
+  .start((handler) => createServer({ keepAliveTimeout: 120_000 }, handler))
   .catch((error) => {
     process.exitCode = 1;
     prettyPrintError(error);
