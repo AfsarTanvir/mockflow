@@ -1,6 +1,5 @@
 import nodemailer from 'nodemailer';
-import { MailtrapTransport } from 'mailtrap';
-import { brevoTransport } from '#services/brevo_transport';
+import { brevoTransport, mailtrapTransport } from '#services/mail_transports';
 import string from '@adonisjs/core/helpers/string';
 
 /** A template whose values are escaped for HTML: names in emails are typed by users. */
@@ -13,7 +12,7 @@ function createTransport() {
     return nodemailer.createTransport(brevoTransport(process.env.BREVO_API_KEY));
   }
   if (process.env.MAILTRAP_TOKEN) {
-    return nodemailer.createTransport(MailtrapTransport({ token: process.env.MAILTRAP_TOKEN }));
+    return nodemailer.createTransport(mailtrapTransport(process.env.MAILTRAP_TOKEN));
   }
 
   return nodemailer.createTransport({
