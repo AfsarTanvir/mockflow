@@ -110,7 +110,8 @@ export default class AuthController {
   async updateProfile({ auth, request, response }: HttpContext) {
     const data = await request.validateUsing(updateProfileValidator);
     try {
-      const user = await AuthService.updateProfile(auth.user!, data);
+      const session = auth.user!.currentAccessToken.identifier;
+      const user = await AuthService.updateProfile(auth.user!, data, session);
       return response.ok(accountUser(user));
     } catch (error) {
       return respondError(error, response);
@@ -138,15 +139,15 @@ export default class AuthController {
     return response.ok({ message: 'Logged out successfully' });
   }
 
-  /** POST /api/auth/refresh */
+  /** POST /api/auth/refresh — a new token in exchange for the current one. */
   async refresh({ auth, response }: HttpContext) {
     const user = await auth.authenticate();
     // Impersonation ends after an hour and is recognised by its token's name; a renewed
     // token would have neither.
-    if (user.currentAccessToken?.name?.startsWith(IMPERSONATION_TOKEN_PREFIX)) {
+    if (user.currentAccessToken.name?.startsWith(IMPERSONATION_TOKEN_PREFIX)) {
       return response.forbidden({ message: 'An impersonation session cannot be renewed' });
     }
-    const token = await AuthService.issueAccessToken(user);
+    const token = await AuthService.renewAccessToken(user, user.currentAccessToken.identifier);
     return response.ok({ token });
   }
 }

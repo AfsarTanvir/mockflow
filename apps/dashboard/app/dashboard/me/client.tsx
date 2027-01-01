@@ -167,7 +167,10 @@ export default function AccountClient({ initialUser }: { initialUser: User }) {
           )}
         </SettingsSection>
 
-        <SettingsSection title="Password" description="At least 8 characters.">
+        <SettingsSection
+          title="Password"
+          description="At least 8 characters. Changing it signs you out on your other devices."
+        >
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="currentPassword">Current password</Label>

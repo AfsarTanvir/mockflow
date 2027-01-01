@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { DateTime } from 'luxon';
+import db from '@adonisjs/lucid/services/db';
 import hash from '@adonisjs/core/services/hash';
 import { Exception } from '@adonisjs/core/exceptions';
 import type { Infer } from '@vinejs/vine/types';
@@ -23,15 +24,32 @@ export interface AuthResult {
   token: string;
 }
 
-/** Issue a fresh access token for a user, returning its plaintext value. */
+type TokenId = string | number | BigInt;
+
+/** Issue a fresh access token for a user, returning its plaintext value. Clears out expired ones. */
 export async function issueAccessToken(user: User): Promise<string> {
+  await db.from('auth_access_tokens').where('expires_at', '<', new Date()).delete();
   const token = await User.accessTokens.create(user);
   return token.value!.release();
 }
 
 /** Revoke a single access token (logout). */
-export async function revokeAccessToken(user: User, identifier: string | number | BigInt) {
+export async function revokeAccessToken(user: User, identifier: TokenId) {
   await User.accessTokens.delete(user, identifier);
+}
+
+/** Sign a user out everywhere, except in the session `keep`. */
+async function revokeSessions(user: User, keep?: TokenId): Promise<void> {
+  const query = db.from('auth_access_tokens').where('tokenable_id', user.id);
+  if (keep !== undefined) query.whereNot('id', String(keep));
+  await query.delete();
+}
+
+/** Swap the session's token for a new one. The old one stops working. */
+export async function renewAccessToken(user: User, current: TokenId): Promise<string> {
+  const token = await issueAccessToken(user);
+  await revokeAccessToken(user, current);
+  return token;
 }
 
 /** Register a new user, issue a verification token (emailed), and sign them in. */
@@ -160,8 +178,7 @@ export async function resetPassword(token: string, newPassword: string): Promise
   await record.delete();
 
   // Force re-login everywhere — drop all existing access tokens.
-  const tokens = await User.accessTokens.all(user);
-  await Promise.all(tokens.map((t) => User.accessTokens.delete(user, t.identifier)));
+  await revokeSessions(user);
 }
 
 /** Verify credentials and issue an access token. */
@@ -170,8 +187,15 @@ export async function login(email: string, password: string): Promise<AuthResult
   return { user, token: await issueAccessToken(user) };
 }
 
-/** Update the signed-in user's name and/or password. */
-export async function updateProfile(user: User, input: UpdateProfileInput): Promise<User> {
+/**
+ * Update the signed-in user's name and/or password. A new password signs the user out everywhere
+ * except in `session`, the one that changed it.
+ */
+export async function updateProfile(
+  user: User,
+  input: UpdateProfileInput,
+  session?: TokenId
+): Promise<User> {
   if (input.newPassword) {
     if (!input.currentPassword) {
       throw new Exception('Current password is required to set a new password', {
@@ -209,6 +233,7 @@ export async function updateProfile(user: User, input: UpdateProfileInput): Prom
   }
 
   await user.save();
+  if (input.newPassword) await revokeSessions(user, session);
   if (previousAvatar) await AvatarService.deleteIfLocal(previousAvatar);
   return user;
 }
