@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { createEndpointSchema, type CreateEndpointInput } from '@/schema/endpoints';
 import type { Endpoint } from '@/types';
-import { JsonEditor } from './json-editor';
+import { isValidJson, JsonEditor } from './json-editor';
 import { HeadersEditor } from './headers-editor';
 import { DelaySlider } from './delay-slider';
 import { EndpointExamples, type EndpointExample } from './endpoint-examples';
@@ -249,7 +249,7 @@ export function EndpointForm({
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={isPending || !isValidJson(responseBodyText)}>
             {isPending
               ? mode === 'create'
                 ? 'Creating…'

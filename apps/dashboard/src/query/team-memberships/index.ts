@@ -32,6 +32,7 @@ export const useAddTeamMember = (teamId: string, companyId?: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: { profileId: string; role?: WorkspaceTeamRole }) =>
       addTeamMember(teamId, body),
     onSuccess: () => invalidate(queryClient, teamId, companyId),
@@ -42,6 +43,7 @@ export const useChangeTeamMemberRole = (teamId: string, companyId?: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: ({ profileId, role }: { profileId: string; role: WorkspaceTeamRole }) =>
       changeTeamMemberRole(teamId, profileId, role),
     onSuccess: () => invalidate(queryClient, teamId, companyId),
@@ -52,6 +54,7 @@ export const useRemoveTeamMember = (teamId: string, companyId?: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (profileId: string) => removeTeamMember(teamId, profileId),
     onSuccess: () => invalidate(queryClient, teamId, companyId),
   });

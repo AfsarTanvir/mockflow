@@ -36,6 +36,7 @@ export const useCreateCompany = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: CreateCompanyInput) => createCompany(body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.MY_COMPANIES] });

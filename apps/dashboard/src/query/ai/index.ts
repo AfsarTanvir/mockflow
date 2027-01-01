@@ -28,6 +28,7 @@ export const useAiModels = (connectionId: string) =>
 export const useSaveAiConnection = () => {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { showsError: true },
     mutationFn: saveAiConnection,
     onSuccess: ({ connection, models }) => {
       queryClient.setQueryData([QueryKey.AI_MODELS, connection.id], models);

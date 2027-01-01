@@ -70,6 +70,7 @@ function useScheduledCallMutation<TVars>(
 ) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { showsError: true },
     mutationFn,
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCHEDULED_CALLS, projectId] }),
@@ -94,6 +95,7 @@ export const useResumeScheduledCall = (projectId: string) =>
 export const useRunScheduledCall = (projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (id: string) => runScheduledCall(id),
     onSuccess: (_data, id) => {
       // The run is asynchronous; give it a moment before showing the result.

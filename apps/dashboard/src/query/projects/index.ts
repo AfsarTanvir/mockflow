@@ -34,6 +34,7 @@ export const useCreateProject = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: CreateProjectInput) => createProject(body),
     onSuccess: (newProject) => {
       queryClient.setQueryData<Project[]>([QueryKey.PROJECTS], (old = []) => [newProject, ...old]);
@@ -45,6 +46,7 @@ export const useUpdateProject = (id: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: UpdateProjectInput) => updateProject(id, body),
     onSuccess: (updated) => {
       queryClient.setQueryData([QueryKey.PROJECT, id], updated);
@@ -59,6 +61,7 @@ export const useDeleteProject = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (id: string) => deleteProject(id),
     onSuccess: (_, id) => {
       queryClient.setQueryData<Project[]>([QueryKey.PROJECTS], (old = []) =>
@@ -95,6 +98,7 @@ export const useCreateTeamProject = (teamId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: CreateProjectInput) => createTeamProject(teamId, body),
     onSuccess: (newProject) => {
       queryClient.setQueryData<Project[]>([QueryKey.TEAM_PROJECTS, teamId], (old = []) => [
@@ -112,6 +116,7 @@ export const useDeleteTeamProject = (teamId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (id: string) => deleteProject(id),
     onSuccess: (_, id) => {
       queryClient.setQueryData<Project[]>([QueryKey.TEAM_PROJECTS, teamId], (old = []) =>

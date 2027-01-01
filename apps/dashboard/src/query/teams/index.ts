@@ -35,6 +35,7 @@ export const useTeam = (projectId: string) => {
 export const useInviteMember = (projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: InviteMemberInput) => inviteMember(projectId, body),
     onSuccess: ({ invite }) => {
       queryClient.setQueryData<TeamResponse>([QueryKey.TEAM_MEMBERS, projectId], (old) => {
@@ -48,6 +49,7 @@ export const useInviteMember = (projectId: string) => {
 export const useUpdateMemberRole = (projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { showsError: true },
     mutationFn: ({ memberId, body }: { memberId: string; body: UpdateRoleInput }) =>
       updateMemberRole(projectId, memberId, body),
     onSuccess: (_, { memberId, body }) => {
@@ -65,6 +67,7 @@ export const useUpdateMemberRole = (projectId: string) => {
 export const useRemoveMember = (projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (memberId: string) => removeMember(projectId, memberId),
     onSuccess: (_, memberId) => {
       queryClient.setQueryData<TeamResponse>([QueryKey.TEAM_MEMBERS, projectId], (old) => {
@@ -78,6 +81,7 @@ export const useRemoveMember = (projectId: string) => {
 export const useRevokeInvite = (projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (inviteId: string) => revokeInvite(projectId, inviteId),
     onSuccess: (_, inviteId) => {
       queryClient.setQueryData<TeamResponse>([QueryKey.TEAM_MEMBERS, projectId], (old) => {
@@ -147,6 +151,7 @@ export const useCreateWorkspaceTeam = (companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: CreateTeamInput) => createWorkspaceTeam(companyId, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY, companyId] });
@@ -171,6 +176,7 @@ export const useDeleteWorkspaceTeam = (companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (id: string) => deleteWorkspaceTeam(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.TEAMS_IN_COMPANY, companyId] });

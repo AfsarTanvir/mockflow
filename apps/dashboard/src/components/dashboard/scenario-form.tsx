@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { JsonEditor } from './json-editor';
+import { isValidJson, JsonEditor } from './json-editor';
 import { HeadersEditor } from './headers-editor';
 import { DelaySlider } from './delay-slider';
 import type { Scenario, ScenarioInput } from '@/types';
@@ -252,7 +252,10 @@ export function ScenarioForm({ mode, initialValues, onSubmit, onCancel, isPendin
         <Button variant="outline" type="button" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={isPending}>
+        <Button
+          type="submit"
+          disabled={isPending || (overrideBody && !isValidJson(responseBodyText))}
+        >
           {isPending
             ? mode === 'create'
               ? 'Creating…'

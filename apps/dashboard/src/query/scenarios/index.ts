@@ -32,6 +32,7 @@ export const useCreateScenario = (endpointId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: ScenarioInput) => createScenario(endpointId, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS, endpointId] });
@@ -43,6 +44,7 @@ export const useUpdateScenario = (id: string, endpointId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { showsError: true },
     mutationFn: (body: Partial<ScenarioInput>) => updateScenario(id, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QueryKey.SCENARIOS, endpointId] });
