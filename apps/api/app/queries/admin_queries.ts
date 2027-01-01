@@ -7,6 +7,7 @@ import Team from '#models/team';
 import Project from '#models/project';
 import Endpoint from '#models/endpoint';
 import RequestLog from '#models/request_log';
+import ImpersonationLog from '#models/impersonation_log';
 import { likeContains } from '#queries/like';
 import { applyKeyset, type Keyset, type OffsetParams } from '#queries/pagination';
 
@@ -103,6 +104,19 @@ export function listProjects(opts: ListOpts) {
     sortColumn({ name: 'name', slug: 'slug', createdAt: 'created_at' }, opts.sort),
     opts.dir ?? 'desc'
   );
+  return q.paginate(opts.page, opts.perPage);
+}
+
+/** Who signed in as whom, newest first. Rare enough to count, unlike the request logs. */
+export function listImpersonations(opts: OffsetParams & { search?: string }) {
+  const q = ImpersonationLog.query().preload('admin').preload('target');
+  if (opts.search) {
+    const s = likeContains(opts.search);
+    q.where((b) =>
+      b.whereILike('admin_email', s).orWhereILike('target_email', s).orWhereILike('ip', s)
+    );
+  }
+  q.orderBy('created_at', 'desc').orderBy('id', 'desc');
   return q.paginate(opts.page, opts.perPage);
 }
 

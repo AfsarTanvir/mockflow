@@ -22,6 +22,7 @@ export const listProfiles = AdminQueries.listProfiles;
 export const listTeams = AdminQueries.listTeams;
 export const listProjects = AdminQueries.listProjects;
 export const listEndpoints = AdminQueries.listEndpoints;
+export const listImpersonations = AdminQueries.listImpersonations;
 export const listRequestLogs = AdminQueries.listRequestLogs;
 export const getStats = AdminQueries.getPlatformStats;
 

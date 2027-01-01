@@ -5,6 +5,7 @@ import {
   adminListValidator,
   adminProfileListValidator,
   adminEndpointListValidator,
+  adminImpersonationListValidator,
   adminRequestLogListValidator,
   adminChangeRoleValidator,
 } from '#validators/admin_validator';
@@ -17,6 +18,7 @@ import type Team from '#models/team';
 import type Project from '#models/project';
 import type Endpoint from '#models/endpoint';
 import type RequestLog from '#models/request_log';
+import type ImpersonationLog from '#models/impersonation_log';
 
 function listOpts(data: {
   page?: number;
@@ -99,6 +101,15 @@ const requestLogView = (l: RequestLog) => ({
   projectId: l.projectId,
   endpointId: l.endpointId,
   project: l.project ? { id: l.project.id, name: l.project.name, slug: l.project.slug } : null,
+});
+
+/** The address is the one at that time; the name is null once the account is gone. */
+const impersonationView = (l: ImpersonationLog) => ({
+  id: l.id,
+  admin: { id: l.adminId, name: l.admin?.name ?? null, email: l.adminEmail },
+  target: { id: l.targetId, name: l.target?.name ?? null, email: l.targetEmail },
+  ip: l.ip,
+  createdAt: l.createdAt,
 });
 
 export default class AdminController {
@@ -246,6 +257,16 @@ export default class AdminController {
   }
 
   /* ---- impersonation ---- */
+  /** GET /api/admin/impersonations */
+  async impersonations({ request, response }: HttpContext) {
+    const data = await request.validateUsing(adminImpersonationListValidator);
+    const result = await AdminService.listImpersonations({
+      ...offsetParams(data),
+      search: data.search,
+    });
+    return response.ok(offsetPage(result, impersonationView));
+  }
+
   async impersonate({ auth, params, request, response }: HttpContext) {
     try {
       const { token, target } = await AdminService.impersonate(
