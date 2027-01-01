@@ -29,11 +29,11 @@ export async function AppShell({
         showAdmin={!!user.isSuperAdmin}
       />
       <SidebarInset className="min-w-0">
-        {/* A soft light behind the top of every page. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(60%_100%_at_50%_0%,color-mix(in_oklab,var(--primary)_9%,transparent),transparent)]"
-        />
+        {/* The dots and soft light of the landing page, behind the top of every page. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[28rem]">
+          <div className="dot-grid absolute inset-0" />
+          <div className="absolute inset-0 bg-[radial-gradient(55%_85%_at_50%_0%,var(--glow),transparent)]" />
+        </div>
         <DashboardHeader user={user} />
         <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
       </SidebarInset>

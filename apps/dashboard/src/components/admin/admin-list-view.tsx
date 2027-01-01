@@ -97,7 +97,7 @@ export function AdminListView<T>({
         </div>
       )}
 
-      <div className="bg-card animate-in fade-in overflow-hidden rounded-xl border shadow-xs duration-300">
+      <div className="surface animate-in fade-in overflow-hidden duration-300">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">

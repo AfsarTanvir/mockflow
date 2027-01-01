@@ -10,6 +10,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../styles/globals.css';
 import '../styles/motion/buttons.css';
+import '../styles/motion/cards.css';
 import '../styles/motion/enter.css';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { cn } from '@/lib/utils';

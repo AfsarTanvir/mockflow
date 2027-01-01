@@ -19,7 +19,7 @@ export function StatCard({
   href?: string;
 }) {
   const card = (
-    <Card className="group/stat relative h-full gap-3 overflow-hidden p-4 sm:p-5">
+    <Card data-lift className="group/stat relative h-full gap-3 overflow-hidden p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-muted-foreground text-sm">{label}</span>
         <Icon className="text-muted-foreground/70 group-hover/stat:text-primary size-4 shrink-0 transition-colors" />

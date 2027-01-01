@@ -11,15 +11,20 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="bg-background grid min-h-[calc(100svh-var(--banner-h,0px))] lg:grid-cols-2">
-      <div className="flex min-w-0 flex-col px-4 sm:px-8">
-        <header className="flex h-16 items-center justify-between">
+      <div className="relative flex min-w-0 flex-col px-4 sm:px-8">
+        {/* Without the panel beside it, the form gets the dots and light itself. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-96 lg:hidden">
+          <div className="dot-grid absolute inset-0" />
+          <div className="absolute inset-0 bg-[radial-gradient(75%_85%_at_50%_0%,var(--glow),transparent)]" />
+        </div>
+        <header className="relative flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <LogoMark />
             <span className="text-foreground font-semibold tracking-tight">MockFlow</span>
           </Link>
           <ThemeToggle />
         </header>
-        <main className="flex flex-1 items-center justify-center py-8 pb-24">
+        <main className="relative flex flex-1 items-center justify-center py-8 pb-24">
           <div className="w-full max-w-sm">{children}</div>
         </main>
       </div>

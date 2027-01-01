@@ -120,13 +120,16 @@ export function TeamPanel({ projectId, currentUserId }: TeamPanelProps) {
       )}
 
       <Section title={`Members (${team.members.length})`}>
-        <Card className="stagger divide-y">
+        <Card className="stagger divide-y overflow-hidden">
           {team.members.map((member) => {
             const isSelf = member.user.id === currentUserId;
             const canAct = canManage && member.role !== 'owner' && !isSelf;
             const saving = role.isPending && role.variables.memberId === member.id;
             return (
-              <div key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <div
+                key={member.id}
+                className="row-hover flex flex-wrap items-center gap-3 px-4 py-3"
+              >
                 <PersonAvatar name={member.user.name} />
                 <div className="min-w-0 flex-1 basis-40">
                   <p className="text-foreground truncate text-sm font-medium">

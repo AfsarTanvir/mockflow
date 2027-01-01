@@ -87,7 +87,7 @@ export function Chat({
                     type="button"
                     onClick={() => send(text)}
                     data-lift
-                    className="bg-card focus-visible:ring-ring/50 flex items-start gap-3 rounded-xl border p-3.5 text-left text-sm outline-none focus-visible:ring-3"
+                    className="surface focus-visible:ring-ring/50 flex items-start gap-3 p-3.5 text-left text-sm outline-none focus-visible:ring-3"
                   >
                     <Icon aria-hidden className="text-primary mt-0.5 size-4 shrink-0" />
                     {text}
