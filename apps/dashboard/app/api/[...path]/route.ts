@@ -53,9 +53,13 @@ async function forward(request: NextRequest) {
 
   // Read first, not streamed: fetch throws away a 401 that answers a streamed body.
   const size = request.headers.get('content-length');
-  if (request.body && !size) return refuse(411, 'The size of the request is missing');
+  // (A DELETE has no body, but shows one here, and comes without a size.)
+  if (!size && request.headers.has('transfer-encoding')) {
+    return refuse(411, 'The size of the request is missing');
+  }
   if (Number(size) > MAX_BODY) return refuse(413, 'That is too large');
-  const body = request.body ? await request.arrayBuffer() : undefined;
+  const sent = request.body && (await request.arrayBuffer());
+  const body = sent?.byteLength ? sent : undefined;
 
   const res = await fetch(API_URL + pathname + search, {
     method: request.method,
