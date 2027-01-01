@@ -27,6 +27,28 @@ const ScheduledCallsController = () => import('../app/controllers/scheduled_call
 
 /*
 |--------------------------------------------------------------------------
+| Ids — every id is a UUID. Anything else matches no route, so it answers 404
+| and never reaches the database. Name new id params `id` or `somethingId`, and
+| list them here (tests/integration/route_ids.spec.ts checks).
+|--------------------------------------------------------------------------
+*/
+for (const param of [
+  'id',
+  'projectId',
+  'endpointId',
+  'scenarioId',
+  'companyId',
+  'teamId',
+  'profileId',
+  'memberId',
+  'userId',
+  'inviteId',
+]) {
+  router.where(param, router.matchers.uuid());
+}
+
+/*
+|--------------------------------------------------------------------------
 | Uploads (Public) — serves stored avatar images
 |--------------------------------------------------------------------------
 */
@@ -188,12 +210,9 @@ router
   .group(() => {
     router.get('/api/scheduler/status', [ScheduledCallsController, 'schedulerStatus']);
 
-    router
-      .get('/api/projects/:projectId/scheduled-calls', [ScheduledCallsController, 'index'])
-      .where('projectId', router.matchers.uuid());
+    router.get('/api/projects/:projectId/scheduled-calls', [ScheduledCallsController, 'index']);
     router
       .post('/api/projects/:projectId/scheduled-calls', [ScheduledCallsController, 'store'])
-      .where('projectId', router.matchers.uuid())
       .use(middleware.throttle({ max: 20, windowMs: 60_000 }));
 
     router
@@ -204,8 +223,7 @@ router
         router.post('/:id/run', [ScheduledCallsController, 'run']);
         router.get('/:id/runs', [ScheduledCallsController, 'runs']);
       })
-      .prefix('/api/scheduled-calls')
-      .where('id', router.matchers.uuid());
+      .prefix('/api/scheduled-calls');
   })
   .use(middleware.auth());
 
@@ -239,7 +257,6 @@ router
       .use(middleware.throttle({ max: 30, windowMs: 60_000 }));
   })
   .prefix('/api/ai')
-  .where('id', router.matchers.uuid())
   .use([middleware.auth(), middleware.noImpersonation()]);
 
 /*
