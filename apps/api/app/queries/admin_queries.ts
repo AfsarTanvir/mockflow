@@ -7,6 +7,7 @@ import Team from '#models/team';
 import Project from '#models/project';
 import Endpoint from '#models/endpoint';
 import RequestLog from '#models/request_log';
+import { likeContains } from '#queries/like';
 import { applyKeyset, type Keyset, type OffsetParams } from '#queries/pagination';
 
 /**
@@ -34,14 +35,10 @@ function sortColumn(
   return sort && allowed[sort] ? allowed[sort] : fallback;
 }
 
-function like(value: string): string {
-  return `%${value}%`;
-}
-
 export function listUsers(opts: ListOpts) {
   const q = User.query();
   if (opts.search) {
-    const s = like(opts.search);
+    const s = likeContains(opts.search);
     q.where((b) => b.whereILike('name', s).orWhereILike('email', s));
   }
   q.orderBy(
@@ -54,7 +51,7 @@ export function listUsers(opts: ListOpts) {
 export function listCompanies(opts: ListOpts) {
   const q = Company.query().preload('owner').preload('metadata');
   if (opts.search) {
-    const s = like(opts.search);
+    const s = likeContains(opts.search);
     q.where((b) => b.whereILike('name', s).orWhereILike('slug', s));
   }
   q.orderBy(
@@ -72,7 +69,7 @@ export interface ProfileListOpts extends ListOpts {
 
 export function listProfiles(opts: ProfileListOpts) {
   const q = Profile.query().preload('user').preload('company');
-  if (opts.search) q.whereILike('display_name', like(opts.search));
+  if (opts.search) q.whereILike('display_name', likeContains(opts.search));
   if (opts.companyId) q.where('company_id', opts.companyId);
   if (opts.status) q.where('status', opts.status);
   if (opts.role) q.where('role', opts.role);
@@ -86,7 +83,7 @@ export function listProfiles(opts: ProfileListOpts) {
 export function listTeams(opts: ListOpts) {
   const q = Team.query().preload('company').preload('metadata');
   if (opts.search) {
-    const s = like(opts.search);
+    const s = likeContains(opts.search);
     q.where((b) => b.whereILike('name', s).orWhereILike('slug', s));
   }
   q.orderBy(
@@ -99,7 +96,7 @@ export function listTeams(opts: ListOpts) {
 export function listProjects(opts: ListOpts) {
   const q = Project.query().preload('owner');
   if (opts.search) {
-    const s = like(opts.search);
+    const s = likeContains(opts.search);
     q.where((b) => b.whereILike('name', s).orWhereILike('slug', s));
   }
   q.orderBy(
@@ -116,7 +113,7 @@ export interface EndpointListOpts extends ListOpts {
 
 export function listEndpoints(opts: EndpointListOpts) {
   const q = Endpoint.query().preload('project');
-  if (opts.search) q.whereILike('path', like(opts.search));
+  if (opts.search) q.whereILike('path', likeContains(opts.search));
   if (opts.projectId) q.where('project_id', opts.projectId);
   if (opts.method) q.where('method', opts.method);
   q.orderBy(

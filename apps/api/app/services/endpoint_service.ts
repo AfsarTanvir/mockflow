@@ -7,6 +7,7 @@ import * as cache from '#services/cache_service';
 import * as ProjectService from '#services/project_service';
 import * as ScheduledCallService from '#services/scheduled_call_service';
 import * as EndpointQueries from '#queries/endpoint_queries';
+import { cursorPage, resolveKeyset, type CursorInput } from '#queries/pagination';
 import { validateEndpointDelayRange } from '#validators/endpoint_validator';
 import type {
   createEndpointValidator,
@@ -23,17 +24,21 @@ export async function listForProject(projectId: string, userId: string) {
 }
 
 /**
- * Every endpoint in the user's personal projects (the ones the dashboard's
- * Projects page lists), each with the project it belongs to.
+ * One page of the endpoints in the user's personal projects (the ones the dashboard's
+ * Projects page lists), newest first, each with the project it belongs to.
+ * Response bodies and headers are left out: read a single endpoint for those.
  */
-export async function listForUser(userId: string) {
+export async function listForUser(
+  userId: string,
+  input: CursorInput & { search?: string; method?: string } = {}
+) {
   // serialize() is untyped; these are the Project columns used below.
   type Row = { id: string; name: string; slug: string; basePath: string; userRole: string };
   const projects = (await ProjectService.listForUser(userId)) as Row[];
-  if (projects.length === 0) return [];
   const byId = new Map(projects.map((p) => [p.id, p]));
-  const endpoints = await EndpointQueries.listForProjects([...byId.keys()]);
-  return endpoints.map((e): Record<string, unknown> & { project: Row } => {
+  const keyset = resolveKeyset(input);
+  const endpoints = await EndpointQueries.pageForProjects([...byId.keys()], keyset, input);
+  return cursorPage(endpoints, keyset, (e): Record<string, unknown> & { project: Row } => {
     const p = byId.get(e.projectId)!;
     return {
       ...e.serialize(),

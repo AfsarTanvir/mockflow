@@ -212,6 +212,13 @@ export async function executeTool(
         ),
       };
     }
+    const page = data as { data?: unknown; meta?: { nextCursor?: string | null } } | null;
+    if (tool.pick && Array.isArray(page?.data)) {
+      const rows = capRows(slim(page.data, tool.pick) as unknown[], true);
+      // After a cut, the next page would skip the rows that were left out.
+      const next = rows.includes('\n') ? null : page.meta?.nextCursor;
+      return { ok: true, content: next ? `${rows}\n[there are more: cursor ${next}]` : rows };
+    }
     const found = slim(searchRows(data, tool, input.search), tool.pick);
     return {
       ok: true,

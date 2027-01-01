@@ -194,9 +194,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     access: 'read',
     method: 'GET',
     path: '/api/endpoints',
-    inputSchema: object({ search }),
+    inputSchema: object({ search, method: oneOf(...METHODS), ...page }),
     pick: [...ENDPOINT, 'project'],
-    searchIn: ['method', 'path', 'project'],
   },
   {
     name: 'list_endpoints',

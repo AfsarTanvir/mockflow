@@ -1,5 +1,7 @@
 import db from '@adonisjs/lucid/services/db';
 import Endpoint from '#models/endpoint';
+import { applyKeyset, type Keyset } from '#queries/pagination';
+import { likeContains } from '#queries/like';
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database';
 
 /** Data-access for `endpoints`. Pure reads + scoped writes; optional trx client. */
@@ -12,9 +14,44 @@ export function listForProject(projectId: string, client?: TransactionClientCont
   return Endpoint.query({ client }).where('project_id', projectId).orderBy('created_at', 'asc');
 }
 
-/** Endpoints of several projects, newest first (the dashboard's Endpoints page). */
-export function listForProjects(projectIds: string[]) {
-  return Endpoint.query().whereIn('project_id', projectIds).orderBy('created_at', 'desc');
+/** What a row of the Endpoints page shows: no response body or headers, which can be large. */
+const SUMMARY_COLUMNS = [
+  'id',
+  'project_id',
+  'method',
+  'path',
+  'status_code',
+  'delay_ms',
+  'delay_max_ms',
+  'is_active',
+  'created_at',
+  'updated_at',
+].map((column) => `endpoints.${column}`);
+
+/** The line a search looks in, as the page shows it: "GET /mock/shop/v1/users My shop". */
+const SEARCH_LINE = `endpoints.method || ' /mock/' || projects.slug
+  || case when projects.base_path = '/' then '' else coalesce(projects.base_path, '') end
+  || endpoints.path || ' ' || projects.name`;
+
+/**
+ * One keyset page of the endpoints of several projects, newest first. Every word of
+ * `search` has to be in the endpoint's method, mock path or project name.
+ * Returns `limit + 1` rows; `cursorPage` trims the extra one.
+ */
+export function pageForProjects(
+  projectIds: string[],
+  keyset: Keyset,
+  filters: { search?: string; method?: string } = {}
+) {
+  const query = Endpoint.query().whereIn('endpoints.project_id', projectIds);
+  if (filters.method) query.where('endpoints.method', filters.method);
+  const words = filters.search?.split(/\s+/).filter(Boolean) ?? [];
+  if (words.length > 0) {
+    query.join('projects', 'projects.id', 'endpoints.project_id');
+    for (const word of words) query.whereRaw(`(${SEARCH_LINE}) ilike ?`, [likeContains(word)]);
+  }
+  applyKeyset(query, 'endpoints', keyset, SUMMARY_COLUMNS);
+  return query;
 }
 
 /** How many endpoints each project has, and how many of them are switched on. */

@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   getEndpoints,
   getMyEndpoints,
@@ -6,6 +12,7 @@ import {
   updateEndpoint,
   deleteEndpoint,
   toggleEndpoint,
+  type MyEndpointFilters,
 } from '@/services/endpoints';
 import { QueryKey } from '@/types/query-key.enum';
 import type { Endpoint } from '@/types';
@@ -19,10 +26,15 @@ export const useEndpoints = (projectId: string) => {
   });
 };
 
-export const useMyEndpoints = () => {
-  return useQuery({
-    queryKey: [QueryKey.MY_ENDPOINTS],
-    queryFn: getMyEndpoints,
+/** Pages add up via `fetchNextPage()`. The last results stay while a new search loads. */
+export const useMyEndpoints = (filters: MyEndpointFilters) => {
+  return useInfiniteQuery({
+    queryKey: [QueryKey.MY_ENDPOINTS, filters],
+    queryFn: ({ pageParam }) =>
+      getMyEndpoints({ ...filters, cursor: pageParam ?? undefined, limit: 50 }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.meta.nextCursor,
+    placeholderData: keepPreviousData,
     staleTime: 30 * 1000,
   });
 };

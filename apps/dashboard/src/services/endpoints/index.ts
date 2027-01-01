@@ -1,5 +1,5 @@
 import httpClient from '@/http-client';
-import type { Endpoint, EndpointWithProject } from '@/types';
+import type { CursorPage, CursorParams, Endpoint, EndpointWithProject, HttpMethod } from '@/types';
 import type { CreateEndpointInput, UpdateEndpointInput } from '@/schema/endpoints';
 
 export async function getEndpoints(projectId: string): Promise<Endpoint[]> {
@@ -7,9 +7,15 @@ export async function getEndpoints(projectId: string): Promise<Endpoint[]> {
   return data;
 }
 
-/** Every endpoint in the user's personal projects. */
-export async function getMyEndpoints(): Promise<EndpointWithProject[]> {
-  const { data } = await httpClient.get<EndpointWithProject[]>('/api/endpoints');
+export type MyEndpointFilters = { search?: string; method?: HttpMethod };
+
+/** The endpoints in the user's personal projects, newest first, one page at a time. */
+export async function getMyEndpoints(
+  params: CursorParams & MyEndpointFilters = {}
+): Promise<CursorPage<EndpointWithProject>> {
+  const { data } = await httpClient.get<CursorPage<EndpointWithProject>>('/api/endpoints', {
+    params,
+  });
   return data;
 }
 

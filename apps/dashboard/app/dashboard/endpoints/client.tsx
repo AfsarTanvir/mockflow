@@ -14,7 +14,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadMore } from '@/components/ui/pagination';
 import { SearchInput } from '@/components/ui/search-input';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { cn } from '@/lib/utils';
 import type { EndpointWithProject, HttpMethod, User } from '@/types';
 
@@ -28,19 +30,17 @@ function mockPath(e: EndpointWithProject) {
 
 export default function EndpointsClient({ initialUser }: { initialUser: User }) {
   const { data: user } = useUser({ initialData: initialUser });
-  const { data: endpoints = [], isLoading, error } = useMyEndpoints();
   const [search, setSearch] = useState('');
   const [method, setMethod] = useState<HttpMethod | null>(null);
+  const q = useDebouncedValue(search.trim());
+  const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useMyEndpoints(
+    { search: q || undefined, method: method ?? undefined }
+  );
 
   if (!user) return null;
 
-  const q = search.trim().toLowerCase();
-  const shown = endpoints.filter(
-    (e) =>
-      (!method || e.method === method) &&
-      `${e.method} ${mockPath(e)} ${e.project.name}`.toLowerCase().includes(q)
-  );
-  const used = METHODS.filter((m) => endpoints.some((e) => e.method === m));
+  const endpoints = data?.pages.flatMap((page) => page.data) ?? [];
+  const filtering = !!search || !!q || !!method;
 
   return (
     <Page>
@@ -49,7 +49,7 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
         description="Every mock endpoint in your projects. Open one to edit it in its project."
       />
 
-      {endpoints.length > 0 && (
+      {(endpoints.length > 0 || filtering) && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SearchInput
             value={search}
@@ -57,7 +57,7 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
             placeholder="Search by method, path or project…"
           />
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by method">
-            {[null, ...used].map((m) => (
+            {[null, ...METHODS].map((m) => (
               <button
                 key={m ?? 'all'}
                 type="button"
@@ -79,9 +79,9 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
 
       {isLoading ? (
         <ListSkeleton rows={6} />
-      ) : error ? (
+      ) : error && !data ? (
         <Alert variant="destructive">{error.message}</Alert>
-      ) : endpoints.length === 0 ? (
+      ) : endpoints.length === 0 && !filtering ? (
         <EmptyState
           icon={Zap}
           title="No endpoints yet"
@@ -92,13 +92,13 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
             </Button>
           }
         />
-      ) : shown.length === 0 ? (
+      ) : endpoints.length === 0 ? (
         <p className="text-muted-foreground py-10 text-center text-sm">
           No endpoints match your search.
         </p>
       ) : (
         <Card className="stagger divide-y overflow-hidden">
-          {shown.map((e) => (
+          {endpoints.map((e) => (
             <Link
               key={e.id}
               href={`/dashboard/projects/${e.project.id}`}
@@ -120,6 +120,14 @@ export default function EndpointsClient({ initialUser }: { initialUser: User }) 
           ))}
         </Card>
       )}
+
+      {data && error && <Alert variant="destructive">{error.message}</Alert>}
+      <LoadMore
+        hasMore={hasNextPage}
+        isFetching={isFetchingNextPage}
+        onLoadMore={() => fetchNextPage()}
+        label="Load more endpoints"
+      />
     </Page>
   );
 }
