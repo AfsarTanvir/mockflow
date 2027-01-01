@@ -149,6 +149,9 @@ interface CompanyCtx {
 }
 
 export default class extends BaseSeeder {
+  // Accounts with a known password: never in production.
+  static environment = ['development', 'test'];
+
   async run() {
     if (process.env.SEED_FAKE !== 'true') {
       console.log('[fake_seeder] skipped — run `npm run seed:fake` (or set SEED_FAKE=true).');
