@@ -7,3 +7,9 @@ export const THEME_STORAGE_KEY = 'mockflow-theme';
 
 /** Like macOS "Auto": follow the OS appearance until the user picks a theme. */
 export const DEFAULT_THEME = 'system';
+
+/**
+ * The CSS color-scheme per theme. `only` keeps browsers that darken light pages by themselves
+ * (Chrome's auto dark mode) from undoing a choice for light.
+ */
+export const COLOR_SCHEME = { light: 'only light', dark: 'dark' } as const;

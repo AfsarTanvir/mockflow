@@ -26,6 +26,22 @@ test('start page: a link to a part of it shows that part and what is above', asy
   expect(found).toEqual([]);
 });
 
+test('light stays light on a computer set to dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/#how');
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  await page.getByRole('button', { name: /^Theme/ }).click();
+  await page.getByRole('menuitem', { name: 'Light' }).click();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await page.reload();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  // Keeps Chrome's auto dark mode and Dark Reader from darkening it again.
+  await expect(html).toHaveCSS('color-scheme', /only/);
+  await expect(page.locator('meta[name="darkreader-lock"]')).toHaveCount(1);
+});
+
 test('signed out: the app asks to sign in, and says when that fails', async ({ page }) => {
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/auth\/login/);

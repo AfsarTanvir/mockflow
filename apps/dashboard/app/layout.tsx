@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import TanstackProvider from '@/providers/TanstackProvider';
 import { ThemeProvider } from '@/providers/ThemeProvider';
-import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/theme';
+import { COLOR_SCHEME, DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/theme';
 import { ConfirmProvider } from '@/providers/ConfirmProvider';
 import { HideOldSession } from '@/components/auth/hide-old-session';
 import { ImpersonationBanner } from '@/components/admin/impersonation-banner';
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 // Runs before paint to set the theme class, preventing a light/dark flash.
-const themeInitScript = `(function(){try{var t=localStorage.getItem('${THEME_STORAGE_KEY}')||'${DEFAULT_THEME}';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+const themeInitScript = `(function(){try{var t=localStorage.getItem('${THEME_STORAGE_KEY}')||'${DEFAULT_THEME}';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'${COLOR_SCHEME.dark}':'${COLOR_SCHEME.light}';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -34,6 +34,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
+        {/* There is a dark theme here already: Dark Reader leaves pages with this tag alone. */}
+        <meta name="darkreader-lock" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
