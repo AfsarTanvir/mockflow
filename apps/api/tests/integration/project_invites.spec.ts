@@ -56,6 +56,19 @@ test.group('project invites', (group) => {
     );
   });
 
+  test('two invites at once: one is sent, the other is told it is pending', async ({ assert }) => {
+    const { owner, project, email } = await setup();
+    const ask = () =>
+      ProjectTeamService.invite(project.id, owner.id, owner.name, {
+        email: `both-${email}`,
+        role: 'member',
+      });
+    const results = await Promise.allSettled([ask(), ask()]);
+    const failed = results.filter((r) => r.status === 'rejected');
+    assert.lengthOf(failed, 1);
+    assert.match(failed[0]!.reason.message, /already pending/);
+  });
+
   test('declining removes the invite, and they can be invited again', async ({ assert }) => {
     const { owner, project, invite, email } = await setup();
     const user = await makeUser(email, false);

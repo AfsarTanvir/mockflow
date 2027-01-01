@@ -126,7 +126,8 @@ export function overLimit(ip: string, projectSlug: string): number | null {
  * matching and scenario selection happen entirely in memory. Falls back to
  * Postgres transparently when the cache misses or Redis is unavailable.
  *
- * `now` is the request-start timestamp (ms) for the X-MockFlow-Elapsed header.
+ * `now` is the request-start timestamp (ms) for the X-MockFlow-Elapsed header. `identify` says who
+ * is asking; only private projects need to know.
  */
 export async function resolveMock(
   projectSlug: string,
@@ -134,7 +135,7 @@ export async function resolveMock(
   incomingPath: string,
   request: HttpContext['request'],
   now: number,
-  userId?: string
+  identify?: () => Promise<string | undefined>
 ): Promise<MockResponse> {
   // 0. Calls sent by the scheduler carry a per-schedule secret that unlocks that
   //    schedule's (possibly private) project. A secret no schedule has means the
@@ -160,6 +161,7 @@ export async function resolveMock(
   //    Return 404 (not 403) so existence stays hidden. isPublic lives in the
   //    blueprint, so it stays in sync on update.
   if (!blueprint.isPublic && scheduledProjectId !== projectId) {
+    const userId = await identify?.();
     const project = userId ? await ProjectQueries.findById(projectId) : null;
     const role = project && userId ? await AccessService.resolveProjectRole(project, userId) : null;
     if (!role) throw notFound(projectSlug);

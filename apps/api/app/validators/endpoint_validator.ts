@@ -19,11 +19,11 @@ export const createEndpointValidator = vine.compile(
   vine.object({
     method: vine.enum(HTTP_METHODS),
     path: endpointPath(),
-    statusCode: vine.number().min(100).max(599).optional(),
+    statusCode: vine.number().withoutDecimals().min(100).max(599).optional(),
     responseBody: vine.any().optional(),
     responseHeaders: headersRecord().optional(),
-    delayMs: vine.number().min(0).max(5000).optional(),
-    delayMaxMs: vine.number().min(0).max(5000).nullable().optional(),
+    delayMs: vine.number().withoutDecimals().min(0).max(5000).optional(),
+    delayMaxMs: vine.number().withoutDecimals().min(0).max(5000).nullable().optional(),
     isActive: vine.boolean().optional(),
   })
 );
@@ -32,11 +32,11 @@ export const updateEndpointValidator = vine.compile(
   vine.object({
     method: vine.enum(HTTP_METHODS).optional(),
     path: endpointPath().optional(),
-    statusCode: vine.number().min(100).max(599).optional(),
+    statusCode: vine.number().withoutDecimals().min(100).max(599).optional(),
     responseBody: vine.any().optional(),
     responseHeaders: headersRecord().optional(),
-    delayMs: vine.number().min(0).max(5000).optional(),
-    delayMaxMs: vine.number().min(0).max(5000).nullable().optional(),
+    delayMs: vine.number().withoutDecimals().min(0).max(5000).optional(),
+    delayMaxMs: vine.number().withoutDecimals().min(0).max(5000).nullable().optional(),
     isActive: vine.boolean().optional(),
   })
 );

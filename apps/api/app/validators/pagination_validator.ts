@@ -10,7 +10,7 @@ import { MAX_CURSOR_LIMIT } from '#queries/pagination';
 /** Fresh nodes per call — VineJS schema nodes must not be shared across schemas. */
 export const cursorList = () => ({
   cursor: vine.string().trim().maxLength(200).optional(),
-  limit: vine.number().min(1).max(MAX_CURSOR_LIMIT).optional(),
+  limit: vine.number().withoutDecimals().min(1).max(MAX_CURSOR_LIMIT).optional(),
 });
 
 export const cursorListValidator = vine.compile(vine.object(cursorList()));

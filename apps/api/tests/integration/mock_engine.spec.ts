@@ -98,12 +98,17 @@ test.group('mock engine', (group) => {
   }
 
   /** resolveMock's signature, with the boring arguments defaulted. */
+  let identified = 0;
   const call = (
     slug: string,
     method: string,
     path: string,
     opts: { request?: HttpContext['request']; userId?: string } = {}
-  ) => resolveMock(slug, method, path, opts.request ?? makeRequest(), Date.now(), opts.userId);
+  ) =>
+    resolveMock(slug, method, path, opts.request ?? makeRequest(), Date.now(), async () => {
+      identified += 1;
+      return opts.userId;
+    });
 
   async function status(promise: ReturnType<typeof call>): Promise<number | null> {
     try {
@@ -233,6 +238,16 @@ test.group('mock engine', (group) => {
     const { owner: stranger } = await seedProject();
 
     assert.equal(await status(call(project.slug, 'GET', '/ping', { userId: stranger.id })), 404);
+  });
+
+  test('only private projects look up who is asking', async ({ assert }) => {
+    for (const isPublic of [true, false]) {
+      const { owner, project } = await seedProject({ isPublic });
+      await makeEndpoint(project.id, { path: '/ping' });
+      identified = 0;
+      await call(project.slug, 'GET', '/ping', { userId: owner.id });
+      assert.equal(identified, isPublic ? 0 : 1);
+    }
   });
 
   test('a private project serves its owner', async ({ assert }) => {

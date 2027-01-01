@@ -47,6 +47,8 @@ test.group('import and version input', (group) => {
       'a path that can not be matched': [ep(), ep({ path: '/x/*' })],
       'a path that is too long': [ep({ path: `/${'x'.repeat(600)}` })],
       'a delay range the wrong way round': [ep({ delayMs: 100, delayMaxMs: 50 })],
+      'a status that is not a whole number': [ep({ statusCode: 200.5 })],
+      'a delay that is not a whole number': [ep({ delayMs: 1.5 })],
       'too many endpoints': Array.from({ length: 1001 }, (_, i) => ep({ path: `/p${i}` })),
     };
     for (const [what, endpoints] of Object.entries(bad)) {
@@ -61,6 +63,51 @@ test.group('import and version input', (group) => {
     assert.equal((await post('/import/openapi/apply', { endpoints })).status, 200);
     const saved = await Endpoint.query().where('project_id', project.id).where('method', 'GET');
     assert.equal(saved[0]!.delayMaxMs, 20);
+  });
+
+  test('a big import keeps its order, and replaces only what it is told to', async ({ assert }) => {
+    const { project, post } = await setup();
+    const first = [ep({ path: '/keep' }), ep({ path: '/change', responseBody: { v: 1 } })];
+    await post('/import/openapi/apply', { endpoints: first });
+    const before = await Endpoint.query().where('project_id', project.id).where('path', '/change');
+
+    const many = Array.from({ length: 998 }, (_, i) => ep({ path: `/p${998 - i}` }));
+    const changed = { statusCode: 404, responseBody: 'gone', responseHeaders: { 'x-a': '1' } };
+    const again = first.map((e) => ({ ...e, ...changed }));
+    const answer = await post('/import/openapi/apply', {
+      endpoints: [...again, ...many],
+      resolutions: { 'GET /change': 'overwrite' },
+    });
+    const { created, overwritten, skipped } = (await answer.json()) as Record<string, number>;
+    assert.deepEqual([created, overwritten, skipped], [998, 1, 1]);
+
+    const all = await Endpoint.query().where('project_id', project.id).orderBy('created_at');
+    assert.deepEqual(
+      all.map((e) => e.path),
+      ['/keep', '/change', ...many.map((e) => e.path)]
+    );
+    assert.equal(all[0]!.statusCode, 200);
+    const { id, statusCode, responseBody, responseHeaders, createdAt } = all[1]!;
+    assert.deepEqual(
+      { statusCode, responseBody: responseBody as unknown, responseHeaders },
+      changed
+    );
+    assert.equal(id, before[0]!.id);
+    assert.equal(createdAt.toMillis(), before[0]!.createdAt.toMillis());
+  });
+
+  test('numbers in endpoints and scenarios are whole and not too big', async ({ assert }) => {
+    const { project, post } = await setup();
+    assert.equal((await post('/endpoints', ep({ statusCode: 200.5 }))).status, 422);
+    assert.equal((await post('/endpoints', ep({ delayMaxMs: 0.5 }))).status, 422);
+    const endpoint = await Endpoint.create({
+      ...{ projectId: project.id, method: 'GET', path: '/s', statusCode: 200, delayMs: 0 },
+      ...{ responseBody: null, responseHeaders: {}, isActive: true },
+    });
+    for (const priority of [1.5, 3_000_000_000]) {
+      const body = { name: 'S', statusCode: 500, priority };
+      assert.equal((await post(`/../../endpoints/${endpoint.id}/scenarios`, body)).status, 422);
+    }
   });
 
   test('the preview leaves out what can not be imported and says so', async ({ assert }) => {
