@@ -1,0 +1,30 @@
+# The API on Render's free plan. See DEPLOY.md.
+services:
+  - type: web
+    name: mockflow-api
+    runtime: docker
+    plan: free
+    # Keep this near your database and Redis: oregon, ohio, virginia, frankfurt or singapore.
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Not /health/ready: that one would keep the free database awake.
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3333
+      - key: APP_SECRET
+        generateValue: true
+      # Render asks for the rest.
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: SMTP_FROM
+        sync: false
